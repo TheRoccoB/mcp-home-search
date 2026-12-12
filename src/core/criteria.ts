@@ -1,0 +1,353 @@
+// Splits a search into hard filters (remove homes), scored criteria (rank homes, never remove any)
+// and unverified criteria (reported, not checked). Pure: each criterion carries the function that
+// checks or measures it, and nothing here reads anything outside its arguments.
+import { formatMiles, formatMoney, joinOr, placeName, rangeLabel, type RangeField } from './format.js'
+import { milesBetween } from './geo.js'
+import type { EnrichmentData, EnrichmentKey, HomeEnrichment, Listing, SearchArea } from './listing.js'
+import type { NormalizedCriteria } from './normalize.js'
+import type { FilterStage, ScoreSource, UnverifiedCriterion } from './output.js'
+import type { Location, Near, NiceToHave, NumericRange, PlaceKind } from './schema.js'
+
+/** Hard filters, in the fixed order the funnel applies them. */
+export const HARD_CRITERIA = [
+  'location',
+  'property_types',
+  'price',
+  'bedrooms',
+  'bathrooms',
+  'square_feet',
+  'lot_size',
+  'year_built',
+  'days_on_market',
+  'max_hoa'
+] as const
+export type HardCriterionId = (typeof HARD_CRITERIA)[number]
+
+/** Hard filters the listings source (RentCast) can apply itself. `max_hoa` always runs locally. */
+export const REMOTE_CAPABLE_CRITERIA: ReadonlySet<HardCriterionId> = new Set<HardCriterionId>([
+  'location',
+  'property_types',
+  'price',
+  'bedrooms',
+  'bathrooms',
+  'square_feet',
+  'lot_size',
+  'year_built',
+  'days_on_market'
+])
+
+/** Weight of a stated requirement that is scored (`near`, `quiet_street`) in a home's score. */
+export const REQUIREMENT_WEIGHT = 2
+/** Weight of a nice-to-have in a home's score. */
+export const PREFERENCE_WEIGHT = 1
+
+/** Result of a check: true or false, or null when the listing lacks the value (unknown). */
+export type CheckResult = boolean | null
+
+export interface HardCriterion {
+  id: HardCriterionId
+  /** Plain-English label, e.g. "3+ bedrooms". */
+  label: string
+  /** Where the filter first ran. It is re-checked locally either way. */
+  ranAt: FilterStage
+  check: (listing: Listing) => CheckResult
+}
+
+/** One home's value for a scored criterion. `met` is null when the value is unknown. */
+export interface Measurement {
+  value: number | boolean | string | null
+  met: CheckResult
+}
+
+export interface SoftCriterion {
+  /** `near:<kind>`, `quiet_street`, `nice:<field>`, `nice:near:<kind>` or `nice:quiet_street`. */
+  id: string
+  label: string
+  /** True for nice-to-haves, false for stated requirements that are scored. */
+  preference: boolean
+  source: ScoreSource
+  /** Weight in the home's score. */
+  weight: number
+  /** Set for enrichment criteria: which enrichment they depend on. */
+  enrichmentKey?: EnrichmentKey
+  measure: (listing: Listing, enrichment: HomeEnrichment | undefined) => Measurement
+}
+
+export interface CriteriaPlan {
+  hard: HardCriterion[]
+  soft: SoftCriterion[]
+  unverified: UnverifiedCriterion[]
+}
+
+export interface ClassifyOptions {
+  /** Hard filters sent to RentCast. Defaults to every filter it supports. */
+  remoteCriteria?: ReadonlySet<HardCriterionId>
+  /** Resolved search circles (src/places). When given, location means "inside one of these". */
+  areas?: readonly SearchArea[]
+  /**
+   * Enrichment for this search. When missing, or when it reports a failure for a key, the
+   * criteria needing that key are reported as unverified instead of scored.
+   */
+  enrichment?: EnrichmentData
+}
+
+/** Reason given for free-text criteria. */
+export const FREE_TEXT_REASON
+  = 'The listing data has no field for this (no photos, descriptions or features such as a pool or basement). Check the listing itself.'
+/** Reason given when enrichment was not run or returned nothing for the whole search. */
+export const ENRICHMENT_UNAVAILABLE_REASON = 'Map data was not available for this search, so this could not be measured.'
+
+/** What enrichment a search needs: the place kinds to look up and whether to check street quiet. */
+export function enrichmentNeeds(criteria: NormalizedCriteria): { placeKinds: PlaceKind[], quietStreet: boolean } {
+  const kinds = [...(criteria.near ?? []), ...(criteria.nice_to_have?.near ?? [])].map(n => n.kind)
+  return {
+    placeKinds: [...new Set(kinds)],
+    quietStreet: criteria.quiet_street === true || criteria.nice_to_have?.quiet_street === true
+  }
+}
+
+/** The price ceiling to send to the source: `price_stretch_max` when set, else `price.max`. */
+export function effectivePriceRange(criteria: Pick<NormalizedCriteria, 'price' | 'price_stretch_max'>): NumericRange | undefined {
+  if (!criteria.price) return undefined
+  return { min: criteria.price.min, max: criteria.price_stretch_max ?? criteria.price.max }
+}
+
+/** True when the home's price is above `price.max` but within `price_stretch_max`. */
+export function isStretchPrice(listing: Listing, criteria: Pick<NormalizedCriteria, 'price' | 'price_stretch_max'>): boolean {
+  const max = criteria.price?.max
+  const stretch = criteria.price_stretch_max
+  const price = listing.price
+  if (max === undefined || stretch === undefined || price === null || price === undefined) return false
+  return price > max && price <= stretch
+}
+
+/** Checks a value against an inclusive range; null when the value is missing. */
+export function inRange(value: number | null | undefined, range: NumericRange): CheckResult {
+  if (value === null || value === undefined || Number.isNaN(value)) return null
+  if (range.min !== undefined && value < range.min) return false
+  if (range.max !== undefined && value > range.max) return false
+  return true
+}
+
+/** The listing field behind each range criterion. */
+export const RANGE_FIELDS: Record<RangeField, (l: Listing) => number | null | undefined> = {
+  price: l => l.price,
+  bedrooms: l => l.bedrooms,
+  bathrooms: l => l.bathrooms,
+  square_feet: l => l.squareFootage,
+  lot_size: l => l.lotSize,
+  year_built: l => l.yearBuilt,
+  days_on_market: l => l.daysOnMarket
+}
+
+const RANGE_ORDER: RangeField[] = ['price', 'bedrooms', 'bathrooms', 'square_feet', 'lot_size', 'year_built', 'days_on_market']
+
+function sameText(a: string | null | undefined, b: string | null | undefined): boolean {
+  return a !== null && a !== undefined && b !== null && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase()
+}
+
+/** Label for one location, e.g. "Austin, TX", "ZIP 78704", "within 5 mi of 30.27, -97.74". */
+export function locationLabel(loc: Location): string {
+  const around = (what: string) => (loc.radius_miles !== undefined ? `within ${formatMiles(loc.radius_miles)} of ${what}` : what)
+  if (loc.city !== undefined) return around(`${loc.city}, ${loc.state}`)
+  if (loc.zip_code !== undefined) return around(`ZIP ${loc.zip_code}`)
+  return around(`${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}`)
+}
+
+/**
+ * Location check. With resolved areas: inside any area. Otherwise, per location: inside the radius
+ * for a point, the same ZIP for a ZIP, the same city and state for a city (a city with a radius
+ * cannot be checked without coordinates, so it counts as unknown). Unknown when coordinates or
+ * address fields are missing.
+ */
+function locationCheck(locations: readonly Location[], areas: readonly SearchArea[] | undefined): (l: Listing) => CheckResult {
+  const inside = (l: Listing, lat: number, lng: number, radius: number): CheckResult => {
+    if (l.latitude === null || l.latitude === undefined || l.longitude === null || l.longitude === undefined) return null
+    return milesBetween(l.latitude, l.longitude, lat, lng) <= radius
+  }
+  if (areas && areas.length > 0) {
+    return l => anyOf(areas.map(a => inside(l, a.latitude, a.longitude, a.radius_miles)))
+  }
+  return l => anyOf(locations.map((loc): CheckResult => {
+    if (loc.latitude !== undefined && loc.longitude !== undefined && loc.radius_miles !== undefined) {
+      return inside(l, loc.latitude, loc.longitude, loc.radius_miles)
+    }
+    if (loc.radius_miles !== undefined) return null
+    if (loc.zip_code !== undefined) return l.zipCode ? l.zipCode.slice(0, 5) === loc.zip_code : null
+    if (!l.city || !l.state) return null
+    return sameText(l.city, loc.city) && sameText(l.state, loc.state)
+  }))
+}
+
+/** True if any is true; otherwise null if any is unknown; otherwise false. */
+function anyOf(results: CheckResult[]): CheckResult {
+  if (results.includes(true)) return true
+  if (results.includes(null)) return null
+  return false
+}
+
+function priceLabel(criteria: NormalizedCriteria): string {
+  const price = criteria.price as NumericRange
+  const base = rangeLabel('price', price, criteria.listing_type)
+  return criteria.price_stretch_max !== undefined ? `${base} (stretch to ${formatMoney(criteria.price_stretch_max)})` : base
+}
+
+function hardCriteria(criteria: NormalizedCriteria, options: ClassifyOptions): HardCriterion[] {
+  const remote = options.remoteCriteria ?? REMOTE_CAPABLE_CRITERIA
+  const stage = (id: HardCriterionId): FilterStage => (remote.has(id) && REMOTE_CAPABLE_CRITERIA.has(id) ? 'rentcast' : 'local')
+  const out: HardCriterion[] = []
+  const areaLabels = options.areas?.map(a => a.label ?? locationLabel(a)) ?? []
+  out.push({
+    id: 'location',
+    label: `in ${joinOr(areaLabels.length > 0 ? areaLabels : criteria.locations.map(locationLabel))}`,
+    ranAt: stage('location'),
+    check: locationCheck(criteria.locations, options.areas)
+  })
+  if (criteria.property_types) {
+    const types = criteria.property_types
+    out.push({
+      id: 'property_types',
+      label: `property type ${joinOr(types)}`,
+      ranAt: stage('property_types'),
+      check: l => (l.propertyType ? types.some(t => sameText(t, l.propertyType)) : null)
+    })
+  }
+  for (const field of RANGE_ORDER) {
+    const range = criteria[field]
+    if (!range) continue
+    const effective = field === 'price' ? (effectivePriceRange(criteria) as NumericRange) : range
+    out.push({
+      id: field,
+      label: field === 'price' ? priceLabel(criteria) : rangeLabel(field, range, criteria.listing_type),
+      ranAt: stage(field),
+      check: l => inRange(RANGE_FIELDS[field](l), effective)
+    })
+  }
+  if (criteria.max_hoa !== undefined) {
+    const max = criteria.max_hoa
+    out.push({
+      id: 'max_hoa',
+      label: `HOA up to ${formatMoney(max)} a month`,
+      ranAt: 'local',
+      check: l => inRange(l.hoa?.fee, { max })
+    })
+  }
+  // Keep the fixed funnel order whatever order the fields were built in.
+  return out.sort((a, b) => HARD_CRITERIA.indexOf(a.id) - HARD_CRITERIA.indexOf(b.id))
+}
+
+function nearCriterion(near: Near, preference: boolean): SoftCriterion {
+  return {
+    id: `${preference ? 'nice:' : ''}near:${near.kind}`,
+    label: `within ${formatMiles(near.max_miles)} of ${placeName(near.kind)}`,
+    preference,
+    source: 'enrichment',
+    weight: preference ? PREFERENCE_WEIGHT : REQUIREMENT_WEIGHT,
+    enrichmentKey: near.kind,
+    measure: (_l, e) => {
+      const nearest = e?.nearest
+      if (!nearest || !(near.kind in nearest)) return { value: null, met: null }
+      const found = nearest[near.kind]
+      if (found === null || found === undefined) return { value: null, met: false }
+      return { value: Math.round(found.miles * 100) / 100, met: found.miles <= near.max_miles }
+    }
+  }
+}
+
+function quietCriterion(preference: boolean): SoftCriterion {
+  return {
+    id: `${preference ? 'nice:' : ''}quiet_street`,
+    label: 'quiet street',
+    preference,
+    source: 'enrichment',
+    weight: preference ? PREFERENCE_WEIGHT : REQUIREMENT_WEIGHT,
+    enrichmentKey: 'quiet_street',
+    measure: (_l, e) => {
+      const q = e?.quietStreet
+      if (!q) return { value: null, met: null }
+      return { value: q.quiet, met: q.quiet }
+    }
+  }
+}
+
+function niceListingCriteria(nice: NiceToHave, criteria: NormalizedCriteria): SoftCriterion[] {
+  const out: SoftCriterion[] = []
+  if (nice.property_types) {
+    const types = nice.property_types
+    out.push({
+      id: 'nice:property_types',
+      label: `property type ${joinOr(types)}`,
+      preference: true,
+      source: 'listing',
+      weight: PREFERENCE_WEIGHT,
+      measure: l => ({ value: l.propertyType ?? null, met: l.propertyType ? types.some(t => sameText(t, l.propertyType)) : null })
+    })
+  }
+  for (const field of RANGE_ORDER) {
+    const range = nice[field]
+    if (!range) continue
+    out.push({
+      id: `nice:${field}`,
+      label: rangeLabel(field, range, criteria.listing_type),
+      preference: true,
+      source: 'listing',
+      weight: PREFERENCE_WEIGHT,
+      measure: (l) => {
+        const value = RANGE_FIELDS[field](l)
+        return { value: value ?? null, met: inRange(value, range) }
+      }
+    })
+  }
+  if (nice.max_hoa !== undefined) {
+    const max = nice.max_hoa
+    out.push({
+      id: 'nice:max_hoa',
+      label: `HOA up to ${formatMoney(max)} a month`,
+      preference: true,
+      source: 'listing',
+      weight: PREFERENCE_WEIGHT,
+      measure: l => ({ value: l.hoa?.fee ?? null, met: inRange(l.hoa?.fee, { max }) })
+    })
+  }
+  return out
+}
+
+/** Why an enrichment key cannot be scored for this search, or undefined when it can. */
+function enrichmentProblem(key: EnrichmentKey, enrichment: EnrichmentData | undefined): string | undefined {
+  if (!enrichment) return ENRICHMENT_UNAVAILABLE_REASON
+  const failure = enrichment.failures?.[key]
+  return failure === undefined ? undefined : `Could not be measured: ${failure}`
+}
+
+/**
+ * Splits a normalized search into hard filters (in the fixed funnel order), scored criteria
+ * (requirements first, then nice-to-haves) and unverified criteria.
+ */
+export function classifyCriteria(criteria: NormalizedCriteria, options: ClassifyOptions = {}): CriteriaPlan {
+  const hard = hardCriteria(criteria, options)
+  const candidates: SoftCriterion[] = [
+    ...(criteria.near ?? []).map(n => nearCriterion(n, false)),
+    ...(criteria.quiet_street ? [quietCriterion(false)] : [])
+  ]
+  const nice = criteria.nice_to_have
+  if (nice) {
+    candidates.push(...niceListingCriteria(nice, criteria))
+    candidates.push(...(nice.near ?? []).map(n => nearCriterion(n, true)))
+    if (nice.quiet_street) candidates.push(quietCriterion(true))
+  }
+
+  const soft: SoftCriterion[] = []
+  const unverified: UnverifiedCriterion[] = []
+  for (const c of candidates) {
+    const problem = c.enrichmentKey ? enrichmentProblem(c.enrichmentKey, options.enrichment) : undefined
+    if (problem) unverified.push({ id: c.id, label: c.label, preference: c.preference, reason: problem })
+    else soft.push(c)
+  }
+  ;(criteria.other_criteria ?? []).forEach((text, i) => {
+    unverified.push({ id: `other:${i + 1}`, label: text, preference: false, reason: FREE_TEXT_REASON })
+  })
+  ;(nice?.other_criteria ?? []).forEach((text, i) => {
+    unverified.push({ id: `nice:other:${i + 1}`, label: text, preference: true, reason: FREE_TEXT_REASON })
+  })
+  return { hard, soft, unverified }
+}

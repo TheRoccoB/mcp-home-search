@@ -1,0 +1,355 @@
+// The search pipeline after listings are fetched: hard filters with a count after each, scoring,
+// ranking, the criteria report, the funnel and the applied-filters echo. Pure: the same inputs
+// always give the same output, and nothing is kept between calls.
+import {
+  classifyCriteria,
+  isStretchPrice,
+  type CriteriaPlan,
+  type HardCriterion,
+  type HardCriterionId,
+  type Measurement,
+  type SoftCriterion
+} from './criteria.js'
+import { formatMiles, formatMoney, formatNumber } from './format.js'
+import type { EnrichmentData, HomeEnrichment, Listing, SearchArea, SourceInfo } from './listing.js'
+import { normalizeCriteria, type NormalizedCriteria } from './normalize.js'
+import type {
+  AppliedFilters,
+  CriteriaReport,
+  Funnel,
+  FunnelHardStep,
+  FunnelSoftCount,
+  HomeDistance,
+  HomeResult,
+  SearchHomesOutput
+} from './output.js'
+import type { SearchCriteria, SearchHomesInput, SortOrder } from './schema.js'
+
+/** A home that passed every hard filter, with its scored measurements. */
+export interface ScoredHome {
+  listing: Listing
+  /** Weighted share of scored criteria met, 0 to 1 (1 when nothing is scored). */
+  score: number
+  stretch: boolean
+  /** Measurement per soft criterion id. */
+  measurements: Map<string, Measurement>
+  matched: string[]
+  missed: string[]
+  /** Hard and soft criterion ids whose value is missing for this home. */
+  unknown: string[]
+}
+
+/** Drops repeated listings (same id), keeping the first. Several requests may overlap. */
+export function dedupeListings(listings: readonly Listing[]): Listing[] {
+  const seen = new Set<string>()
+  return listings.filter((l) => {
+    if (seen.has(l.id)) return false
+    seen.add(l.id)
+    return true
+  })
+}
+
+export interface HardFilterResult {
+  kept: Listing[]
+  steps: FunnelHardStep[]
+  /** Per listing id, the hard criteria it passed only because the value was missing. */
+  unknownByHome: Map<string, HardCriterionId[]>
+}
+
+/**
+ * Applies hard filters one at a time, in the order given, recording how many homes remain after
+ * each. A listing missing the value a filter needs is kept and counted as `unknown_kept`.
+ */
+export function applyHardFilters(listings: readonly Listing[], hard: readonly HardCriterion[]): HardFilterResult {
+  let remaining = [...listings]
+  const steps: FunnelHardStep[] = []
+  const unknownByHome = new Map<string, HardCriterionId[]>()
+  for (const criterion of hard) {
+    const next: Listing[] = []
+    let unknownKept = 0
+    for (const listing of remaining) {
+      const result = criterion.check(listing)
+      if (result === false) continue
+      if (result === null) {
+        unknownKept++
+        unknownByHome.set(listing.id, [...(unknownByHome.get(listing.id) ?? []), criterion.id])
+      }
+      next.push(listing)
+    }
+    steps.push({
+      id: criterion.id,
+      label: criterion.label,
+      ran_at: criterion.ranAt,
+      remaining: next.length,
+      removed: remaining.length - next.length,
+      unknown_kept: unknownKept
+    })
+    remaining = next
+  }
+  return { kept: remaining, steps, unknownByHome }
+}
+
+/** Measures every soft criterion for every home and computes its weighted score. Removes nothing. */
+export function scoreHomes(
+  listings: readonly Listing[],
+  plan: Pick<CriteriaPlan, 'soft'>,
+  criteria: Pick<NormalizedCriteria, 'price' | 'price_stretch_max'>,
+  enrichment?: EnrichmentData,
+  unknownByHome: ReadonlyMap<string, readonly string[]> = new Map()
+): ScoredHome[] {
+  return listings.map((listing) => {
+    const homeEnrichment: HomeEnrichment | undefined = enrichment?.homes.get(listing.id)
+    const measurements = new Map<string, Measurement>()
+    const matched: string[] = []
+    const missed: string[] = []
+    const unknown: string[] = [...(unknownByHome.get(listing.id) ?? [])]
+    let totalWeight = 0
+    let metWeight = 0
+    for (const c of plan.soft) {
+      const m = c.measure(listing, homeEnrichment)
+      measurements.set(c.id, m)
+      totalWeight += c.weight
+      if (m.met === true) {
+        metWeight += c.weight
+        matched.push(c.id)
+      } else if (m.met === false) {
+        missed.push(c.id)
+      } else {
+        unknown.push(c.id)
+      }
+    }
+    const score = totalWeight === 0 ? 1 : Math.round((metWeight / totalWeight) * 1000) / 1000
+    return { listing, score, stretch: isStretchPrice(listing, criteria), measurements, matched, missed, unknown }
+  })
+}
+
+type Key = number | string | null | undefined
+
+/** Compares with nulls last; `dir` 1 ascending, -1 descending. */
+function cmp(a: Key, b: Key, dir: 1 | -1 = 1): number {
+  const aMissing = a === null || a === undefined
+  const bMissing = b === null || b === undefined
+  if (aMissing || bMissing) return aMissing === bMissing ? 0 : aMissing ? 1 : -1
+  if (a < b) return -dir
+  if (a > b) return dir
+  return 0
+}
+
+/**
+ * Orders homes. `best_match`: score, then in-budget before stretch, then cheaper first.
+ * `price_asc`/`price_desc`: price. `newest`: fewest days on market. `largest`: square feet.
+ * Ties fall back to score and then listing id, so the order is stable across runs.
+ */
+export function rankHomes(homes: readonly ScoredHome[], sort: SortOrder): ScoredHome[] {
+  const primary: Record<SortOrder, (a: ScoredHome, b: ScoredHome) => number> = {
+    best_match: (a, b) => cmp(a.score, b.score, -1) || cmp(Number(a.stretch), Number(b.stretch)) || cmp(a.listing.price, b.listing.price),
+    price_asc: (a, b) => cmp(a.listing.price, b.listing.price),
+    price_desc: (a, b) => cmp(a.listing.price, b.listing.price, -1),
+    newest: (a, b) => cmp(a.listing.daysOnMarket, b.listing.daysOnMarket),
+    largest: (a, b) => cmp(a.listing.squareFootage, b.listing.squareFootage, -1)
+  }
+  return [...homes].sort((a, b) => primary[sort](a, b) || cmp(a.score, b.score, -1) || cmp(a.listing.id, b.listing.id))
+}
+
+/** Of the given homes, how many meet, miss or have unknown values for each soft criterion. */
+export function countSoftCriteria(homes: readonly ScoredHome[], soft: readonly SoftCriterion[]): FunnelSoftCount[] {
+  return soft.map((c) => {
+    let met = 0
+    let notMet = 0
+    let unknown = 0
+    for (const h of homes) {
+      const m = h.measurements.get(c.id)?.met
+      if (m === true) met++
+      else if (m === false) notMet++
+      else unknown++
+    }
+    return { id: c.id, label: c.label, preference: c.preference, met, not_met: notMet, unknown }
+  })
+}
+
+/** The criteria report: applied hard filters, scored criteria with values for the returned homes, and unverified ones. */
+export function buildCriteriaReport(plan: CriteriaPlan, returned: readonly ScoredHome[]): CriteriaReport {
+  return {
+    applied: plan.hard.map(h => ({ id: h.id, label: h.label, ran_at: h.ranAt })),
+    scored: plan.soft.map(c => ({
+      id: c.id,
+      label: c.label,
+      preference: c.preference,
+      source: c.source,
+      measured: returned.map((h) => {
+        const m = h.measurements.get(c.id) ?? { value: null, met: null }
+        return { home_id: h.listing.id, value: m.value, met: m.met }
+      })
+    })),
+    unverified: plan.unverified.map(u => ({ ...u }))
+  }
+}
+
+/** Instruction to the model that travels with `applied_filters`. */
+export const APPLIED_FILTERS_INSTRUCTION
+  = 'These lines are the complete set of criteria this search used. When describing the results, mention only these '
+    + 'criteria and do not say any other filter was applied. Scored and nice-to-have criteria only ranked homes; '
+    + 'they removed none. If the user changes, adds or drops anything, call search_homes again with the full set of criteria.'
+
+/** One line per criterion, exactly as used, plus the instruction to cite only these. */
+export function buildAppliedFilters(criteria: NormalizedCriteria, plan: CriteriaPlan): AppliedFilters {
+  const lines: string[] = [`Listing type: ${criteria.listing_type === 'sale' ? 'for sale' : 'for rent'}`]
+  for (const h of plan.hard) lines.push(`Filter (${h.ranAt === 'rentcast' ? 'by the listings source' : 'by this server'}): ${h.label}`)
+  for (const c of plan.soft) lines.push(`${c.preference ? 'Nice to have, scored' : 'Scored, not filtered'}: ${c.label}`)
+  for (const u of plan.unverified) lines.push(`${u.preference ? 'Nice to have, not verified' : 'Not verified'}: ${u.label}`)
+  lines.push(`Sort: ${criteria.sort.replace('_', ' ')}; up to ${criteria.limit} homes`)
+  return { lines, instruction: APPLIED_FILTERS_INSTRUCTION }
+}
+
+function placeWord(id: string): string {
+  return id.replace(/^nice:/, '').replace(/^near:/, '').replace('_', ' ')
+}
+
+/** Short phrase for a met or missed soft criterion, with the measured value where it helps. */
+function softPhrase(c: SoftCriterion, m: Measurement): string {
+  if (c.enrichmentKey && c.enrichmentKey !== 'quiet_street') {
+    const what = placeWord(c.id)
+    if (typeof m.value === 'number') return `${what} ${formatMiles(m.value)}`
+    return `no ${what} nearby`
+  }
+  return c.label
+}
+
+/** One line explaining a home: its key facts, what it meets and misses, and the stretch label. */
+export function whyLine(home: ScoredHome, plan: Pick<CriteriaPlan, 'soft'>, listingType: NormalizedCriteria['listing_type']): string {
+  const l = home.listing
+  const facts: string[] = []
+  if (l.price !== null && l.price !== undefined) facts.push(listingType === 'rent' ? `${formatMoney(l.price)}/mo` : formatMoney(l.price))
+  if (l.bedrooms !== null && l.bedrooms !== undefined) facts.push(`${l.bedrooms} bd`)
+  if (l.bathrooms !== null && l.bathrooms !== undefined) facts.push(`${l.bathrooms} ba`)
+  if (l.squareFootage !== null && l.squareFootage !== undefined) facts.push(`${formatNumber(l.squareFootage)} sq ft`)
+  if (l.yearBuilt !== null && l.yearBuilt !== undefined) facts.push(`built ${l.yearBuilt}`)
+  const parts = [facts.length > 0 ? `${facts.join(', ')}.` : 'Passes every filter.']
+  const phrases = (ids: readonly string[]) =>
+    plan.soft.filter(c => ids.includes(c.id)).map(c => softPhrase(c, home.measurements.get(c.id) ?? { value: null, met: null }))
+  const meets = phrases(home.matched)
+  const misses = phrases(home.missed)
+  if (meets.length > 0) parts.push(`Meets: ${meets.join(', ')}.`)
+  if (misses.length > 0) parts.push(`Misses: ${misses.join(', ')}.`)
+  if (home.stretch) parts.push('Above the normal budget, within the stretch price.')
+  return parts.join(' ')
+}
+
+function homeResult(home: ScoredHome, criteria: NormalizedCriteria, plan: CriteriaPlan, enrichment?: EnrichmentData): HomeResult {
+  const l = home.listing
+  const nearItems = [
+    ...(criteria.near ?? []).map(n => ({ near: n, id: `near:${n.kind}` })),
+    ...(criteria.nice_to_have?.near ?? []).map(n => ({ near: n, id: `nice:near:${n.kind}` }))
+  ]
+  const distances: HomeDistance[] = nearItems.map(({ near, id }) => {
+    const m = home.measurements.get(id)
+    return {
+      kind: near.kind,
+      miles: typeof m?.value === 'number' ? m.value : null,
+      max_miles: near.max_miles,
+      met: m?.met ?? null
+    }
+  })
+  const quietScored = plan.soft.some(c => c.enrichmentKey === 'quiet_street')
+  const q = quietScored ? enrichment?.homes.get(l.id)?.quietStreet : undefined
+  const fallbackAddress = [l.city, l.state].filter(Boolean).join(', ')
+  return {
+    id: l.id,
+    address: l.formattedAddress ?? l.addressLine1 ?? (fallbackAddress || 'Address not listed'),
+    city: l.city ?? null,
+    state: l.state ?? null,
+    zip_code: l.zipCode ?? null,
+    latitude: l.latitude ?? null,
+    longitude: l.longitude ?? null,
+    property_type: l.propertyType ?? null,
+    price: l.price ?? null,
+    bedrooms: l.bedrooms ?? null,
+    bathrooms: l.bathrooms ?? null,
+    square_feet: l.squareFootage ?? null,
+    lot_size: l.lotSize ?? null,
+    year_built: l.yearBuilt ?? null,
+    hoa_fee: l.hoa?.fee ?? null,
+    days_on_market: l.daysOnMarket ?? null,
+    listed_date: l.listedDate ?? null,
+    status: l.status ?? null,
+    stretch_price: home.stretch,
+    score: home.score,
+    distances,
+    quiet_street: q ? { quiet: q.quiet, road_class: q.roadClass, miles_to_major_road: q.milesToMajorRoad } : null,
+    matched: home.matched,
+    missed: home.missed,
+    unknown: home.unknown,
+    why: whyLine(home, plan, criteria.listing_type)
+  }
+}
+
+export interface RunSearchInput {
+  /** The search as the model sent it, or already normalized. Validated again here. */
+  criteria: SearchHomesInput | SearchCriteria | NormalizedCriteria
+  /** Every listing fetched for this search (all requests together). Duplicates are dropped. */
+  listings: readonly Listing[]
+  /** Resolved search circles from src/places. See `ClassifyOptions.areas`. */
+  areas?: readonly SearchArea[]
+  /** Enrichment from src/enrich. Leave out when it was not run; enrichment criteria are then unverified. */
+  enrichment?: EnrichmentData
+  /** Facts about the fetch. Defaults: not cached, not capped, date unknown, cap not reached. */
+  source?: Partial<SourceInfo>
+  /** Hard filters that were sent to RentCast. Defaults to every one it supports. */
+  remoteCriteria?: ReadonlySet<HardCriterionId>
+}
+
+export interface RunSearchResult {
+  /** The tool's `structuredContent`; valid against `SearchHomesOutputSchema`. */
+  output: SearchHomesOutput
+  /** The listings behind `output.homes`, in the same order (for widget-only data in `_meta`). */
+  listings: Listing[]
+  /** The normalized criteria and plan used, for logging and the widget. */
+  criteria: NormalizedCriteria
+  plan: CriteriaPlan
+}
+
+/** Notice added when hard filters leave nothing. */
+export const EMPTY_RESULT_NOTICE
+  = 'No home passed every filter. The funnel shows how many homes each filter removed; suggest loosening the one that removed the most.'
+/** Notice added when the source returned a full page. */
+export const CAPPED_NOTICE = 'The listings source returned its maximum page, so more matching homes may exist. A narrower search will see them.'
+
+/**
+ * Runs the whole pure part of a search: normalize, classify, filter with a funnel, score, rank,
+ * and build the output. Soft criteria never remove a home, so the result is empty only when a
+ * hard filter (or the source) left nothing.
+ */
+export function runSearch(input: RunSearchInput): RunSearchResult {
+  const criteria = normalizeCriteria(input.criteria)
+  const plan = classifyCriteria(criteria, {
+    remoteCriteria: input.remoteCriteria,
+    areas: input.areas,
+    enrichment: input.enrichment
+  })
+  const fetched = dedupeListings(input.listings)
+  const { kept, steps, unknownByHome } = applyHardFilters(fetched, plan.hard)
+  const scored = scoreHomes(kept, plan, criteria, input.enrichment, unknownByHome)
+  const ranked = rankHomes(scored, criteria.sort)
+  const returned = ranked.slice(0, criteria.limit)
+
+  const funnel: Funnel = { fetched: fetched.length, hard: steps, soft: countSoftCriteria(scored, plan.soft) }
+  const capped = input.source?.capped ?? false
+  const notices = [...(input.source?.notices ?? [])]
+  if (capped) notices.push(CAPPED_NOTICE)
+  if (kept.length === 0) notices.push(EMPTY_RESULT_NOTICE)
+
+  const output: SearchHomesOutput = {
+    homes: returned.map(h => homeResult(h, criteria, plan, input.enrichment)),
+    criteria_report: buildCriteriaReport(plan, returned),
+    funnel,
+    applied_filters: buildAppliedFilters(criteria, plan),
+    total_found: kept.length,
+    returned: returned.length,
+    capped,
+    from_cache: input.source?.fromCache ?? false,
+    data_as_of: input.source?.dataAsOf ?? null,
+    spend_cap_reached: input.source?.spendCapReached ?? false,
+    notices
+  }
+  return { output, listings: returned.map(h => h.listing), criteria, plan }
+}
