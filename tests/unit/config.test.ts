@@ -6,6 +6,10 @@ describe('loadConfig', () => {
     const config = loadConfig({})
     expect(config.port).toBe(3000)
     expect(config.bindHost).toBe('127.0.0.1')
+    // Development data by default: no key, no network, no spend.
+    expect(config.dataMode).toBe('fixtures')
+    expect(loadConfig({ DATA_MODE: 'live' }).dataMode).toBe('live')
+    expect(() => loadConfig({ DATA_MODE: 'real' })).toThrow(ConfigError)
     expect(config.rentcast).toEqual({ enabled: false, apiKey: undefined, monthlyCap: 50, dailyCap: 15 })
     expect(config.streetView).toEqual({ enabled: false, apiKey: undefined, dailyCap: 300 })
     expect(config.auth).toEqual({ required: false, allowedEmails: [], mailMode: 'log' })

@@ -3,16 +3,17 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import type { Config } from './config.js'
 import { hostGuard } from './hostCheck.js'
+import { createServices, type AppServices } from './search/index.js'
 import { registerTools } from './tools/index.js'
 import { SERVER_NAME, SERVER_VERSION } from './version.js'
 import { registerWidget } from './widget.js'
 
 // A fresh MCP server per request: the server is stateless, so nothing from one call can leak
-// into the next.
-export function buildMcpServer(config: Config): McpServer {
+// into the next. `services` (listing source, caches, spend ledger) is built once per process.
+export function buildMcpServer(services: AppServices): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION })
   registerWidget(server)
-  registerTools(server, config)
+  registerTools(server, services)
   return server
 }
 
@@ -29,7 +30,7 @@ function logMcpRequest(body: unknown): void {
   }
 }
 
-export function createApp(config: Config): Express {
+export function createApp(config: Config, services: AppServices = createServices(config)): Express {
   const app = express()
   app.disable('x-powered-by')
 
@@ -43,7 +44,7 @@ export function createApp(config: Config): Express {
 
   app.post('/mcp', async (req: Request, res: Response) => {
     if (config.logMcpRequests) logMcpRequest(req.body)
-    const server = buildMcpServer(config)
+    const server = buildMcpServer(services)
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true

@@ -70,6 +70,10 @@ const envSchema = z.object({
   ALLOWED_HOSTS: list(DEFAULT_ALLOWED_HOSTS),
   DATA_DIR: z.string().trim().default('./data'),
   LOG_MCP_REQUESTS: bool(true),
+  // Where listings come from. "fixtures" serves the files in fixtures/rentcast/ (synthetic for now)
+  // with made-up map measurements: no key, no network, no spend. "live" uses RentCast (still subject
+  // to RENTCAST_ENABLED and the caps) and OpenStreetMap.
+  DATA_MODE: z.enum(['fixtures', 'live']).default('fixtures'),
 
   // RentCast listings API. Paid past the free allowance, so off by default and capped.
   RENTCAST_ENABLED: bool(false),
@@ -99,6 +103,7 @@ export interface Config {
   allowedHosts: string[]
   dataDir: string
   logMcpRequests: boolean
+  dataMode: 'fixtures' | 'live'
   rentcast: { enabled: boolean, apiKey: string | undefined, monthlyCap: number, dailyCap: number }
   streetView: { enabled: boolean, apiKey: string | undefined, dailyCap: number }
   overpass: { enabled: boolean, url: string }
@@ -120,6 +125,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     allowedHosts: e.ALLOWED_HOSTS,
     dataDir: e.DATA_DIR,
     logMcpRequests: e.LOG_MCP_REQUESTS,
+    dataMode: e.DATA_MODE,
     rentcast: {
       enabled: e.RENTCAST_ENABLED,
       apiKey: e.RENTCAST_API_KEY,
