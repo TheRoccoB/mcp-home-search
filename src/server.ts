@@ -4,6 +4,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import type { Config } from './config.js'
 import { hostGuard } from './hostCheck.js'
 import { createServices, type AppServices } from './search/index.js'
+import { registerStatsRoute } from './stats/index.js'
 import { registerTools } from './tools/index.js'
 import { SERVER_NAME, SERVER_VERSION } from './version.js'
 import { registerWidget } from './widget.js'
@@ -75,6 +76,14 @@ export function createApp(config: Config, services: AppServices = createServices
       error: { code: -32000, message: 'Method not allowed.' },
       id: null
     })
+  })
+
+  // Off unless STATS_ENABLED; see src/stats/http.ts for why it relies on Cloudflare Access.
+  registerStatsRoute(app, config, {
+    dataMode: services.dataMode,
+    rentcastEnabled: config.rentcast.enabled,
+    ...(services.usage ? { usage: services.usage } : {}),
+    ...(services.ledger ? { ledger: services.ledger } : {})
   })
 
   return app

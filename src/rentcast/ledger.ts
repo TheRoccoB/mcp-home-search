@@ -101,6 +101,15 @@ export class RequestLedger {
       .all(limit) as unknown as LedgerRow[]
   }
 
+  /** Requests per UTC day since `since`, newest first, split by outcome. Days with none are left out. */
+  dailyCounts(since: Date): { day: string, total: number, ok: number, error: number, pending: number }[] {
+    const rows = this.storage.db.prepare(`SELECT substr(requested_at, 1, 10) AS day, COUNT(*) AS total,
+        SUM(outcome = 'ok') AS ok, SUM(outcome = 'error') AS error, SUM(outcome = 'pending') AS pending
+        FROM rentcast_requests WHERE requested_ms >= ? GROUP BY day ORDER BY day DESC`)
+      .all(since.getTime()) as { day: string, total: number, ok: number, error: number, pending: number }[]
+    return rows.map(r => ({ day: r.day, total: Number(r.total), ok: Number(r.ok), error: Number(r.error), pending: Number(r.pending) }))
+  }
+
   totalCount(): number {
     return this.countSince(-1)
   }

@@ -141,6 +141,7 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
 
   const screen = screenSearch(criteria)
   if (screen) {
+    services.usage?.record({ outcome: screen.status, fetches: [], unverified: [] })
     return {
       structuredContent: { status: screen.status, reason: screen.reason, message: screen.message, synthetic_data: synthetic },
       meta: emptyMeta(services, synthetic, criteria.listing_type)
@@ -149,6 +150,7 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
 
   const locationPlan = planLocations(criteria.locations)
   if (locationPlan.status === 'needs_clarification') {
+    services.usage?.record({ outcome: 'needs_clarification', fetches: [], unverified: [] })
     return {
       structuredContent: {
         status: 'needs_clarification',
@@ -193,6 +195,12 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
     ...(enrichment ? { enrichment } : {}),
     source: { ...source, notices },
     remoteCriteria
+  })
+
+  services.usage?.record({
+    outcome: 'ok',
+    fetches: results.map(r => r.source),
+    unverified: run.output.criteria_report.unverified.map(u => ({ label: u.label, freeText: u.id.includes('other:') }))
   })
 
   return {

@@ -14,6 +14,10 @@ You should get a reply within a few days.
 - Requests with a `Host` header outside `ALLOWED_HOSTS` are refused (DNS rebinding protection).
 - The MCP endpoint is stateless: no search state is kept between calls.
 - Paid APIs are off by default and sit behind a response cache and hard daily and monthly caps.
+- The `/stats` usage page is off by default (`STATS_ENABLED=false`). It is meant to sit behind
+  Cloudflare Access; while on, it refuses requests without Access's `Cf-Access-Jwt-Assertion`
+  header. That check is a tripwire for a missing Access rule, not authentication: the token is not
+  verified by the app. The page holds daily totals only, no personal data.
 - Secrets are passed as environment variables at run time and never committed. CI runs a secret
   scan (gitleaks) on every pull request and every push to `main`.
 - CI runs on `pull_request`, never `pull_request_target`, with a read-only token and no secrets.

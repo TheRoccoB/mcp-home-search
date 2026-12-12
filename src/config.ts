@@ -90,6 +90,12 @@ const envSchema = z.object({
   OVERPASS_ENABLED: bool(true),
   OVERPASS_URL: z.string().trim().default('https://overpass-api.de/api/interpreter'),
 
+  // The /stats usage page (daily totals, no personal data). Off by default: turn it on only where
+  // Cloudflare Access protects /stats. While on, a request without Cloudflare Access's
+  // Cf-Access-Jwt-Assertion header is refused, unless STATS_REQUIRE_ACCESS_HEADER is false (local use).
+  STATS_ENABLED: bool(false),
+  STATS_REQUIRE_ACCESS_HEADER: bool(true),
+
   // Login. Off by default; the allowlist comes from config only, never from the code.
   AUTH_REQUIRED: bool(false),
   ALLOWED_EMAILS: list([]),
@@ -107,6 +113,7 @@ export interface Config {
   rentcast: { enabled: boolean, apiKey: string | undefined, monthlyCap: number, dailyCap: number }
   streetView: { enabled: boolean, apiKey: string | undefined, dailyCap: number }
   overpass: { enabled: boolean, url: string }
+  stats: { enabled: boolean, requireAccessHeader: boolean }
   auth: { required: boolean, allowedEmails: string[], mailMode: 'log' | 'smtp' }
 }
 
@@ -138,6 +145,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       dailyCap: e.STREET_VIEW_DAILY_CAP
     },
     overpass: { enabled: e.OVERPASS_ENABLED, url: e.OVERPASS_URL },
+    stats: { enabled: e.STATS_ENABLED, requireAccessHeader: e.STATS_REQUIRE_ACCESS_HEADER },
     auth: { required: e.AUTH_REQUIRED, allowedEmails: e.ALLOWED_EMAILS, mailMode: e.MAIL_MODE }
   }
 }
