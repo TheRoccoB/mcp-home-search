@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net'
 import http, { type Server } from 'node:http'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { loadConfig } from '../../src/config.js'
 import { createApp } from '../../src/server.js'
 import { WIDGET_MIME, WIDGET_URI } from '../../src/widget.js'
@@ -59,6 +59,56 @@ describe('HTTP server', () => {
     const res = await fetch(`${base}/mcp`)
     expect(res.status).toBe(405)
     expect(res.headers.get('allow')).toBe('POST')
+  })
+})
+
+function postRaw(body: string): Promise<{ status: number, type: string, text: string }> {
+  return new Promise((resolve, reject) => {
+    const req = http.request(`${base}/mcp`, {
+      method: 'POST',
+      headers: { 'Host': 'localhost', 'Content-Type': 'application/json' }
+    }, (res) => {
+      let text = ''
+      res.setEncoding('utf8')
+      res.on('data', (chunk: string) => {
+        text += chunk
+      })
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, type: String(res.headers['content-type']), text }))
+    })
+    req.on('error', reject)
+    req.end(body)
+  })
+}
+
+describe('bad request bodies', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('answers malformed JSON with a JSON-RPC parse error, no stack trace, and logs no body', async () => {
+    const logged: unknown[] = []
+    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      logged.push(...args)
+    })
+    vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+      logged.push(...args)
+    })
+    const res = await postRaw('{bad-secret-body')
+    expect(res.status).toBe(400)
+    expect(res.type).toMatch(/^application\/json/)
+    expect(JSON.parse(res.text)).toEqual({ jsonrpc: '2.0', error: { code: -32700, message: 'Parse error' }, id: null })
+    expect(res.text).not.toMatch(/node_modules|at |SyntaxError/)
+    expect(logged.map(String).join('\n')).not.toContain('bad-secret-body')
+  })
+
+  it('answers a body over the size limit with 413 JSON', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const res = await postRaw(JSON.stringify({ pad: 'x'.repeat(1_100_000) }))
+    expect(res.status).toBe(413)
+    expect(res.type).toMatch(/^application\/json/)
+    expect(JSON.parse(res.text)).toMatchObject({ jsonrpc: '2.0', error: { code: -32600 }, id: null })
+    expect(res.text).not.toContain('node_modules')
   })
 })
 

@@ -1,3 +1,4 @@
+import dgram from 'node:dgram'
 import dns from 'node:dns'
 import http from 'node:http'
 import https from 'node:https'
@@ -31,6 +32,36 @@ describe('network guard', () => {
     await expect(dns.promises.lookup('example.com')).rejects.toThrow(NetworkBlockedError)
     await expect(dns.promises.resolve4('example.com')).rejects.toThrow(NetworkBlockedError)
     expect(takeBlockedNetworkAttempts()).toHaveLength(3)
+  })
+
+  it('blocks DNS through Resolver instances, reverse lookups and lookupService', async () => {
+    const resolver = new dns.Resolver()
+    expect(() => resolver.resolve4('example.com', () => {})).toThrow(NetworkBlockedError)
+    expect(() => resolver.resolvePtr('example.com', () => {})).toThrow(NetworkBlockedError)
+    expect(() => resolver.reverse('1.1.1.1', () => {})).toThrow(NetworkBlockedError)
+    const promises = new dns.promises.Resolver()
+    await expect(promises.resolve4('example.com')).rejects.toThrow(NetworkBlockedError)
+    await expect(promises.resolveSoa('example.com')).rejects.toThrow(NetworkBlockedError)
+    expect(() => dns.reverse('1.1.1.1', () => {})).toThrow(NetworkBlockedError)
+    expect(() => dns.resolveCaa('example.com', () => {})).toThrow(NetworkBlockedError)
+    await expect(dns.promises.reverse('1.1.1.1')).rejects.toThrow(NetworkBlockedError)
+    expect(() => dns.lookupService('1.1.1.1', 53, () => {})).toThrow(NetworkBlockedError)
+    await expect(dns.promises.lookupService('1.1.1.1', 53)).rejects.toThrow(NetworkBlockedError)
+    expect(takeBlockedNetworkAttempts()).toHaveLength(10)
+  })
+
+  it('blocks UDP to public addresses and allows loopback', async () => {
+    const socket = dgram.createSocket('udp4')
+    try {
+      expect(() => socket.send('x', 53, '1.1.1.1')).toThrow(NetworkBlockedError)
+      expect(() => socket.send(Buffer.from('x'), 0, 1, 53, '8.8.8.8')).toThrow(NetworkBlockedError)
+      expect(() => socket.connect(53, '1.1.1.1')).toThrow(NetworkBlockedError)
+      expect(takeBlockedNetworkAttempts()).toHaveLength(3)
+      await new Promise<void>((resolve, reject) => socket.send('x', 9, '127.0.0.1', err => (err ? reject(err) : resolve())))
+      expect(takeBlockedNetworkAttempts()).toEqual([])
+    } finally {
+      socket.close()
+    }
   })
 
   it('records an attempt even when the caller swallows the error', async () => {
