@@ -8,6 +8,10 @@ This repo is **public**. Every push is visible at once.
   fresh MCP server per request (stateless Streamable HTTP).
 - `src/config.ts` is the only place that reads environment variables (`loadConfig()`).
 - `src/hostCheck.ts` is the Host header allowlist; `src/widget.ts` serves the widget resource.
+- `src/storage/` opens the SQLite file (`<DATA_DIR>/homes.sqlite`, `node:sqlite`); each feature
+  registers its own numbered migrations under a namespace with `storage.migrate()`.
+- `src/rentcast/` is the listings client: every live request goes through its ledger and caps
+  (`RentCastClient`); `FixtureListingSource` answers the same queries from `fixtures/rentcast/`.
 - `src/tools/` registers MCP tools; `src/core/`, `src/rentcast/`, `src/places/`, `src/enrich/` and
   `src/auth/` hold the search logic, the listings client, town lookup, enrichment and login.
 - `widget/` is the widget HTML; `evals/`, `fixtures/`, `scripts/` and `tests/` as named.
