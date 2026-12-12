@@ -16,7 +16,7 @@ list, and the user is not told which one. This server treats every criterion exp
 
 It is a two-day build. Read the "Trade-offs" section before relying on it.
 
-> **Status, 2026-12-11.** Works locally against synthetic development listings. Not deployed yet,
+> **Status, 2026-12-12 (UTC).** Works locally against synthetic development listings. Not deployed yet,
 > and not yet tried inside ChatGPT or Claude. Parts marked *(PR #n)* below are in open pull
 > requests that are not merged into `main` yet.
 
@@ -110,7 +110,7 @@ What one `search_homes` call does:
 
 ## 4. Compared with the big home-search apps
 
-Zillow, Redfin and Realtor.com each have an app that ChatGPT can use. On 2026-12-11 we ran the same
+Zillow, Redfin and Realtor.com each have an app that ChatGPT can use. On 2026-12-11 (US Pacific time) we ran the same
 searches through each of them once, from the Codex CLI. These are the results of **that one test
 run**; the apps change, and a second run could differ.
 
@@ -158,7 +158,7 @@ criteria report and the funnel arithmetic.
 
 **Model layer** (run by hand, capped at 20 runs a day): a real model gets the plain-English request
 with only this server's tools, through `codex exec`, and its first `search_homes` call is compared
-with the expected arguments. Last run 2026-12-12, 18 cases.
+with the expected arguments. Last run 2026-12-12 (UTC), 18 cases.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
@@ -214,18 +214,36 @@ Other controls:
 
 A plain server-rendered page with no script: searches per day (and how many were refused or needed
 a question), the cache hit rate, RentCast requests used against the monthly and daily caps (with
-requests per day), and the most common unverified criteria, which is the list of data to add next.
+requests per day), how many free-text wishes came up, and the most common known criteria the server
+could not measure, which is the list of data to add next.
 
-- **No personal data.** The usage log keeps daily totals only: no single search, no user, no IP, no
-  place, no time of day. Unverified criteria include the user's own words, so they are lowercased,
-  cut to 60 characters, have numbers, links and email addresses masked, and appear on the page only
-  after they have come up in at least 2 searches.
-- **Off by default** (`STATS_ENABLED=false`): `/stats` then returns 404. It is meant to sit behind
-  Cloudflare Access, not behind the app's own login. While it is on, requests without Cloudflare
-  Access's `Cf-Access-Jwt-Assertion` header get 403. That catches a missing Access rule; it is not
-  authentication, since the app does not verify the token. Turn it on only where Access protects
-  `/stats` and the app is reachable only through the tunnel. `STATS_REQUIRE_ACCESS_HEADER=false`
-  drops the header check, for viewing the page on your own machine.
+- **What the usage log keeps**, per UTC day and nothing finer: the number of searches by outcome
+  (searched, refused, asked a question); listing lookups by source (live, cache, fixture, nothing);
+  the number of free-text wishes (the user's own words in `other_criteria`), as a number only; and
+  how often each known criterion the server could not measure came up, by its label ("quiet street",
+  "within # mi of a park"). Those labels are built by the server from a fixed list, never typed by a
+  user; they appear on the page after at least 2 searches. RentCast request counts come from the
+  request ledger.
+- **What it does not keep:** the user's own words (not even shortened or masked), any single search,
+  who searched, IP addresses, places searched, or times of day. An earlier version stored free-text
+  wishes; a migration deletes them (and overwrites the freed space in the database file) the first
+  time the new version starts.
+- **Off by default** (`STATS_ENABLED=false`): `/stats` then returns 404. It answers only on the exact
+  path `/stats` (not `/STATS` or `/stats/`). It is meant to sit behind Cloudflare Access, not behind
+  the app's own login. To turn it on:
+  1. In Cloudflare Zero Trust, add a self-hosted Access application for the tunnel's hostname that
+     covers both the path `/stats` and `/stats/*`, with a policy that allows only you.
+  2. Copy that application's **Audience (AUD) tag** (the application's Overview tab) and your team
+     domain (`<team>.cloudflareaccess.com`, shown in Zero Trust under Settings).
+  3. Set `STATS_ENABLED=true`, `ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com` and
+     `ACCESS_AUD=<the AUD tag>`. Neither value is a secret.
+
+  While it is on, the app verifies the `Cf-Access-Jwt-Assertion` token on every request: its RS256
+  signature against the team's public keys (fetched from
+  `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` and cached for an hour), its issuer,
+  its audience and its expiry. A missing or invalid token gets 403; if the keys cannot be fetched,
+  503. The server refuses to start with `STATS_ENABLED=true` and either value missing.
+  `STATS_REQUIRE_ACCESS_HEADER=false` drops the check, for viewing the page on your own machine only.
 - In fixtures mode the totals live in memory and reset when the server restarts.
 
 ## 7. Trade-offs and what comes next
@@ -256,7 +274,6 @@ What comes next, roughly in order:
 4. A photo and description source, which closes the biggest gap.
 5. More enrichment: drive and walk times from a routing service, school data, noise.
 6. The map in the widget, and Street View images behind their own cap.
-7. Verify the Cloudflare Access token on `/stats` instead of only checking that it is present.
 
 ## 8. How this maps to job search
 

@@ -4,11 +4,13 @@ import type { Migration, Storage } from '../storage/index.js'
 // nothing about who searched (no user, no IP, no location, no time of day). What it keeps:
 //
 // - per UTC day: searches by outcome, and listing fetches by where the listings came from;
-// - per UTC day: how often each unverified criterion came up, as a short normalized label.
+// - per UTC day: how many free-text criteria (the user's own words, other_criteria) came up, as a
+//   number only. The words themselves are never written anywhere;
+// - per UTC day: how often each known criterion the server could not measure came up ("within
+//   1 mi of a park", "quiet street"), as its label. These labels are built by the server from a
+//   fixed list, not typed by the user; they are still normalized (numbers masked, cut short).
 //
-// Unverified criteria include the user's own words ("updated kitchen"), so labels are cut short,
-// anything that looks like an email address, a URL or a number is masked, and the stats page only
-// shows a label once it has come up in at least MIN_LABEL_SEARCHES searches.
+// The page shows a label once it has come up in at least MIN_LABEL_SEARCHES searches.
 
 export const USAGE_NAMESPACE = 'usage'
 
@@ -36,6 +38,36 @@ export const usageMigrations: readonly Migration[] = [
         PRIMARY KEY (day, label, free_text)
       );
     `
+  },
+  {
+    // Version 1 stored the user's own words (free-text criteria) in usage_unverified. Delete them,
+    // keep only their daily count, and drop the free_text column so they cannot be written again.
+    // secure_delete overwrites the freed pages so the words do not linger in the file.
+    version: 2,
+    up: (db) => {
+      const previous = (db.prepare('PRAGMA secure_delete').get() as { secure_delete: number }).secure_delete
+      db.exec('PRAGMA secure_delete = ON')
+      try {
+        db.exec(`
+          ALTER TABLE usage_daily ADD COLUMN free_text_criteria INTEGER NOT NULL DEFAULT 0;
+          UPDATE usage_daily SET free_text_criteria = COALESCE(
+            (SELECT SUM(u.searches) FROM usage_unverified u WHERE u.day = usage_daily.day AND u.free_text = 1), 0);
+          CREATE TABLE usage_unverified_known (
+            day TEXT NOT NULL,
+            label TEXT NOT NULL,
+            searches INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, label)
+          );
+          INSERT INTO usage_unverified_known (day, label, searches)
+            SELECT day, label, searches FROM usage_unverified WHERE free_text = 0;
+          DELETE FROM usage_unverified;
+          DROP TABLE usage_unverified;
+          ALTER TABLE usage_unverified_known RENAME TO usage_unverified;
+        `)
+      } finally {
+        db.exec(`PRAGMA secure_delete = ${Number(previous) ? 'ON' : 'OFF'}`)
+      }
+    }
   }
 ]
 
@@ -48,7 +80,10 @@ export type FetchSource = 'live' | 'cache' | 'stale-cache' | 'fixture' | 'none'
 
 export interface UnverifiedUse {
   label: string
-  /** True for the user's own words (other_criteria); false for a known criterion we could not check. */
+  /**
+   * True for the user's own words (other_criteria): only counted, never stored. False for a known
+   * criterion the server could not check: its label is stored.
+   */
   freeText: boolean
 }
 
@@ -65,12 +100,13 @@ export interface DayUsage {
   ok: number
   refused: number
   clarify: number
+  /** Free-text criteria (the user's own words) that came up; the words are not kept. */
+  freeTextCriteria: number
   fetches: Record<FetchSource, number>
 }
 
 export interface UnverifiedCount {
   label: string
-  freeText: boolean
   searches: number
 }
 
@@ -130,23 +166,28 @@ export class UsageLog {
     for (const f of usage.fetches) fetchCounts.set(f, (fetchCounts.get(f) ?? 0) + 1)
     const sets = ['searches = searches + 1', `${OUTCOME_COLUMN[usage.outcome]} = ${OUTCOME_COLUMN[usage.outcome]} + 1`]
     const params: number[] = []
+    // The user's own words are counted, never stored.
+    const freeText = usage.unverified.filter(u => u.freeText).length
+    if (freeText > 0) {
+      sets.push('free_text_criteria = free_text_criteria + ?')
+      params.push(freeText)
+    }
     for (const [source, n] of fetchCounts) {
       sets.push(`${FETCH_COLUMN[source]} = ${FETCH_COLUMN[source]} + ?`)
       params.push(n)
     }
     db.prepare(`UPDATE usage_daily SET ${sets.join(', ')} WHERE day = ?`).run(...params, day)
 
-    // Each label counts once per search, however often the search repeats it.
+    // Known criteria only. Each label counts once per search, however often the search repeats it.
     const seen = new Set<string>()
     for (const u of usage.unverified) {
+      if (u.freeText) continue
       const label = normalizeLabel(u.label)
-      if (!label) continue
-      const key = `${u.freeText ? 1 : 0}|${label}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      db.prepare(`INSERT INTO usage_unverified (day, label, free_text, searches) VALUES (?, ?, ?, 1)
-        ON CONFLICT (day, label, free_text) DO UPDATE SET searches = searches + 1`)
-        .run(day, label, u.freeText ? 1 : 0)
+      if (!label || seen.has(label)) continue
+      seen.add(label)
+      db.prepare(`INSERT INTO usage_unverified (day, label, searches) VALUES (?, ?, 1)
+        ON CONFLICT (day, label) DO UPDATE SET searches = searches + 1`)
+        .run(day, label)
     }
   }
 
@@ -160,6 +201,7 @@ export class UsageLog {
       ok: Number(r.searches_ok),
       refused: Number(r.searches_refused),
       clarify: Number(r.searches_clarify),
+      freeTextCriteria: Number(r.free_text_criteria),
       fetches: {
         'live': Number(r.fetch_live),
         'cache': Number(r.fetch_cache),
@@ -170,11 +212,11 @@ export class UsageLog {
     }))
   }
 
-  /** The most common unverified criteria since `sinceDay`, each used in at least `minSearches` searches. */
+  /** The most common unverified known criteria since `sinceDay`, each used in at least `minSearches` searches. */
   topUnverified(sinceDay: string, limit = 15, minSearches = MIN_LABEL_SEARCHES): UnverifiedCount[] {
-    const rows = this.storage.db.prepare(`SELECT label, free_text, SUM(searches) AS n FROM usage_unverified
-        WHERE day >= ? GROUP BY label, free_text HAVING n >= ? ORDER BY n DESC, label ASC LIMIT ?`)
-      .all(sinceDay, minSearches, limit) as { label: string, free_text: number, n: number }[]
-    return rows.map(r => ({ label: r.label, freeText: Number(r.free_text) === 1, searches: Number(r.n) }))
+    const rows = this.storage.db.prepare(`SELECT label, SUM(searches) AS n FROM usage_unverified
+        WHERE day >= ? GROUP BY label HAVING n >= ? ORDER BY n DESC, label ASC LIMIT ?`)
+      .all(sinceDay, minSearches, limit) as { label: string, n: number }[]
+    return rows.map(r => ({ label: r.label, searches: Number(r.n) }))
   }
 }

@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -7,12 +10,13 @@ import { RequestLedger, loadFixtures } from '../../src/rentcast/index.js'
 import { fixtureServices, liveServices, searchHomes, type AppServices } from '../../src/search/index.js'
 import { createApp } from '../../src/server.js'
 import {
-  ACCESS_HEADER,
+  USAGE_NAMESPACE,
   UsageLog,
   cacheHitRate,
   collectStats,
   normalizeLabel,
-  renderStatsPage
+  renderStatsPage,
+  usageMigrations
 } from '../../src/stats/index.js'
 import { Storage } from '../../src/storage/index.js'
 
@@ -52,13 +56,13 @@ describe('normalizeLabel', () => {
 })
 
 describe('UsageLog', () => {
-  it('keeps daily totals and shows a label only after two searches', () => {
+  it('keeps daily totals and shows a known-criterion label only after two searches', () => {
     let now = new Date('2026-12-10T23:00:00Z')
     const log = new UsageLog(memory(), () => now)
-    log.record({ outcome: 'ok', fetches: ['live', 'cache'], unverified: [{ label: 'Updated kitchen', freeText: true }, { label: 'updated kitchen', freeText: true }] })
+    log.record({ outcome: 'ok', fetches: ['live', 'cache'], unverified: [{ label: 'Quiet street', freeText: false }, { label: 'quiet street', freeText: false }] })
     log.record({ outcome: 'refused', fetches: [], unverified: [] })
     now = new Date('2026-12-11T01:00:00Z')
-    log.record({ outcome: 'ok', fetches: ['stale-cache'], unverified: [{ label: 'updated  kitchen', freeText: true }, { label: 'fenced yard', freeText: true }] })
+    log.record({ outcome: 'ok', fetches: ['stale-cache'], unverified: [{ label: 'quiet  street', freeText: false }, { label: 'within 1 mi of a park', freeText: false }] })
     log.record({ outcome: 'needs_clarification', fetches: [], unverified: [] })
 
     const days = log.days('2026-12-01')
@@ -66,9 +70,53 @@ describe('UsageLog', () => {
     expect(days[1]).toMatchObject({ searches: 2, ok: 1, refused: 1, clarify: 0, fetches: { live: 1, cache: 1 } })
     expect(days[0]).toMatchObject({ searches: 2, ok: 1, clarify: 1, fetches: { 'stale-cache': 1 } })
 
-    // "updated kitchen" came up in two searches (the repeat within one search counts once);
-    // "fenced yard" in one, so it stays hidden.
-    expect(log.topUnverified('2026-12-01')).toEqual([{ label: 'updated kitchen', freeText: true, searches: 2 }])
+    // "quiet street" came up in two searches (the repeat within one search counts once);
+    // the park in one, so it stays hidden.
+    expect(log.topUnverified('2026-12-01')).toEqual([{ label: 'quiet street', searches: 2 }])
+  })
+
+  it('counts free-text criteria but never stores the words, even a name or street with no digits', () => {
+    const storage = memory()
+    const log = new UsageLog(storage, () => new Date('2026-12-11T12:00:00Z'))
+    const words = ['Near Jane Doe\'s house on Elm Street, Springfield', 'jane at example dot com', 'updated kitchen']
+    for (let i = 0; i < 3; i++) {
+      log.record({ outcome: 'ok', fetches: [], unverified: [...words.map(label => ({ label, freeText: true })), { label: 'quiet street', freeText: false }] })
+    }
+    expect(log.days('2026-12-01')[0]).toMatchObject({ searches: 3, freeTextCriteria: 9 })
+    expect(log.topUnverified('2026-12-01')).toEqual([{ label: 'quiet street', searches: 3 }])
+
+    const dump = JSON.stringify(storage.db.prepare('SELECT * FROM usage_unverified').all())
+      + JSON.stringify(storage.db.prepare('SELECT * FROM usage_daily').all())
+    for (const needle of ['jane', 'elm', 'springfield', 'example', 'kitchen']) expect(dump.toLowerCase()).not.toContain(needle)
+  })
+
+  it('migration 2 deletes the free-text labels version 1 stored, keeping their count and the known labels', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'homes-usage-'))
+    cleanup.push(() => fs.rmSync(dir, { recursive: true, force: true }))
+    const file = path.join(dir, 'homes.sqlite')
+    const secret = 'near jane doe\'s house on elm street, springfield'
+
+    // A database as version 1 left it.
+    const old = Storage.openFile(file)
+    old.migrate(USAGE_NAMESPACE, usageMigrations.slice(0, 1))
+    old.db.exec(`INSERT INTO usage_daily (day, searches, searches_ok) VALUES ('2026-12-10', 2, 2)`)
+    old.db.prepare('INSERT INTO usage_unverified (day, label, free_text, searches) VALUES (?, ?, 1, 2)').run('2026-12-10', secret)
+    old.db.prepare('INSERT INTO usage_unverified (day, label, free_text, searches) VALUES (?, ?, 0, 2)').run('2026-12-10', 'quiet street')
+    old.db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+    old.close()
+    expect(fs.readFileSync(file).includes(secret)).toBe(true)
+
+    const storage = Storage.openFile(file)
+    const log = new UsageLog(storage)
+    expect(log.days('2026-12-01')[0]).toMatchObject({ day: '2026-12-10', searches: 2, freeTextCriteria: 2 })
+    expect(log.topUnverified('2026-12-01')).toEqual([{ label: 'quiet street', searches: 2 }])
+    const columns = (storage.db.prepare('PRAGMA table_info(usage_unverified)').all() as { name: string }[]).map(c => c.name)
+    expect(columns).toEqual(['day', 'label', 'searches'])
+    storage.db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+    storage.close()
+    // The words are gone from the file itself, not just from the table.
+    const bytes = Buffer.concat(fs.readdirSync(dir).map(f => fs.readFileSync(path.join(dir, f))))
+    expect(bytes.includes(secret)).toBe(false)
   })
 
   it('stores no search on its own: only the two totals tables', () => {
@@ -113,18 +161,20 @@ describe('stats page', () => {
 
     const html = renderStatsPage(collectStats({ dataMode: 'fixtures', rentcastEnabled: false, ...(services.usage ? { usage: services.usage } : {}) }))
     expect(html).toContain('fixtures mode')
-    expect(html).toContain('updated kitchen')
-    expect(html).toContain('call me at # or [email]')
+    // The user's own words are counted (2 per search, 2 searches), never shown.
+    expect(html).not.toContain('updated kitchen')
+    expect(html).not.toContain('call me')
     expect(html).not.toContain('example.com')
     expect(html).not.toContain('555')
     expect(html).not.toMatch(/<script/i)
+    expect(html).toContain('Not kept: users\' own words')
     const today = new Date().toISOString().slice(0, 10)
-    expect(html).toMatch(new RegExp(`<td>${today}</td><td>3</td><td>2</td><td>1</td>`))
+    expect(html).toMatch(new RegExp(`<td>${today}</td><td>3</td><td>2</td><td>1</td>.*<td>4</td></tr>`))
   })
 
   it('escapes labels', () => {
     const log = new UsageLog(memory())
-    for (let i = 0; i < 2; i++) log.record({ outcome: 'ok', fetches: [], unverified: [{ label: '<img src=x onerror=alert(1)>', freeText: true }] })
+    for (let i = 0; i < 2; i++) log.record({ outcome: 'ok', fetches: [], unverified: [{ label: '<img src=x onerror=alert(1)>', freeText: false }] })
     const html = renderStatsPage(collectStats({ dataMode: 'fixtures', rentcastEnabled: false, usage: log }))
     expect(html).not.toContain('<img')
     expect(html).toContain('&lt;img src=x onerror=alert(#)&gt;')
@@ -157,31 +207,39 @@ async function serve(env: Record<string, string>, services?: AppServices): Promi
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 }
 
+const ACCESS_ENV = { ACCESS_TEAM_DOMAIN: 'example-team.cloudflareaccess.com', ACCESS_AUD: 'aud0123456789abcdef' }
+
 describe('/stats route', () => {
   it('does not exist unless STATS_ENABLED is on', async () => {
-    expect(loadConfig({}).stats).toEqual({ enabled: false, requireAccessHeader: true })
+    expect(loadConfig({}).stats).toEqual({ enabled: false, requireAccessHeader: true, access: undefined })
     const base = await serve({})
     expect((await fetch(`${base}/stats`)).status).toBe(404)
   })
 
-  it('refuses a request that did not come through Cloudflare Access', async () => {
-    const base = await serve({ STATS_ENABLED: 'true' })
+  it('refuses a request that did not come through Cloudflare Access, without fetching keys', async () => {
+    const base = await serve({ STATS_ENABLED: 'true', ...ACCESS_ENV })
     const res = await fetch(`${base}/stats`)
     expect(res.status).toBe(403)
     expect(await res.text()).not.toContain('Searches')
   })
 
-  it('serves the page with no-store and a script-free CSP when the Access header is present', async () => {
-    const base = await serve({ STATS_ENABLED: 'true' })
-    const res = await fetch(`${base}/stats`, { headers: { [ACCESS_HEADER]: 'token-checked-by-cloudflare' } })
+  it('answers only on the exact path /stats', async () => {
+    const base = await serve({ STATS_ENABLED: 'true', STATS_REQUIRE_ACCESS_HEADER: 'false' })
+    expect((await fetch(`${base}/stats`)).status).toBe(200)
+    expect((await fetch(`${base}/stats?x=1`)).status).toBe(200)
+    for (const p of ['/STATS', '/Stats', '/stats/', '/Stats/', '/STATS/', '/stats/x']) {
+      const res = await fetch(`${base}${p}`)
+      expect(res.status, p).toBe(404)
+      expect(await res.text(), p).not.toContain('Home search: usage')
+    }
+  })
+
+  it('serves the page with no-store and a script-free CSP when the Access check is off', async () => {
+    const base = await serve({ STATS_ENABLED: 'true', STATS_REQUIRE_ACCESS_HEADER: 'false' })
+    const res = await fetch(`${base}/stats`)
     expect(res.status).toBe(200)
     expect(res.headers.get('cache-control')).toBe('no-store')
     expect(res.headers.get('content-security-policy')).toContain('default-src \'none\'')
     expect(await res.text()).toContain('Home search: usage')
-  })
-
-  it('serves the page without the header only when STATS_REQUIRE_ACCESS_HEADER is false', async () => {
-    const base = await serve({ STATS_ENABLED: 'true', STATS_REQUIRE_ACCESS_HEADER: 'false' })
-    expect((await fetch(`${base}/stats`)).status).toBe(200)
   })
 })
