@@ -83,6 +83,7 @@ export function resultsMarkdown(det: readonly DeterministicResult[], model: Mode
   out.push(
     `A real model (${model.runner}) gets each request with only this server's tools and the case is judged on the first `
     + '`search_homes` call it makes. Refusal and question cases also pass when the model declines or asks without calling. '
+    + 'A run in which the model never fetched this server\'s tool list is marked invalid, not passed. '
     + `Last run: ${model.ran_at.slice(0, 10)}, ${model.results.length} cases, a subset of the deterministic set because runs are capped.`,
     '',
     markdownTable(passRows(model.results)),
@@ -92,7 +93,8 @@ export function resultsMarkdown(det: readonly DeterministicResult[], model: Mode
   )
   for (const r of model.results) {
     const note = r.passed ? (r.search_calls === 0 ? 'answered without searching' : '') : r.problems.join('; ')
-    out.push(`| \`${r.id}\` | ${r.passed ? 'pass' : 'fail'} | ${note.replace(/\|/g, '\\|').slice(0, 400)} |`)
+    const verdict = r.invalid ? 'invalid' : r.passed ? 'pass' : 'fail'
+    out.push(`| \`${r.id}\` | ${verdict} | ${note.replace(/\|/g, '\\|').slice(0, 400)} |`)
   }
   out.push('')
   return out.join('\n')
