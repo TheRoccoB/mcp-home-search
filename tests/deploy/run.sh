@@ -90,6 +90,8 @@ done
 ok "refuses secrets, fixed keys, unknown keys, a paid feature without its key, and junk in settings"
 printf '# comment\n\nALLOWED_HOSTS=localhost,127.0.0.1\nLOG_MCP_REQUESTS=false\n' >"$settings"
 HOMES_SETTINGS=$settings deploy "$A" --plan >"$T/out" 2>&1 || { cat "$T/out"; fail "plan failed"; }
+if SMTP_PASSWORD="it's" deploy "$A" --plan >"$T/out" 2>&1; then fail "took a secret with a quote"; fi
+grep -q "single quote" "$T/out" && ok "refuses a secret an env file can't carry" || fail "refuses a secret an env file can't carry"
 [ ! -e "$T/root/releases" ] && [ "$(current)" = none ] && ok "--plan changes nothing" || fail "--plan changes nothing"
 
 # --- first deploy -------------------------------------------------------------------------------------

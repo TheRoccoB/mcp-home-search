@@ -125,9 +125,9 @@ done
 # 2. The app's environment: the settings file, then secrets from this process's environment.
 mapfile -t known < <(git show "$sha:.env.example" | sed -nE 's/^([A-Z][A-Z0-9_]*)=.*/\1/p')
 is_in() { local x=$1; shift; local y; for y in "$@"; do [ "$x" = "$y" ] && return 0; done; return 1; }
-quote() { # a value for compose's env_file: single-quoted, so nothing in it is interpolated
-  [[ $2 != *"'"* && $2 != *$'\n'* && $2 != *$'\r'* ]] || die "$1 holds a quote or a line break, which an env file can't carry safely"
-  printf "%s='%s'\n" "$1" "$2"
+add_env() { # add_env KEY VALUE: one line of compose's env_file, single-quoted so nothing is interpolated
+  [[ $2 != *"'"* && $2 != *$'\n'* && $2 != *$'\r'* ]] || die "$1 holds a single quote or a line break, which an env file can't carry safely"
+  envtext+="$1='$2'"$'\n'
 }
 envtext=''
 settings_lines=()
@@ -152,7 +152,7 @@ if [ -n "${HOMES_SETTINGS:-}" ]; then
     # Strip one level of matching quotes; the value is re-quoted below.
     if [[ $value =~ ^\'(.*)\'$ || $value =~ ^\"(.*)\"$ ]]; then value=${BASH_REMATCH[1]}; fi
     settings_lines+=("$key=$value")
-    envtext+=$(quote "$key" "$value")$'\n'
+    add_env "$key" "$value"
   done <"$HOMES_SETTINGS"
   say "settings: ${#settings_lines[@]} from $HOMES_SETTINGS (values not shown)"
 else
@@ -160,7 +160,7 @@ else
 fi
 present=()
 for key in "${SECRET_KEYS[@]}"; do
-  if [ -n "${!key:-}" ]; then envtext+=$(quote "$key" "${!key}")$'\n'; present+=("$key"); fi
+  if [ -n "${!key:-}" ]; then add_env "$key" "${!key}"; present+=("$key"); fi
 done
 say "secrets from the environment: ${present[*]:-none} (values not shown)"
 needs() { # needs <feature setting> <on value> <secret>
