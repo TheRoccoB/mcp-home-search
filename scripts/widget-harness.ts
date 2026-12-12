@@ -17,7 +17,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { buildMcpServer } from '../src/server.js'
-import { WIDGET_META_KEY, fixtureServices, type AppServices } from '../src/search/index.js'
+import { OSM_SOURCE } from '../src/enrich/index.js'
+import type { ListingSource } from '../src/rentcast/index.js'
+import { WIDGET_META_KEY, fixtureServices, type AppServices, type EnrichmentProvider } from '../src/search/index.js'
 import { STREET_VIEW_PATH } from '../src/images.js'
 import { WIDGET_URI, type WidgetCsp } from '../src/widget.js'
 import { buildWidgetHtml } from './build-widget.js'
@@ -110,11 +112,19 @@ export interface HarnessOptions {
   images: 'off' | 'on' | 'broken'
   /** Give every home an example.com "see photos" link (synthetic homes have none). */
   photos: boolean
+  /**
+   * Label the made-up map measurements as OpenStreetMap data, as live mode does, so the credit the
+   * widget must show can be seen here. Dev only: fixtures data is never credited to OpenStreetMap.
+   */
+  osm: boolean
+  /** Make every listings response a full page (500), as a busy area would, to show the capped notice. */
+  capped: boolean
 }
 
 function parseOptions(q: Record<string, unknown>): HarnessOptions {
   const images = q.images === 'on' || q.images === 'broken' ? q.images : 'off'
-  return { images, photos: q.photos === '1' || q.photos === 'true' || q.photos === true }
+  const on = (v: unknown) => v === '1' || v === 'true' || v === true
+  return { images, photos: on(q.photos), osm: on(q.osm), capped: on(q.capped) }
 }
 
 const HANDSHAKE_LINE = 'const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }'
@@ -173,7 +183,16 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
 
   function services(options: HarnessOptions): AppServices {
     const imageBaseUrl = options.images === 'on' ? origin : options.images === 'broken' ? `${origin}/broken` : null
-    return { ...base, streetViewEnabled: options.images !== 'off', imageBaseUrl }
+    const enrichment: EnrichmentProvider = options.osm
+      ? {
+          synthetic: base.enrichment.synthetic,
+          measure: async (listings, request, measureOptions) => ({ ...await base.enrichment.measure(listings, request, measureOptions), source: { ...OSM_SOURCE } })
+        }
+      : base.enrichment
+    const listings: ListingSource = options.capped
+      ? { search: async q => ({ ...await base.listings.search(q), fullPage: true }) }
+      : base.listings
+    return { ...base, enrichment, listings, streetViewEnabled: options.images !== 'off', imageBaseUrl }
   }
 
   async function withClient<T>(options: HarnessOptions, fn: (client: Client) => Promise<T>): Promise<T> {

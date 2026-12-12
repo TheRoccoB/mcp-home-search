@@ -24,6 +24,8 @@
   <label>Width <select id="width"><option>360</option><option>420</option><option>600</option><option>760</option><option>1000</option></select></label>
   <label>Images <select id="images"><option>off</option><option>on</option><option>broken</option></select></label>
   <label><input type="checkbox" id="photos"> Photo links</label>
+  <label><input type="checkbox" id="osm"> OSM credit</label>
+  <label><input type="checkbox" id="capped"> Full page</label>
   <label>Bridge <select id="bridge"><option>mcp</option><option>none</option></select></label>
 </header>
 <main>
@@ -42,6 +44,8 @@
     width: Number(params.get('width') || 420),
     images: params.get('images') || 'off',
     photos: params.get('photos') === '1',
+    osm: params.get('osm') === '1',
+    capped: params.get('capped') === '1',
     bridge: params.get('bridge') === 'none' ? 'none' : 'mcp',
     // Milliseconds before answering ui/initialize (a slow host); slow_ms and nohost_ms shorten
     // the widget's own waits (see harnessWidgetHtml in scripts/widget-harness.ts).
@@ -61,7 +65,7 @@
 
   document.documentElement.setAttribute('data-theme', cfg.theme)
   frame.style.width = cfg.width + 'px'
-  const options = { images: cfg.images, photos: cfg.photos }
+  const options = { images: cfg.images, photos: cfg.photos, osm: cfg.osm, capped: cfg.capped }
 
   function send(msg) {
     frame.contentWindow.postMessage(msg, '*')
@@ -155,6 +159,11 @@
   const photos = document.getElementById('photos')
   photos.checked = cfg.photos
   photos.addEventListener('change', () => setParam('photos', photos.checked ? '1' : '0'))
+  for (const key of ['osm', 'capped']) {
+    const box = document.getElementById(key)
+    box.checked = cfg[key]
+    box.addEventListener('change', () => setParam(key, box.checked ? '1' : '0'))
+  }
   const theme = document.getElementById('theme')
   theme.value = cfg.theme
   theme.addEventListener('change', function () {

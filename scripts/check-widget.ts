@@ -268,6 +268,88 @@ async function main(): Promise<void> {
       }
     }
 
+    // OpenStreetMap credit: shown next to real map data, linked, and in the details' Nearby panel;
+    // never for made-up fixture measurements.
+    for (const theme of THEMES) {
+      const where = `osm-credit ${theme}`
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', theme, osm: '1' }, 420, errors)
+      try {
+        await waitRendered(frame)
+        const credit = await frame.$eval('.credit a', a => ({ text: a.textContent, href: a.getAttribute('href') }))
+        if (credit.text !== '© OpenStreetMap contributors' || credit.href !== 'https://www.openstreetmap.org/copyright') fail(where, `credit is ${JSON.stringify(credit)}`)
+        else ok(where, 'results with distances and street checks credit OpenStreetMap, linked')
+        await commonChecks(where, page, frame, theme, errors)
+        await shot(page, out, `osm-credit-${theme}`)
+        await frame.click('.credit a')
+        await page.waitForFunction(() => (window as unknown as { harness: { links: string[] } }).harness.links.length > 0, null, { timeout: 5000 })
+        const links = await page.evaluate(() => (window as unknown as { harness: { links: string[] } }).harness.links)
+        if (links[0] !== 'https://www.openstreetmap.org/copyright') fail(where, `credit opened ${links[0]}`)
+        else ok(where, 'the credit link goes through the host\'s open-link')
+        await frame.click('.card button.primary')
+        await frame.waitForSelector('.details h1.price', { timeout: 10000 })
+        const inDetails = await frame.$$eval('.details .panel .credit a', els => els.length)
+        if (inDetails !== 1) fail(where, `details show ${inDetails} credits`)
+        else ok(where, 'the details\' Nearby panel credits OpenStreetMap')
+        await commonChecks(`${where} (details)`, page, frame, theme, errors)
+        await shot(page, out, `osm-credit-details-${theme}`)
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+    {
+      const where = 'osm-credit-absent'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle' }, 420, errors)
+      try {
+        await waitRendered(frame)
+        if (await frame.$('.credit') !== null) fail(where, 'made-up fixture measurements are credited to OpenStreetMap')
+        else ok(where, 'no OpenStreetMap credit for made-up measurements')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // The funnel says how many homes a filter removed because the listing lacks the value.
+    {
+      const where = 'missing-removed'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'austin' }, 760, errors)
+      try {
+        await waitRendered(frame)
+        const notes = await frame.$$eval('.funnel .note', els => els.map(e => e.textContent ?? ''))
+        if (!notes.some(n => /\d+ lacked this value/.test(n))) fail(where, `no "lacked this value" note in ${JSON.stringify(notes)}`)
+        else ok(where, 'the funnel shows homes removed for lacking the value')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // A full page from the listings source: the subtitle says counts come from the first 500.
+    {
+      const where = 'capped'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', capped: '1' }, 360, errors)
+      try {
+        await waitRendered(frame)
+        const sub = await frame.$eval('header p.muted', el => el.textContent ?? '')
+        if (!/first 500 listings/.test(sub) || !/narrow the area or price/.test(sub)) fail(where, `subtitle is "${sub}"`)
+        else ok(where, 'the capped subtitle says counts come from the first 500 and how to narrow')
+        await commonChecks(where, page, frame, 'light', errors)
+        await shot(page, out, 'capped')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
     // The theme follows the host live.
     {
       const where = 'theme-switch'

@@ -348,3 +348,6 @@ th.num { text-align: right; }
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.credit { margin-top: 6px; }
+.credit a { color: inherit; text-decoration: underline; }

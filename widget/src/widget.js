@@ -506,6 +506,37 @@
     }, ['See photos', h('span', { 'aria-hidden': 'true', 'text': '↗' })])
   }
 
+  // OpenStreetMap's licence (ODbL) asks for this credit wherever its data is shown: distances, place
+  // names and quiet-street verdicts. The server sends it only when the measurements are real.
+  const OSM_COPYRIGHT = 'https://www.openstreetmap.org/copyright'
+
+  function mapSource(sc, meta) {
+    const src = (sc && sc.map_data_source) || (meta && meta.map_source)
+    return src && typeof src === 'object' ? src : null
+  }
+
+  function osmCredit(src) {
+    if (!src) return null
+    const url = safeUrl(src.url) || OSM_COPYRIGHT
+    return h('p', { class: 'muted small credit' }, [
+      'Map data ',
+      h('a', {
+        href: url,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        onclick: function (event) {
+          event.preventDefault()
+          openLink(url)
+        }
+      }, '© OpenStreetMap contributors')
+    ])
+  }
+
+  function usesMapData(report) {
+    const ids = report.scored.concat(report.unverified).map(c => c.id)
+    return ids.some(id => /^(?:nice:)?(?:near:|quiet_street$)/.test(id))
+  }
+
   // ---- search view ----
 
   function renderSearch(sc, meta) {
@@ -534,6 +565,10 @@
         h('ul', { class: 'cards' }, homes.map(home => renderCard(home, metaById[home.id], report, rent)))
       ]))
     }
+    if (homes.length > 0 && report.scored.length > 0 && usesMapData(report)) {
+      const credit = osmCredit(mapSource(sc, meta))
+      if (credit) root.appendChild(credit)
+    }
     return root
   }
 
@@ -550,7 +585,7 @@
     else if (shown < total) title = 'Top ' + count.format(shown) + ' of ' + plural(total, 'home', 'homes') + ' ' + what
     else title = plural(total, 'home', 'homes') + ' ' + what
     const sub = []
-    if (sc.capped) sub.push('More may exist: the listings source returned a full page.')
+    if (sc.capped) sub.push('Counts come from the first 500 listings only; narrow the area or price to see the rest.')
     const asOf = fmtDate(sc.data_as_of)
     if (asOf) sub.push('Listings as of ' + asOf + (sc.from_cache ? ', from saved results' : ''))
     return h('header', null, [
@@ -639,6 +674,7 @@
       const notes = []
       notes.push(step.removed > 0 ? count.format(step.removed) + ' removed' : 'none removed')
       notes.push(step.ran_at === 'local' ? 'checked by this server' : 'filtered by the listings source')
+      if (step.missing_removed > 0) notes.push(count.format(step.missing_removed) + ' lacked this value')
       if (step.unknown_kept > 0) notes.push(count.format(step.unknown_kept) + ' kept with no value listed')
       rows.push(funnelRow(step.label, step.remaining, fetched, notes.join(' · '), i === narrowest))
     })
@@ -838,7 +874,7 @@
     ]
     const cols = h('div', { class: 'cols' })
     cols.appendChild(panel('Listing', definitionList(rows)))
-    cols.appendChild(panel('Nearby', renderNearby(home)))
+    cols.appendChild(panel('Nearby', renderNearby(home, mapSource(sc, meta))))
     root.appendChild(cols)
 
     if (Array.isArray(home.price_history) && home.price_history.length > 0) {
@@ -871,7 +907,7 @@
     return dl
   }
 
-  function renderNearby(home) {
+  function renderNearby(home, src) {
     const rows = (Array.isArray(home.nearby) ? home.nearby : []).map(function (n) {
       let value
       if (n.status === 'measured') value = (fmtMiles(n.miles) || '') + (n.name ? ' · ' + n.name : '')
@@ -889,7 +925,7 @@
     } else {
       rows.push(['Street', 'Not measured'])
     }
-    return h('div', null, [definitionList(rows), h('p', { class: 'muted small', style: 'margin-top:6px', text: 'Straight-line distances.' })])
+    return h('div', null, [definitionList(rows), h('p', { class: 'muted small', style: 'margin-top:6px', text: 'Straight-line distances.' }), osmCredit(src)])
   }
 
   function contactBlock(title, c) {
