@@ -18,5 +18,7 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "evals", "scripts", "vitest.config.ts"]
+  "include": ["src", "tests", "evals", "scripts", "vitest.config.ts"],
+  // Runs code inside a browser page, so it is checked with the DOM types (tsconfig.browser.json).
+  "exclude": ["scripts/check-widget.ts"]
 }

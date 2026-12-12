@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widget harness (dev only)</title>
+<style>
+  :root { color-scheme: light; --bg: #ffffff; --fg: #1d1d1f; --panel: #f3f4f6; --border: #d0d4da; }
+  :root[data-theme='dark'] { color-scheme: dark; --bg: #212121; --fg: #ececec; --panel: #2b2b2b; --border: #444; }
+  body { margin: 0; font: 13px system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+  header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  header label { display: inline-flex; gap: 4px; align-items: center; }
+  main { padding: 16px 12px; }
+  .frame-wrap { border: 1px dashed var(--border); display: inline-block; }
+  iframe { border: 0; display: block; height: 200px; background: transparent; }
+  #log { margin-top: 16px; font: 12px ui-monospace, monospace; white-space: pre-wrap; max-width: 900px; opacity: 0.8; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Widget harness</strong>
+  <label>Scenario <select id="scenario"></select></label>
+  <label>Theme <select id="theme"><option>light</option><option>dark</option></select></label>
+  <label>Width <select id="width"><option>360</option><option>420</option><option>600</option><option>760</option><option>1000</option></select></label>
+  <label>Images <select id="images"><option>off</option><option>on</option><option>broken</option></select></label>
+  <label><input type="checkbox" id="photos"> Photo links</label>
+  <label>Bridge <select id="bridge"><option>mcp</option><option>none</option></select></label>
+</header>
+<main>
+  <div class="frame-wrap"><iframe id="widget" title="Home search widget" sandbox="allow-scripts allow-popups"></iframe></div>
+  <div id="log"></div>
+</main>
+<script>
+(function () {
+  'use strict'
+  // Plays the host's side of the MCP Apps bridge for the widget in the frame. The page reloads on
+  // every control change except theme, which is sent live as ui/notifications/host-context-changed.
+  const params = new URLSearchParams(location.search)
+  const cfg = {
+    scenario: params.get('scenario') || 'seattle',
+    theme: params.get('theme') === 'dark' ? 'dark' : 'light',
+    width: Number(params.get('width') || 420),
+    images: params.get('images') || 'off',
+    photos: params.get('photos') === '1',
+    bridge: params.get('bridge') === 'none' ? 'none' : 'mcp',
+    // Milliseconds before answering ui/initialize (a slow host); slow_ms and nohost_ms shorten
+    // the widget's own waits (see harnessWidgetHtml in scripts/widget-harness.ts).
+    initDelay: Math.max(0, Number(params.get('init_delay')) || 0),
+    slowMs: params.get('slow_ms'),
+    noHostMs: params.get('nohost_ms')
+  }
+  const harness = { cfg: cfg, log: [], initialized: false, initAnsweredAt: null, resultSent: false, links: [], messages: [], height: 0 }
+  window.harness = harness
+
+  const frame = document.getElementById('widget')
+  const logEl = document.getElementById('log')
+  function log(line) {
+    harness.log.push(line)
+    logEl.textContent = harness.log.slice(-30).join('\n')
+  }
+
+  document.documentElement.setAttribute('data-theme', cfg.theme)
+  frame.style.width = cfg.width + 'px'
+  const options = { images: cfg.images, photos: cfg.photos }
+
+  function send(msg) {
+    frame.contentWindow.postMessage(msg, '*')
+  }
+
+  async function call(body) {
+    const res = await fetch('/call', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ options: options }, body)) })
+    const json = await res.json()
+    if (!res.ok) throw new Error(json.error || 'call failed')
+    return json
+  }
+
+  window.addEventListener('message', async function (event) {
+    if (event.source !== frame.contentWindow || cfg.bridge === 'none') return
+    const msg = event.data
+    if (!msg || msg.jsonrpc !== '2.0' || !msg.method) return
+    const reply = function (result) { send({ jsonrpc: '2.0', id: msg.id, result: result }) }
+    const fail = function (message) { send({ jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: message } }) }
+    log('<- ' + msg.method + (msg.params && msg.params.name ? ' ' + msg.params.name : ''))
+    switch (msg.method) {
+      case 'ui/initialize':
+        if (cfg.initDelay > 0) {
+          log('   delaying the ui/initialize reply by ' + cfg.initDelay + ' ms')
+          await new Promise(function (resolve) { setTimeout(resolve, cfg.initDelay) })
+        }
+        harness.initAnsweredAt = performance.now()
+        reply({
+          protocolVersion: msg.params.protocolVersion,
+          hostInfo: { name: 'widget-harness', version: '0' },
+          hostCapabilities: { openLinks: {}, serverTools: {}, message: {} },
+          hostContext: { theme: cfg.theme, displayMode: 'inline', platform: 'web', locale: 'en-US' }
+        })
+        return
+      case 'ui/notifications/initialized': {
+        harness.initialized = true
+        const out = await call({ scenario: cfg.scenario })
+        send({ jsonrpc: '2.0', method: 'ui/notifications/tool-input', params: { arguments: out.arguments } })
+        send({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: out.result })
+        harness.resultSent = true
+        log('-> tool-result (' + out.tool + ')')
+        return
+      }
+      case 'tools/call':
+        try {
+          const out = await call({ name: msg.params.name, arguments: msg.params.arguments })
+          reply(out.result)
+        } catch (error) {
+          fail(error.message)
+        }
+        return
+      case 'ui/open-link':
+        harness.links.push(msg.params.url)
+        log('   open-link ' + msg.params.url)
+        reply({})
+        return
+      case 'ui/message':
+        harness.messages.push(msg.params)
+        log('   message ' + JSON.stringify(msg.params.content))
+        reply({})
+        return
+      case 'ui/notifications/size-changed':
+        harness.height = msg.params.height
+        frame.style.height = Math.max(120, msg.params.height) + 'px'
+        return
+      default:
+        if (msg.id !== undefined) reply({})
+    }
+  })
+
+  // Controls
+  function setParam(key, value) {
+    params.set(key, value)
+    location.search = params.toString()
+  }
+  fetch('/scenarios').then(r => r.json()).then(function (scenarios) {
+    const sel = document.getElementById('scenario')
+    for (const key of Object.keys(scenarios)) {
+      const o = document.createElement('option')
+      o.value = key
+      o.textContent = scenarios[key]
+      sel.appendChild(o)
+    }
+    sel.value = cfg.scenario
+    sel.addEventListener('change', () => setParam('scenario', sel.value))
+  })
+  for (const key of ['width', 'images', 'bridge']) {
+    const el = document.getElementById(key)
+    el.value = String(cfg[key])
+    el.addEventListener('change', () => setParam(key, el.value))
+  }
+  const photos = document.getElementById('photos')
+  photos.checked = cfg.photos
+  photos.addEventListener('change', () => setParam('photos', photos.checked ? '1' : '0'))
+  const theme = document.getElementById('theme')
+  theme.value = cfg.theme
+  theme.addEventListener('change', function () {
+    cfg.theme = theme.value
+    document.documentElement.setAttribute('data-theme', cfg.theme)
+    params.set('theme', cfg.theme)
+    history.replaceState(null, '', '?' + params.toString())
+    send({ jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: { theme: cfg.theme } })
+  })
+
+  const widgetQuery = new URLSearchParams({ images: cfg.images, photos: cfg.photos ? '1' : '0' })
+  if (cfg.slowMs) widgetQuery.set('slow_ms', cfg.slowMs)
+  if (cfg.noHostMs) widgetQuery.set('nohost_ms', cfg.noHostMs)
+  frame.src = '/widget.html?' + widgetQuery.toString()
+})()
+</script>
+</body>
+</html>

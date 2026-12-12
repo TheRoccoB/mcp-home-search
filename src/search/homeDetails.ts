@@ -190,7 +190,7 @@ export async function getHomeDetails(services: AppServices, input: GetHomeDetail
     meta: {
       view: 'details',
       synthetic_data: synthetic,
-      image: homeImage(services),
+      image: homeImage(services, l),
       photos_url: synthetic ? null : photosSearchUrl(l)
     }
   }

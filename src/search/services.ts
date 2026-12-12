@@ -37,9 +37,27 @@ export interface AppServices {
   syntheticListings: boolean
   /** Areas the fixtures cover, for a hint when a fixtures-mode search finds nothing. */
   coverage: string[]
+  /** The STREET_VIEW_ENABLED flag. */
   streetViewEnabled: boolean
+  /**
+   * Origin the widget loads home images from (this server's /img/streetview/:id route). Set only
+   * when Street View is on and PUBLIC_BASE_URL is known; null means every home shows a placeholder.
+   */
+  imageBaseUrl: string | null
   close(): void
 }
+
+/** Where the widget may load images from: this server, but only while Street View is on. */
+export function imageBaseUrlFor(config: Pick<Config, 'streetView' | 'publicBaseUrl'>): string | null {
+  return config.streetView.enabled && config.publicBaseUrl ? config.publicBaseUrl : null
+}
+
+export interface MediaOptions {
+  streetViewEnabled: boolean
+  imageBaseUrl: string | null
+}
+
+const MEDIA_OFF: MediaOptions = { streetViewEnabled: false, imageBaseUrl: null }
 
 /** Short description of the area a fixture covers, e.g. "Seattle, WA (for sale)". */
 export function fixtureCoverage(f: FixtureFile): string {
@@ -54,7 +72,7 @@ export function fixtureCoverage(f: FixtureFile): string {
   return `around ${top.join(' / ')} (${kind})`
 }
 
-export function fixtureServices(fixtures: FixtureFile[] = loadFixtures(), streetViewEnabled = false): AppServices {
+export function fixtureServices(fixtures: FixtureFile[] = loadFixtures(), media: MediaOptions = MEDIA_OFF): AppServices {
   const byId = new Map<string, FoundListing>()
   for (const f of fixtures) {
     for (const listing of f.response.body) {
@@ -68,7 +86,8 @@ export function fixtureServices(fixtures: FixtureFile[] = loadFixtures(), street
     enrichment: new SyntheticEnrichmentProvider(),
     syntheticListings: fixtures.some(f => f.synthetic),
     coverage: fixtures.map(fixtureCoverage),
-    streetViewEnabled,
+    streetViewEnabled: media.streetViewEnabled,
+    imageBaseUrl: media.imageBaseUrl,
     close: () => {}
   }
 }
@@ -100,6 +119,7 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
     syntheticListings: false,
     coverage: [],
     streetViewEnabled: config.streetView.enabled,
+    imageBaseUrl: imageBaseUrlFor(config),
     close: () => {
       if (!options.storage) storage.close()
     }
@@ -108,5 +128,10 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
 
 /** Builds the services the config asks for. */
 export function createServices(config: Config): AppServices {
-  return config.dataMode === 'live' ? liveServices(config) : fixtureServices(loadFixtures(), config.streetView.enabled)
+  return config.dataMode === 'live'
+    ? liveServices(config)
+    : fixtureServices(loadFixtures(), {
+        streetViewEnabled: config.streetView.enabled,
+        imageBaseUrl: imageBaseUrlFor(config)
+      })
 }

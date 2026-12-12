@@ -129,7 +129,7 @@ function widgetHome(l: Listing, services: AppServices): SearchWidgetHome {
     id: l.id,
     latitude: l.latitude ?? null,
     longitude: l.longitude ?? null,
-    image: homeImage(services),
+    image: homeImage(services, l),
     photos_url: services.syntheticListings ? null : photosSearchUrl(l)
   }
 }
