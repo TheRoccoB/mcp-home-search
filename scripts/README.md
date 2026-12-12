@@ -8,3 +8,5 @@ Hand-run scripts. Tests never run these.
   and stops. With `--yes` it also needs `RENTCAST_ENABLED=true` and `RENTCAST_API_KEY` injected at
   run time (for example `op run --env-file=<template> -- pnpm record-fixtures --yes`), refuses if
   the caps cannot cover the whole plan, and prints the ledger after.
+- `record-overpass-fixtures.ts`: records Overpass (OpenStreetMap) answers for the Austin fixture
+  homes. Run by hand with `--yes`; `--roads-only` sends a single request.
