@@ -12,7 +12,9 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "fixtures:synthetic": "tsx scripts/generate-synthetic-fixtures.ts",
+    "record-fixtures": "tsx scripts/record-fixtures.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -33,6 +35,6 @@
   },
   "packageManager": "pnpm@12.14.0",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.13"
   }
 }

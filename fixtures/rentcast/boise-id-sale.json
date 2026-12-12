@@ -1,0 +1,2908 @@
+{
+  "synthetic": true,
+  "name": "boise-id-sale",
+  "description": "SYNTHETIC data, not real listings: homes for sale in Boise, ID. Every home, address, person, office and MLS number is made up. Replace with scripts/record-fixtures.ts.",
+  "kind": "sale",
+  "query": {
+    "kind": "sale",
+    "location": {
+      "kind": "city",
+      "city": "Boise",
+      "state": "ID"
+    },
+    "limit": 500
+  },
+  "queryKey": "/v1/listings/sale?city=Boise&state=ID&status=Active&limit=500",
+  "recordedAt": "2026-12-11T06:00:00.000Z",
+  "response": {
+    "status": 200,
+    "headers": {
+      "x-limit": "500",
+      "x-offset": "0"
+    },
+    "body": [
+      {
+        "id": "2153-Sunset-Rd,-Boise,-ID-83713",
+        "formattedAddress": "2153 Sunset Rd, Boise, ID 83713",
+        "addressLine1": "2153 Sunset Rd",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83713",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.632021,
+        "longitude": -116.12417,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 2.5,
+        "squareFootage": 1087,
+        "lotSize": 8286,
+        "yearBuilt": 1954,
+        "hoa": {
+          "fee": 44
+        },
+        "status": "Active",
+        "price": 370000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-16T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-16T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T05:57:12.955Z",
+        "daysOnMarket": 86,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9747324",
+        "listingAgent": {
+          "name": "Avery Rasmussen",
+          "phone": "2085550166",
+          "email": "avery.rasmussen@example.com",
+          "website": "https://example.com/agents/avery-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550121",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-16": {
+            "event": "Sale Listing",
+            "price": 370000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-16T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 86
+          }
+        }
+      },
+      {
+        "id": "3130-Riverbend-St,-Boise,-ID-83709",
+        "formattedAddress": "3130 Riverbend St, Boise, ID 83709",
+        "addressLine1": "3130 Riverbend St",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83709",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.614175,
+        "longitude": -116.168292,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1540,
+        "lotSize": 15471,
+        "yearBuilt": 1945,
+        "status": "Active",
+        "price": 365000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-19T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-19T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T21:38:50.238Z",
+        "daysOnMarket": 52,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8116437",
+        "listingAgent": {
+          "name": "Avery Abernathy",
+          "phone": "2085550154",
+          "email": "avery.abernathy@example.com",
+          "website": "https://example.com/agents/avery-abernathy"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550130",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-19": {
+            "event": "Sale Listing",
+            "price": 365000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-19T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 52
+          }
+        }
+      },
+      {
+        "id": "3453-Thistle-Dr,-Boise,-ID-83702",
+        "formattedAddress": "3453 Thistle Dr, Boise, ID 83702",
+        "addressLine1": "3453 Thistle Dr",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83702",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.60342,
+        "longitude": -116.23703,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1567,
+        "lotSize": 9619,
+        "yearBuilt": 2012,
+        "hoa": {
+          "fee": 103
+        },
+        "status": "Active",
+        "price": 565000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-26T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T21:24:10.903Z",
+        "daysOnMarket": 137,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2634889",
+        "listingAgent": {
+          "name": "Casey Fairbanks",
+          "phone": "2085550117",
+          "email": "casey.fairbanks@example.com",
+          "website": "https://example.com/agents/casey-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550139",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-26": {
+            "event": "Sale Listing",
+            "price": 565000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-26T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 137
+          }
+        }
+      },
+      {
+        "id": "2977-Sycamore-Cir,-Boise,-ID-83706",
+        "formattedAddress": "2977 Sycamore Cir, Boise, ID 83706",
+        "addressLine1": "2977 Sycamore Cir",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83706",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.632386,
+        "longitude": -116.327128,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 3010,
+        "lotSize": 8361,
+        "yearBuilt": 2009,
+        "hoa": {
+          "fee": 104
+        },
+        "status": "Active",
+        "price": 955000,
+        "listingType": "Foreclosure",
+        "listedDate": "2026-10-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-02-17T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T21:09:59.914Z",
+        "daysOnMarket": 68,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1096792",
+        "listingAgent": {
+          "name": "Sage Fairbanks",
+          "phone": "2085550120",
+          "email": "sage.fairbanks@example.com",
+          "website": "https://example.com/agents/sage-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550155",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-02-17": {
+            "event": "Sale Listing",
+            "price": 1020000,
+            "listingType": "Standard",
+            "listedDate": "2026-02-17T00:00:00.000Z",
+            "removedDate": "2026-06-09T00:00:00.000Z",
+            "daysOnMarket": 112
+          },
+          "2026-10-03": {
+            "event": "Sale Listing",
+            "price": 955000,
+            "listingType": "Foreclosure",
+            "listedDate": "2026-10-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 68
+          }
+        }
+      },
+      {
+        "id": "7495-Ridge-Cir,-Boise,-ID-83706",
+        "formattedAddress": "7495 Ridge Cir, Boise, ID 83706",
+        "addressLine1": "7495 Ridge Cir",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83706",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.663425,
+        "longitude": -116.350608,
+        "propertyType": "Land",
+        "lotSize": 57598,
+        "status": "Active",
+        "price": 345000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-28T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-28T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T19:07:47.052Z",
+        "daysOnMarket": 12,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7050434",
+        "listingAgent": {
+          "name": "Logan Quillfeather",
+          "phone": "2085550177",
+          "email": "logan.quillfeather@example.com",
+          "website": "https://example.com/agents/logan-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "2085550114",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-28": {
+            "event": "Sale Listing",
+            "price": 345000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-28T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 12
+          }
+        }
+      },
+      {
+        "id": "7913-Prairie-Rd,-Boise,-ID-83703",
+        "formattedAddress": "7913 Prairie Rd, Boise, ID 83703",
+        "addressLine1": "7913 Prairie Rd",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83703",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.693743,
+        "longitude": -116.302349,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 1387,
+        "lotSize": 2194,
+        "yearBuilt": 1932,
+        "hoa": {
+          "fee": 180
+        },
+        "status": "Active",
+        "price": 330000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-17T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-17T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T18:36:44.048Z",
+        "daysOnMarket": 23,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5931172",
+        "listingAgent": {
+          "name": "Jordan Fairbanks",
+          "phone": "2085550188",
+          "email": "jordan.fairbanks@example.com",
+          "website": "https://example.com/agents/jordan-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550106",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-17": {
+            "event": "Sale Listing",
+            "price": 330000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-17T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 23
+          }
+        }
+      },
+      {
+        "id": "8799-Ridge-Ter,-Boise,-ID-83713",
+        "formattedAddress": "8799 Ridge Ter, Boise, ID 83713",
+        "addressLine1": "8799 Ridge Ter",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83713",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.591984,
+        "longitude": -116.130672,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2344,
+        "lotSize": 13715,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 905000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-21T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-21T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T15:52:17.204Z",
+        "daysOnMarket": 80,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8627163",
+        "listingAgent": {
+          "name": "Parker Pemberton",
+          "phone": "2085550144",
+          "email": "parker.pemberton@example.com",
+          "website": "https://example.com/agents/parker-pemberton"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550173",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-21": {
+            "event": "Sale Listing",
+            "price": 905000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-21T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 80
+          }
+        }
+      },
+      {
+        "id": "4737-Cedar-Ter,-Boise,-ID-83702",
+        "formattedAddress": "4737 Cedar Ter, Boise, ID 83702",
+        "addressLine1": "4737 Cedar Ter",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83702",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.564359,
+        "longitude": -116.244543,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1645,
+        "lotSize": 10244,
+        "yearBuilt": 2000,
+        "status": "Active",
+        "price": 465000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-26T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-08-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T14:43:33.847Z",
+        "daysOnMarket": 106,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4447722",
+        "listingAgent": {
+          "name": "Drew Ellingwood",
+          "phone": "2085550193",
+          "email": "drew.ellingwood@example.com",
+          "website": "https://example.com/agents/drew-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550137",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-08-01": {
+            "event": "Sale Listing",
+            "price": 471000,
+            "listingType": "Standard",
+            "listedDate": "2025-08-01T00:00:00.000Z",
+            "removedDate": "2025-10-09T00:00:00.000Z",
+            "daysOnMarket": 69
+          },
+          "2026-08-26": {
+            "event": "Sale Listing",
+            "price": 465000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-26T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 106
+          }
+        }
+      },
+      {
+        "id": "2831-Willow-Ct,-Boise,-ID-83704",
+        "formattedAddress": "2831 Willow Ct, Boise, ID 83704",
+        "addressLine1": "2831 Willow Ct",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83704",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.695077,
+        "longitude": -116.290556,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2851,
+        "lotSize": 13291,
+        "yearBuilt": 2005,
+        "status": "Active",
+        "price": 1030000,
+        "listingType": "Foreclosure",
+        "listedDate": "2026-08-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T14:02:22.720Z",
+        "daysOnMarket": 128,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6958530",
+        "listingAgent": {
+          "name": "Drew Pemberton",
+          "phone": "2085550189",
+          "email": "drew.pemberton@example.com",
+          "website": "https://example.com/agents/drew-pemberton"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550148",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-04": {
+            "event": "Sale Listing",
+            "price": 1030000,
+            "listingType": "Foreclosure",
+            "listedDate": "2026-08-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 128
+          }
+        }
+      },
+      {
+        "id": "1423-Birch-Dr,-Boise,-ID-83716",
+        "formattedAddress": "1423 Birch Dr, Boise, ID 83716",
+        "addressLine1": "1423 Birch Dr",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83716",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.64155,
+        "longitude": -116.208063,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 6,
+        "squareFootage": 2390,
+        "lotSize": 5833,
+        "yearBuilt": 1975,
+        "hoa": {
+          "fee": 28
+        },
+        "status": "Active",
+        "price": 485000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-30T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-09-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T09:09:58.005Z",
+        "daysOnMarket": 71,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7209282",
+        "listingAgent": {
+          "name": "Casey Marchetti",
+          "phone": "2085550132",
+          "email": "casey.marchetti@example.com",
+          "website": "https://example.com/agents/casey-marchetti"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550106",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-09-27": {
+            "event": "Sale Listing",
+            "price": 519000,
+            "listingType": "Standard",
+            "listedDate": "2024-09-27T00:00:00.000Z",
+            "removedDate": "2025-01-08T00:00:00.000Z",
+            "daysOnMarket": 103
+          },
+          "2026-09-30": {
+            "event": "Sale Listing",
+            "price": 485000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-30T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 71
+          }
+        }
+      },
+      {
+        "id": "1212-Granite-Rd,-Boise,-ID-83716",
+        "formattedAddress": "1212 Granite Rd, Boise, ID 83716",
+        "addressLine1": "1212 Granite Rd",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83716",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.572716,
+        "longitude": -116.28897,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 5.5,
+        "squareFootage": 3647,
+        "lotSize": 9883,
+        "yearBuilt": 2007,
+        "status": "Active",
+        "price": 960000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-26T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T05:05:15.753Z",
+        "daysOnMarket": 106,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7123424",
+        "listingAgent": {
+          "name": "Parker Dunmore",
+          "phone": "2085550160",
+          "email": "parker.dunmore@example.com",
+          "website": "https://example.com/agents/parker-dunmore"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550164",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-26": {
+            "event": "Sale Listing",
+            "price": 960000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-26T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 106
+          }
+        }
+      },
+      {
+        "id": "3367-Oak-Dr,-Boise,-ID-83714",
+        "formattedAddress": "3367 Oak Dr, Boise, ID 83714",
+        "addressLine1": "3367 Oak Dr",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83714",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.548826,
+        "longitude": -116.297206,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1429,
+        "lotSize": 9940,
+        "yearBuilt": 1949,
+        "hoa": {
+          "fee": 117
+        },
+        "status": "Active",
+        "price": 640000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-17T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-17T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T03:48:56.632Z",
+        "daysOnMarket": 23,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1575417",
+        "listingAgent": {
+          "name": "Morgan Dunmore",
+          "phone": "2085550115",
+          "email": "morgan.dunmore@example.com",
+          "website": "https://example.com/agents/morgan-dunmore"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550123",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-17": {
+            "event": "Sale Listing",
+            "price": 640000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-17T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 23
+          }
+        }
+      },
+      {
+        "id": "7103-Pinecrest-Rd,-Boise,-ID-83714",
+        "formattedAddress": "7103 Pinecrest Rd, Boise, ID 83714",
+        "addressLine1": "7103 Pinecrest Rd",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83714",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.61332,
+        "longitude": -116.220903,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1492,
+        "lotSize": 15385,
+        "yearBuilt": 1967,
+        "status": "Active",
+        "price": 685000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-15T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-03-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T03:21:49.431Z",
+        "daysOnMarket": 86,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6205463",
+        "listingAgent": {
+          "name": "Logan Okafor",
+          "phone": "2085550134",
+          "email": "logan.okafor@example.com",
+          "website": "https://example.com/agents/logan-okafor"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550145",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-03-20": {
+            "event": "Sale Listing",
+            "price": 691000,
+            "listingType": "Standard",
+            "listedDate": "2026-03-20T00:00:00.000Z",
+            "removedDate": "2026-05-25T00:00:00.000Z",
+            "daysOnMarket": 66
+          },
+          "2026-09-15": {
+            "event": "Sale Listing",
+            "price": 685000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-15T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 86
+          }
+        }
+      },
+      {
+        "id": "8424-Aspen-Ln,-#-105,-Boise,-ID-83714",
+        "formattedAddress": "8424 Aspen Ln, # 105, Boise, ID 83714",
+        "addressLine1": "8424 Aspen Ln",
+        "addressLine2": "# 105",
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83714",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.575412,
+        "longitude": -116.29142,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 2,
+        "squareFootage": 591,
+        "yearBuilt": 1933,
+        "hoa": {
+          "fee": 197
+        },
+        "status": "Active",
+        "price": 275000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-02T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-02T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T01:38:57.017Z",
+        "daysOnMarket": 69,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7364318",
+        "listingAgent": {
+          "name": "Sage Vasquez-Lowe",
+          "phone": "2085550154",
+          "email": "sage.vasquezlowe@example.com",
+          "website": "https://example.com/agents/sage-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550153",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-02": {
+            "event": "Sale Listing",
+            "price": 275000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-02T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 69
+          }
+        }
+      },
+      {
+        "id": "7833-Sunset-Rd,-Boise,-ID-83714",
+        "formattedAddress": "7833 Sunset Rd, Boise, ID 83714",
+        "addressLine1": "7833 Sunset Rd",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83714",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.565589,
+        "longitude": -116.274459,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 5,
+        "squareFootage": 2696,
+        "lotSize": 11528,
+        "yearBuilt": 1938,
+        "hoa": {
+          "fee": 26
+        },
+        "status": "Active",
+        "price": 830000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T01:08:02.140Z",
+        "daysOnMarket": 96,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4884943",
+        "listingAgent": {
+          "name": "Blair Marchetti",
+          "phone": "2085550161",
+          "email": "blair.marchetti@example.com",
+          "website": "https://example.com/agents/blair-marchetti"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550190",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-05": {
+            "event": "Sale Listing",
+            "price": 830000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 96
+          }
+        }
+      },
+      {
+        "id": "8498-Maple-Ter,-Boise,-ID-83716",
+        "formattedAddress": "8498 Maple Ter, Boise, ID 83716",
+        "addressLine1": "8498 Maple Ter",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83716",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.676974,
+        "longitude": -116.286033,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 2154,
+        "lotSize": 8980,
+        "yearBuilt": 1956,
+        "status": "Active",
+        "price": 480000,
+        "listingType": "Foreclosure",
+        "listedDate": "2026-08-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T23:55:18.061Z",
+        "daysOnMarket": 107,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8143681",
+        "listingAgent": {
+          "name": "Kendall Dunmore",
+          "phone": "2085550154",
+          "email": "kendall.dunmore@example.com",
+          "website": "https://example.com/agents/kendall-dunmore"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550125",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-24": {
+            "event": "Sale Listing",
+            "price": 480000,
+            "listingType": "Foreclosure",
+            "listedDate": "2026-08-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 107
+          }
+        }
+      },
+      {
+        "id": "7272-Willow-Ave,-Boise,-ID-83704",
+        "formattedAddress": "7272 Willow Ave, Boise, ID 83704",
+        "addressLine1": "7272 Willow Ave",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83704",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.536426,
+        "longitude": -116.319482,
+        "propertyType": "Townhouse",
+        "bedrooms": 2,
+        "bathrooms": 3,
+        "squareFootage": 904,
+        "lotSize": 1783,
+        "yearBuilt": 1939,
+        "hoa": {
+          "fee": 113
+        },
+        "status": "Active",
+        "price": 335000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T22:57:44.393Z",
+        "daysOnMarket": 97,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9286033",
+        "listingAgent": {
+          "name": "Morgan Rasmussen",
+          "phone": "2085550171",
+          "email": "morgan.rasmussen@example.com",
+          "website": "https://example.com/agents/morgan-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550136",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-03": {
+            "event": "Sale Listing",
+            "price": 335000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 97
+          }
+        }
+      },
+      {
+        "id": "6134-Aspen-Cir,-Unit-410,-Boise,-ID-83714",
+        "formattedAddress": "6134 Aspen Cir, Unit 410, Boise, ID 83714",
+        "addressLine1": "6134 Aspen Cir",
+        "addressLine2": "Unit 410",
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83714",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.678055,
+        "longitude": -116.122564,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 688,
+        "yearBuilt": 1935,
+        "hoa": {
+          "fee": 273
+        },
+        "status": "Active",
+        "price": 335000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T22:52:23.024Z",
+        "daysOnMarket": 66,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6783813",
+        "listingAgent": {
+          "name": "Blair Pemberton",
+          "phone": "2085550130",
+          "email": "blair.pemberton@example.com",
+          "website": "https://example.com/agents/blair-pemberton"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "2085550197",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-04": {
+            "event": "Sale Listing",
+            "price": 335000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 66
+          }
+        }
+      },
+      {
+        "id": "7447-Oak-Way,-Boise,-ID-83714",
+        "formattedAddress": "7447 Oak Way, Boise, ID 83714",
+        "addressLine1": "7447 Oak Way",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83714",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.651009,
+        "longitude": -116.179888,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1304,
+        "lotSize": 10709,
+        "yearBuilt": 1961,
+        "status": "Active",
+        "price": 490000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-02-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T22:27:50.028Z",
+        "daysOnMarket": 62,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5620179",
+        "listingAgent": {
+          "name": "Emerson Holloway",
+          "phone": "2085550179",
+          "email": "emerson.holloway@example.com",
+          "website": "https://example.com/agents/emerson-holloway"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550187",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-02-12": {
+            "event": "Sale Listing",
+            "price": 526000,
+            "listingType": "Standard",
+            "listedDate": "2026-02-12T00:00:00.000Z",
+            "removedDate": "2026-04-04T00:00:00.000Z",
+            "daysOnMarket": 51
+          },
+          "2026-10-08": {
+            "event": "Sale Listing",
+            "price": 490000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 62
+          }
+        }
+      },
+      {
+        "id": "6041-Willow-Cir,-Boise,-ID-83704",
+        "formattedAddress": "6041 Willow Cir, Boise, ID 83704",
+        "addressLine1": "6041 Willow Cir",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83704",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.536811,
+        "longitude": -116.302832,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2406,
+        "lotSize": 7655,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 1090000,
+        "listingType": "New Construction",
+        "listedDate": "2026-09-28T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-28T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T20:34:27.602Z",
+        "daysOnMarket": 72,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8769713",
+        "listingAgent": {
+          "name": "Logan Dunmore",
+          "phone": "2085550122",
+          "email": "logan.dunmore@example.com",
+          "website": "https://example.com/agents/logan-dunmore"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "2085550130",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Sample Creek",
+          "phone": "2085550108",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2026-09-28": {
+            "event": "Sale Listing",
+            "price": 1090000,
+            "listingType": "New Construction",
+            "listedDate": "2026-09-28T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 72
+          }
+        }
+      },
+      {
+        "id": "8144-Elmstead-Pl,-Boise,-ID-83703",
+        "formattedAddress": "8144 Elmstead Pl, Boise, ID 83703",
+        "addressLine1": "8144 Elmstead Pl",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83703",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.702549,
+        "longitude": -116.194685,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2425,
+        "lotSize": 3116,
+        "yearBuilt": 1949,
+        "status": "Active",
+        "price": 520000,
+        "listingType": "Short Sale",
+        "listedDate": "2026-11-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T18:07:56.257Z",
+        "daysOnMarket": 27,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2624117",
+        "listingAgent": {
+          "name": "Logan Okafor",
+          "phone": "2085550135",
+          "email": "logan.okafor@example.com",
+          "website": "https://example.com/agents/logan-okafor"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550148",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-12": {
+            "event": "Sale Listing",
+            "price": 520000,
+            "listingType": "Short Sale",
+            "listedDate": "2026-11-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 27
+          }
+        }
+      },
+      {
+        "id": "488-Driftwood-Cir,-Boise,-ID-83703",
+        "formattedAddress": "488 Driftwood Cir, Boise, ID 83703",
+        "addressLine1": "488 Driftwood Cir",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83703",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.524897,
+        "longitude": -116.283688,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1232,
+        "lotSize": 9810,
+        "yearBuilt": 1935,
+        "status": "Active",
+        "price": 425000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-31T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-31T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T15:52:49.472Z",
+        "daysOnMarket": 100,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7285792",
+        "listingAgent": {
+          "name": "Casey Vasquez-Lowe",
+          "phone": "2085550152",
+          "email": "casey.vasquezlowe@example.com",
+          "website": "https://example.com/agents/casey-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550117",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-31": {
+            "event": "Sale Listing",
+            "price": 425000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-31T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 100
+          }
+        }
+      },
+      {
+        "id": "9087-Elmstead-Pl,-Boise,-ID-83716",
+        "formattedAddress": "9087 Elmstead Pl, Boise, ID 83716",
+        "addressLine1": "9087 Elmstead Pl",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83716",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.689069,
+        "longitude": -116.252348,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1573,
+        "lotSize": 7701,
+        "yearBuilt": 2022,
+        "status": "Active",
+        "price": 700000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-26T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T15:27:45.538Z",
+        "daysOnMarket": 105,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6524315",
+        "listingAgent": {
+          "name": "Emerson Castellane",
+          "phone": "2085550158",
+          "email": "emerson.castellane@example.com",
+          "website": "https://example.com/agents/emerson-castellane"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550151",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-26": {
+            "event": "Sale Listing",
+            "price": 700000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-26T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 105
+          }
+        }
+      },
+      {
+        "id": "3065-Sycamore-Rd,-Boise,-ID-83704",
+        "formattedAddress": "3065 Sycamore Rd, Boise, ID 83704",
+        "addressLine1": "3065 Sycamore Rd",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83704",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.607016,
+        "longitude": -116.226971,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 1208,
+        "lotSize": 14762,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 440000,
+        "listingType": "New Construction",
+        "listedDate": "2026-07-22T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-07-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T11:54:17.702Z",
+        "daysOnMarket": 140,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8610298",
+        "listingAgent": {
+          "name": "Kendall Whitlock",
+          "phone": "2085550142",
+          "email": "kendall.whitlock@example.com",
+          "website": "https://example.com/agents/kendall-whitlock"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550118",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Example Ridge",
+          "phone": "2085550152",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2024-07-26": {
+            "event": "Sale Listing",
+            "price": 459000,
+            "listingType": "Standard",
+            "listedDate": "2024-07-26T00:00:00.000Z",
+            "removedDate": "2024-11-03T00:00:00.000Z",
+            "daysOnMarket": 100
+          },
+          "2026-07-22": {
+            "event": "Sale Listing",
+            "price": 440000,
+            "listingType": "New Construction",
+            "listedDate": "2026-07-22T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 140
+          }
+        }
+      },
+      {
+        "id": "4863-Meadow-Dr,-Boise,-ID-83713",
+        "formattedAddress": "4863 Meadow Dr, Boise, ID 83713",
+        "addressLine1": "4863 Meadow Dr",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83713",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.672646,
+        "longitude": -116.208925,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1313,
+        "lotSize": 2715,
+        "yearBuilt": 1948,
+        "status": "Active",
+        "price": 330000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-28T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-28T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T11:24:10.561Z",
+        "daysOnMarket": 134,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8937905",
+        "listingAgent": {
+          "name": "Avery Yardley-Moss",
+          "phone": "2085550181",
+          "email": "avery.yardleymoss@example.com",
+          "website": "https://example.com/agents/avery-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550190",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-28": {
+            "event": "Sale Listing",
+            "price": 330000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-28T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 134
+          }
+        }
+      },
+      {
+        "id": "6590-Aspen-Ct,-Boise,-ID-83706",
+        "formattedAddress": "6590 Aspen Ct, Boise, ID 83706",
+        "addressLine1": "6590 Aspen Ct",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83706",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.649266,
+        "longitude": -116.3255,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1424,
+        "lotSize": 13665,
+        "yearBuilt": 1936,
+        "status": "Active",
+        "price": 470000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-09T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T10:13:27.347Z",
+        "daysOnMarket": 122,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3873556",
+        "listingAgent": {
+          "name": "Rowan Okafor",
+          "phone": "2085550167",
+          "email": "rowan.okafor@example.com",
+          "website": "https://example.com/agents/rowan-okafor"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550188",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-09": {
+            "event": "Sale Listing",
+            "price": 470000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 122
+          }
+        }
+      },
+      {
+        "id": "7215-Lantern-Ln,-Boise,-ID-83709",
+        "formattedAddress": "7215 Lantern Ln, Boise, ID 83709",
+        "addressLine1": "7215 Lantern Ln",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83709",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.710298,
+        "longitude": -116.22555,
+        "propertyType": "Manufactured",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2329,
+        "lotSize": 9316,
+        "yearBuilt": 1930,
+        "status": "Active",
+        "price": 230000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-15T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-15T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T09:43:50.183Z",
+        "daysOnMarket": 24,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6949014",
+        "listingAgent": {
+          "name": "Casey Castellane",
+          "phone": "2085550173",
+          "email": "casey.castellane@example.com",
+          "website": "https://example.com/agents/casey-castellane"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "2085550109",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-15": {
+            "event": "Sale Listing",
+            "price": 230000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-15T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 24
+          }
+        }
+      },
+      {
+        "id": "8291-Meadow-Ct,-Boise,-ID-83713",
+        "formattedAddress": "8291 Meadow Ct, Boise, ID 83713",
+        "addressLine1": "8291 Meadow Ct",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83713",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.561792,
+        "longitude": -116.244573,
+        "propertyType": "Land",
+        "lotSize": 31401,
+        "status": "Active",
+        "price": 240000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-28T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-10-10T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T05:56:26.007Z",
+        "daysOnMarket": 72,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9137084",
+        "listingAgent": {
+          "name": "Parker Okafor",
+          "phone": "2085550169",
+          "email": "parker.okafor@example.com",
+          "website": "https://example.com/agents/parker-okafor"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550123",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-10-10": {
+            "event": "Sale Listing",
+            "price": 234000,
+            "listingType": "Standard",
+            "listedDate": "2025-10-10T00:00:00.000Z",
+            "removedDate": "2025-11-29T00:00:00.000Z",
+            "daysOnMarket": 50
+          },
+          "2026-09-28": {
+            "event": "Sale Listing",
+            "price": 240000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-28T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 72
+          }
+        }
+      },
+      {
+        "id": "541-Prairie-Ct,-Boise,-ID-83706",
+        "formattedAddress": "541 Prairie Ct, Boise, ID 83706",
+        "addressLine1": "541 Prairie Ct",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83706",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.517745,
+        "longitude": -116.218269,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2644,
+        "lotSize": 9146,
+        "yearBuilt": 1990,
+        "status": "Active",
+        "price": 1075000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-31T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-31T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T05:15:47.411Z",
+        "daysOnMarket": 131,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6448561",
+        "listingAgent": {
+          "name": "Morgan Okafor",
+          "phone": "2085550123",
+          "email": "morgan.okafor@example.com",
+          "website": "https://example.com/agents/morgan-okafor"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550132",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-31": {
+            "event": "Sale Listing",
+            "price": 1075000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-31T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 131
+          }
+        }
+      },
+      {
+        "id": "2924-Aspen-Dr,-Boise,-ID-83703",
+        "formattedAddress": "2924 Aspen Dr, Boise, ID 83703",
+        "addressLine1": "2924 Aspen Dr",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83703",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.590182,
+        "longitude": -116.209617,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 1502,
+        "lotSize": 8363,
+        "yearBuilt": 1989,
+        "hoa": {
+          "fee": 113
+        },
+        "status": "Active",
+        "price": 380000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-06-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T00:49:50.394Z",
+        "daysOnMarket": 137,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3475948",
+        "listingAgent": {
+          "name": "Kendall Ellingwood",
+          "phone": "2085550117",
+          "email": "kendall.ellingwood@example.com",
+          "website": "https://example.com/agents/kendall-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550105",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-06-27": {
+            "event": "Sale Listing",
+            "price": 391000,
+            "listingType": "Standard",
+            "listedDate": "2024-06-27T00:00:00.000Z",
+            "removedDate": "2024-09-15T00:00:00.000Z",
+            "daysOnMarket": 80
+          },
+          "2026-07-25": {
+            "event": "Sale Listing",
+            "price": 380000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 137
+          }
+        }
+      },
+      {
+        "id": "5327-Granite-Cir,-Boise,-ID-83706",
+        "formattedAddress": "5327 Granite Cir, Boise, ID 83706",
+        "addressLine1": "5327 Granite Cir",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83706",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.554805,
+        "longitude": -116.274251,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 3,
+        "squareFootage": 1380,
+        "lotSize": 14126,
+        "yearBuilt": 2026,
+        "status": "Active",
+        "price": 640000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T00:45:35.897Z",
+        "daysOnMarket": 34,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6487540",
+        "listingAgent": {
+          "name": "Blair Vasquez-Lowe",
+          "phone": "2085550124",
+          "email": "blair.vasquezlowe@example.com",
+          "website": "https://example.com/agents/blair-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "2085550138",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-05": {
+            "event": "Sale Listing",
+            "price": 640000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 34
+          }
+        }
+      },
+      {
+        "id": "763-Riverbend-Ct,-Boise,-ID-83714",
+        "formattedAddress": "763 Riverbend Ct, Boise, ID 83714",
+        "addressLine1": "763 Riverbend Ct",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83714",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.638939,
+        "longitude": -116.322479,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 2253,
+        "lotSize": 13355,
+        "yearBuilt": 1933,
+        "hoa": {
+          "fee": 79
+        },
+        "status": "Active",
+        "price": 970000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-04-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T00:19:28.623Z",
+        "daysOnMarket": 106,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6967239",
+        "listingAgent": {
+          "name": "Avery Pemberton",
+          "phone": "2085550117",
+          "email": "avery.pemberton@example.com",
+          "website": "https://example.com/agents/avery-pemberton"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550145",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-04-12": {
+            "event": "Sale Listing",
+            "price": 994000,
+            "listingType": "Standard",
+            "listedDate": "2024-04-12T00:00:00.000Z",
+            "removedDate": "2024-07-13T00:00:00.000Z",
+            "daysOnMarket": 92
+          },
+          "2026-08-25": {
+            "event": "Sale Listing",
+            "price": 970000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 106
+          }
+        }
+      },
+      {
+        "id": "4804-Wren-St,-Boise,-ID-83716",
+        "formattedAddress": "4804 Wren St, Boise, ID 83716",
+        "addressLine1": "4804 Wren St",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83716",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.609163,
+        "longitude": -116.372051,
+        "propertyType": "Land",
+        "lotSize": 45612,
+        "status": "Active",
+        "price": 290000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-06-02T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T21:46:43.169Z",
+        "daysOnMarket": 90,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8205362",
+        "listingAgent": {
+          "name": "Harper Abernathy",
+          "phone": "2085550113",
+          "email": "harper.abernathy@example.com",
+          "website": "https://example.com/agents/harper-abernathy"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550166",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-06-02": {
+            "event": "Sale Listing",
+            "price": 292000,
+            "listingType": "Standard",
+            "listedDate": "2024-06-02T00:00:00.000Z",
+            "removedDate": "2024-09-27T00:00:00.000Z",
+            "daysOnMarket": 117
+          },
+          "2026-09-09": {
+            "event": "Sale Listing",
+            "price": 290000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 90
+          }
+        }
+      },
+      {
+        "id": "8186-Birch-St,-Boise,-ID-83703",
+        "formattedAddress": "8186 Birch St, Boise, ID 83703",
+        "addressLine1": "8186 Birch St",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83703",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.653127,
+        "longitude": -116.271108,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 1895,
+        "lotSize": 12451,
+        "yearBuilt": 2024,
+        "status": "Active",
+        "price": 435000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-29T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-29T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T20:11:36.242Z",
+        "daysOnMarket": 101,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7082304",
+        "listingAgent": {
+          "name": "Blair Lindqvist",
+          "phone": "2085550122",
+          "email": "blair.lindqvist@example.com",
+          "website": "https://example.com/agents/blair-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550139",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-29": {
+            "event": "Sale Listing",
+            "price": 435000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-29T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 101
+          }
+        }
+      },
+      {
+        "id": "1312-Granite-Cir,-Boise,-ID-83716",
+        "formattedAddress": "1312 Granite Cir, Boise, ID 83716",
+        "addressLine1": "1312 Granite Cir",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83716",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.641801,
+        "longitude": -116.107196,
+        "propertyType": "Land",
+        "lotSize": 58344,
+        "status": "Active",
+        "price": 325000,
+        "listingType": "Foreclosure",
+        "listedDate": "2026-10-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:53:46.466Z",
+        "daysOnMarket": 66,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7834593",
+        "listingAgent": {
+          "name": "Riley Ellingwood",
+          "phone": "2085550194",
+          "email": "riley.ellingwood@example.com",
+          "website": "https://example.com/agents/riley-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550161",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-03": {
+            "event": "Sale Listing",
+            "price": 325000,
+            "listingType": "Foreclosure",
+            "listedDate": "2026-10-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 66
+          }
+        }
+      },
+      {
+        "id": "3820-Riverbend-Ter,-Boise,-ID-83703",
+        "formattedAddress": "3820 Riverbend Ter, Boise, ID 83703",
+        "addressLine1": "3820 Riverbend Ter",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83703",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.666495,
+        "longitude": -116.171649,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 1741,
+        "lotSize": 11634,
+        "yearBuilt": 1966,
+        "hoa": {
+          "fee": 113
+        },
+        "status": "Active",
+        "price": 410000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-08-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:51:42.884Z",
+        "daysOnMarket": 124,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2687924",
+        "listingAgent": {
+          "name": "Sage Fairbanks",
+          "phone": "2085550124",
+          "email": "sage.fairbanks@example.com",
+          "website": "https://example.com/agents/sage-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550195",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-08-12": {
+            "event": "Sale Listing",
+            "price": 432000,
+            "listingType": "Standard",
+            "listedDate": "2024-08-12T00:00:00.000Z",
+            "removedDate": "2024-12-01T00:00:00.000Z",
+            "daysOnMarket": 111
+          },
+          "2026-08-06": {
+            "event": "Sale Listing",
+            "price": 410000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 124
+          }
+        }
+      },
+      {
+        "id": "7601-Meadow-Ter,-Boise,-ID-83703",
+        "formattedAddress": "7601 Meadow Ter, Boise, ID 83703",
+        "addressLine1": "7601 Meadow Ter",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83703",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.679953,
+        "longitude": -116.316974,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1345,
+        "lotSize": 6930,
+        "yearBuilt": 1940,
+        "status": "Active",
+        "price": 490000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-04-13T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:19:16.262Z",
+        "daysOnMarket": 106,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3598006",
+        "listingAgent": {
+          "name": "Morgan Castellane",
+          "phone": "2085550100",
+          "email": "morgan.castellane@example.com",
+          "website": "https://example.com/agents/morgan-castellane"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "2085550192",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-04-13": {
+            "event": "Sale Listing",
+            "price": 492000,
+            "listingType": "Standard",
+            "listedDate": "2025-04-13T00:00:00.000Z",
+            "removedDate": "2025-07-24T00:00:00.000Z",
+            "daysOnMarket": 102
+          },
+          "2026-08-24": {
+            "event": "Sale Listing",
+            "price": 490000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 106
+          }
+        }
+      },
+      {
+        "id": "5795-Hillcrest-Ct,-Boise,-ID-83704",
+        "formattedAddress": "5795 Hillcrest Ct, Boise, ID 83704",
+        "addressLine1": "5795 Hillcrest Ct",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83704",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.601041,
+        "longitude": -116.323873,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 1584,
+        "lotSize": 8849,
+        "yearBuilt": 2009,
+        "hoa": {
+          "fee": 75
+        },
+        "status": "Active",
+        "price": 475000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:17:07.242Z",
+        "daysOnMarket": 126,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2248844",
+        "listingAgent": {
+          "name": "Morgan Dunmore",
+          "phone": "2085550192",
+          "email": "morgan.dunmore@example.com",
+          "website": "https://example.com/agents/morgan-dunmore"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "2085550113",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-04": {
+            "event": "Sale Listing",
+            "price": 475000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 126
+          }
+        }
+      },
+      {
+        "id": "5397-Cedar-Cir,-Boise,-ID-83702",
+        "formattedAddress": "5397 Cedar Cir, Boise, ID 83702",
+        "addressLine1": "5397 Cedar Cir",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83702",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.584074,
+        "longitude": -116.098933,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1575,
+        "lotSize": 14624,
+        "yearBuilt": 1944,
+        "status": "Active",
+        "price": 690000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-01-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:16:01.013Z",
+        "daysOnMarket": 103,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8600275",
+        "listingAgent": {
+          "name": "Riley Whitlock",
+          "phone": "2085550165",
+          "email": "riley.whitlock@example.com",
+          "website": "https://example.com/agents/riley-whitlock"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550165",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-01-12": {
+            "event": "Sale Listing",
+            "price": 711000,
+            "listingType": "Standard",
+            "listedDate": "2026-01-12T00:00:00.000Z",
+            "removedDate": "2026-04-03T00:00:00.000Z",
+            "daysOnMarket": 81
+          },
+          "2026-08-27": {
+            "event": "Sale Listing",
+            "price": 690000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 103
+          }
+        }
+      },
+      {
+        "id": "2283-Riverbend-Cir,-Boise,-ID-83713",
+        "formattedAddress": "2283 Riverbend Cir, Boise, ID 83713",
+        "addressLine1": "2283 Riverbend Cir",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83713",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.54946,
+        "longitude": -116.246138,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 2130,
+        "lotSize": 12647,
+        "yearBuilt": 1975,
+        "status": "Active",
+        "price": 780000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T15:06:57.325Z",
+        "daysOnMarket": 63,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5238375",
+        "listingAgent": {
+          "name": "Avery Dunmore",
+          "phone": "2085550106",
+          "email": "avery.dunmore@example.com",
+          "website": "https://example.com/agents/avery-dunmore"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550166",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-06": {
+            "event": "Sale Listing",
+            "price": 780000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 63
+          }
+        }
+      },
+      {
+        "id": "8056-Birch-Ln,-Boise,-ID-83706",
+        "formattedAddress": "8056 Birch Ln, Boise, ID 83706",
+        "addressLine1": "8056 Birch Ln",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83706",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.556293,
+        "longitude": -116.252811,
+        "propertyType": "Townhouse",
+        "bedrooms": 6,
+        "bathrooms": 5,
+        "squareFootage": 2239,
+        "lotSize": 2761,
+        "yearBuilt": 1962,
+        "hoa": {
+          "fee": 281
+        },
+        "status": "Active",
+        "price": 335000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T14:32:55.150Z",
+        "daysOnMarket": 20,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6283246",
+        "listingAgent": {
+          "name": "Quinn Marchetti",
+          "phone": "2085550131",
+          "email": "quinn.marchetti@example.com",
+          "website": "https://example.com/agents/quinn-marchetti"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "2085550199",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-18": {
+            "event": "Sale Listing",
+            "price": 335000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 20
+          }
+        }
+      },
+      {
+        "id": "4923-Harbor-Pl,-Boise,-ID-83705",
+        "formattedAddress": "4923 Harbor Pl, Boise, ID 83705",
+        "addressLine1": "4923 Harbor Pl",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83705",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.646007,
+        "longitude": -116.264595,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 1252,
+        "lotSize": 11457,
+        "yearBuilt": 2008,
+        "status": "Active",
+        "price": 455000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T14:28:13.512Z",
+        "daysOnMarket": 63,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3527934",
+        "listingAgent": {
+          "name": "Reese Quillfeather",
+          "phone": "2085550147",
+          "email": "reese.quillfeather@example.com",
+          "website": "https://example.com/agents/reese-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "2085550189",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-06": {
+            "event": "Sale Listing",
+            "price": 455000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 63
+          }
+        }
+      },
+      {
+        "id": "4009-Orchard-Ave,-Boise,-ID-83713",
+        "formattedAddress": "4009 Orchard Ave, Boise, ID 83713",
+        "addressLine1": "4009 Orchard Ave",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83713",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.684966,
+        "longitude": -116.151745,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2743,
+        "lotSize": 9865,
+        "yearBuilt": 1967,
+        "status": "Active",
+        "price": 960000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-06-02T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T14:21:29.157Z",
+        "daysOnMarket": 106,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9199553",
+        "listingAgent": {
+          "name": "Sage Vasquez-Lowe",
+          "phone": "2085550142",
+          "email": "sage.vasquezlowe@example.com",
+          "website": "https://example.com/agents/sage-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550128",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-06-02": {
+            "event": "Sale Listing",
+            "price": 1016000,
+            "listingType": "Standard",
+            "listedDate": "2025-06-02T00:00:00.000Z",
+            "removedDate": "2025-09-19T00:00:00.000Z",
+            "daysOnMarket": 109
+          },
+          "2026-08-24": {
+            "event": "Sale Listing",
+            "price": 960000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 106
+          }
+        }
+      },
+      {
+        "id": "6019-Sycamore-Cir,-Boise,-ID-83716",
+        "formattedAddress": "6019 Sycamore Cir, Boise, ID 83716",
+        "addressLine1": "6019 Sycamore Cir",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83716",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.618966,
+        "longitude": -116.328915,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 1962,
+        "lotSize": 7811,
+        "yearBuilt": 1944,
+        "status": "Active",
+        "price": 380000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-08T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T13:47:34.714Z",
+        "daysOnMarket": 61,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8945572",
+        "listingAgent": {
+          "name": "Riley Rasmussen",
+          "phone": "2085550108",
+          "email": "riley.rasmussen@example.com",
+          "website": "https://example.com/agents/riley-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550143",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-08": {
+            "event": "Sale Listing",
+            "price": 380000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 61
+          }
+        }
+      },
+      {
+        "id": "4653-Meadow-Dr,-Boise,-ID-83702",
+        "formattedAddress": "4653 Meadow Dr, Boise, ID 83702",
+        "addressLine1": "4653 Meadow Dr",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83702",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.613164,
+        "longitude": -116.114165,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 1.5,
+        "squareFootage": 1190,
+        "lotSize": 10374,
+        "yearBuilt": 1983,
+        "status": "Active",
+        "price": 510000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-13T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-06-28T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T12:58:41.433Z",
+        "daysOnMarket": 86,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2722952",
+        "listingAgent": {
+          "name": "Parker Vasquez-Lowe",
+          "phone": "2085550103",
+          "email": "parker.vasquezlowe@example.com",
+          "website": "https://example.com/agents/parker-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "2085550174",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-06-28": {
+            "event": "Sale Listing",
+            "price": 513000,
+            "listingType": "Standard",
+            "listedDate": "2024-06-28T00:00:00.000Z",
+            "removedDate": "2024-10-03T00:00:00.000Z",
+            "daysOnMarket": 97
+          },
+          "2026-09-13": {
+            "event": "Sale Listing",
+            "price": 510000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-13T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 86
+          }
+        }
+      },
+      {
+        "id": "6530-Meadow-Pl,-#-422,-Boise,-ID-83703",
+        "formattedAddress": "6530 Meadow Pl, # 422, Boise, ID 83703",
+        "addressLine1": "6530 Meadow Pl",
+        "addressLine2": "# 422",
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83703",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.522164,
+        "longitude": -116.192445,
+        "propertyType": "Condo",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1162,
+        "yearBuilt": 1960,
+        "hoa": {
+          "fee": 683
+        },
+        "status": "Active",
+        "price": 445000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T12:37:53.994Z",
+        "daysOnMarket": 14,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5694473",
+        "listingAgent": {
+          "name": "Avery Lindqvist",
+          "phone": "2085550168",
+          "email": "avery.lindqvist@example.com",
+          "website": "https://example.com/agents/avery-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550150",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-24": {
+            "event": "Sale Listing",
+            "price": 445000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 14
+          }
+        }
+      },
+      {
+        "id": "3164-Driftwood-Pl,-Boise,-ID-83714",
+        "formattedAddress": "3164 Driftwood Pl, Boise, ID 83714",
+        "addressLine1": "3164 Driftwood Pl",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83714",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.649482,
+        "longitude": -116.247207,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2094,
+        "lotSize": 12042,
+        "yearBuilt": 1954,
+        "status": "Active",
+        "price": 510000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-13T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-13T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T11:00:29.670Z",
+        "daysOnMarket": 25,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2835161",
+        "listingAgent": {
+          "name": "Emerson Fairbanks",
+          "phone": "2085550137",
+          "email": "emerson.fairbanks@example.com",
+          "website": "https://example.com/agents/emerson-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550148",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-13": {
+            "event": "Sale Listing",
+            "price": 510000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-13T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 25
+          }
+        }
+      },
+      {
+        "id": "2349-Riverbend-Ln,-Boise,-ID-83705",
+        "formattedAddress": "2349 Riverbend Ln, Boise, ID 83705",
+        "addressLine1": "2349 Riverbend Ln",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83705",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.628956,
+        "longitude": -116.09785,
+        "propertyType": "Single Family",
+        "bedrooms": 6,
+        "bathrooms": 7,
+        "squareFootage": 3039,
+        "lotSize": 11833,
+        "yearBuilt": 2000,
+        "status": "Active",
+        "price": 825000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T10:19:41.829Z",
+        "daysOnMarket": 87,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9761988",
+        "listingAgent": {
+          "name": "Logan Okafor",
+          "phone": "2085550142",
+          "email": "logan.okafor@example.com",
+          "website": "https://example.com/agents/logan-okafor"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550132",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-12": {
+            "event": "Sale Listing",
+            "price": 825000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 87
+          }
+        }
+      },
+      {
+        "id": "729-Ridge-St,-Boise,-ID-83713",
+        "formattedAddress": "729 Ridge St, Boise, ID 83713",
+        "addressLine1": "729 Ridge St",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83713",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.546502,
+        "longitude": -116.285072,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1470,
+        "lotSize": 8190,
+        "yearBuilt": 1954,
+        "hoa": {
+          "fee": 39
+        },
+        "status": "Active",
+        "price": 415000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-11T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-11T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T10:17:56.904Z",
+        "daysOnMarket": 58,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2981282",
+        "listingAgent": {
+          "name": "Quinn Quillfeather",
+          "phone": "2085550135",
+          "email": "quinn.quillfeather@example.com",
+          "website": "https://example.com/agents/quinn-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "2085550197",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-11": {
+            "event": "Sale Listing",
+            "price": 415000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-11T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 58
+          }
+        }
+      },
+      {
+        "id": "2098-Granite-Rd,-Boise,-ID-83704",
+        "formattedAddress": "2098 Granite Rd, Boise, ID 83704",
+        "addressLine1": "2098 Granite Rd",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83704",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.5876,
+        "longitude": -116.331365,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 3133,
+        "lotSize": 9949,
+        "yearBuilt": 1974,
+        "hoa": {
+          "fee": 107
+        },
+        "status": "Active",
+        "price": 1055000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-16T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-16T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T10:16:25.523Z",
+        "daysOnMarket": 114,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8529156",
+        "listingAgent": {
+          "name": "Sage Fairbanks",
+          "phone": "2085550175",
+          "email": "sage.fairbanks@example.com",
+          "website": "https://example.com/agents/sage-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550172",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-16": {
+            "event": "Sale Listing",
+            "price": 1055000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-16T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 114
+          }
+        }
+      },
+      {
+        "id": "3785-Hawthorn-Ter,-Boise,-ID-83703",
+        "formattedAddress": "3785 Hawthorn Ter, Boise, ID 83703",
+        "addressLine1": "3785 Hawthorn Ter",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83703",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.59403,
+        "longitude": -116.276988,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 1492,
+        "lotSize": 6382,
+        "yearBuilt": 1971,
+        "status": "Active",
+        "price": 370000,
+        "listingType": "Standard",
+        "listedDate": "2026-12-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T09:16:41.677Z",
+        "daysOnMarket": 3,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9328941",
+        "listingAgent": {
+          "name": "Quinn Abernathy",
+          "phone": "2085550105",
+          "email": "quinn.abernathy@example.com",
+          "website": "https://example.com/agents/quinn-abernathy"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "2085550169",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-05": {
+            "event": "Sale Listing",
+            "price": 370000,
+            "listingType": "Standard",
+            "listedDate": "2026-12-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 3
+          }
+        }
+      },
+      {
+        "id": "9636-Granite-St,-Boise,-ID-83713",
+        "formattedAddress": "9636 Granite St, Boise, ID 83713",
+        "addressLine1": "9636 Granite St",
+        "addressLine2": null,
+        "city": "Boise",
+        "state": "ID",
+        "stateFips": "16",
+        "zipCode": "83713",
+        "county": "Ada",
+        "countyFips": "001",
+        "latitude": 43.6165,
+        "longitude": -116.245656,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 2288,
+        "lotSize": 14301,
+        "yearBuilt": 1933,
+        "hoa": {
+          "fee": 93
+        },
+        "status": "Active",
+        "price": 890000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-31T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-09-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T09:14:05.369Z",
+        "daysOnMarket": 99,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8353434",
+        "listingAgent": {
+          "name": "Harper Pemberton",
+          "phone": "2085550152",
+          "email": "harper.pemberton@example.com",
+          "website": "https://example.com/agents/harper-pemberton"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "2085550184",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-09-03": {
+            "event": "Sale Listing",
+            "price": 951000,
+            "listingType": "Standard",
+            "listedDate": "2024-09-03T00:00:00.000Z",
+            "removedDate": "2024-12-23T00:00:00.000Z",
+            "daysOnMarket": 111
+          },
+          "2026-08-31": {
+            "event": "Sale Listing",
+            "price": 890000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-31T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 99
+          }
+        }
+      }
+    ]
+  }
+}
