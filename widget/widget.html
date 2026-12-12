@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home search</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: system-ui, sans-serif;
+    margin: 0;
+    padding: 12px;
+    font-size: 14px;
+    color: CanvasText;
+    background: transparent;
+  }
+  pre {
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+  }
+  .muted { color: color-mix(in srgb, CanvasText 60%, transparent); }
+</style>
+</head>
+<body>
+<!-- Placeholder widget: shows the tool result as JSON. The real widget replaces this file. -->
+<div id="status" class="muted">Waiting for a result…</div>
+<pre id="output"></pre>
+<script>
+(function () {
+  'use strict'
+
+  var PROTOCOL_VERSION = '2026-01-26'
+  var nextId = 1
+  var pending = {}
+
+  function show(result, source) {
+    var data = result && result.structuredContent ? result.structuredContent : result
+    if (!data) return
+    document.getElementById('status').textContent = 'Result (' + source + ')'
+    document.getElementById('output').textContent = JSON.stringify(data, null, 2)
+  }
+
+  // MCP Apps bridge: JSON-RPC 2.0 over postMessage to the host.
+  function post(message) {
+    window.parent.postMessage(message, '*')
+  }
+
+  function request(method, params, timeoutMs) {
+    var id = nextId++
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () {
+        delete pending[id]
+        reject(new Error(method + ' timed out'))
+      }, timeoutMs)
+      pending[id] = { resolve: resolve, reject: reject, timer: timer }
+      post({ jsonrpc: '2.0', id: id, method: method, params: params })
+    })
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.source !== window.parent) return
+    var msg = event.data
+    if (!msg || msg.jsonrpc !== '2.0') return
+    if (msg.id !== undefined && msg.method === undefined) {
+      var p = pending[msg.id]
+      if (!p) return
+      clearTimeout(p.timer)
+      delete pending[msg.id]
+      if (msg.error) p.reject(new Error(msg.error.message || 'error'))
+      else p.resolve(msg.result)
+      return
+    }
+    if (msg.method === 'ui/notifications/tool-result') {
+      show(msg.params, 'MCP Apps')
+      return
+    }
+    if (msg.id !== undefined && msg.method !== undefined) {
+      // Answer host requests with an empty result so the host is not left waiting.
+      post({ jsonrpc: '2.0', id: msg.id, result: {} })
+    }
+  })
+
+  request('ui/initialize', {
+    appInfo: { name: 'mcp-home-search-widget', version: '0.0.1' },
+    appCapabilities: {},
+    protocolVersion: PROTOCOL_VERSION
+  }, 3000).then(function () {
+    post({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} })
+  }).catch(function () {
+    // No MCP Apps host: fall back to window.openai below.
+  })
+
+  if (window.openai && window.openai.toolOutput) {
+    show(window.openai.toolOutput, 'window.openai')
+  }
+  window.addEventListener('openai:set_globals', function (event) {
+    var globals = event.detail && event.detail.globals
+    if (globals && globals.toolOutput) show(globals.toolOutput, 'window.openai')
+  })
+})()
+</script>
+</body>
+</html>

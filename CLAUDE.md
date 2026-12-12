@@ -1,0 +1,52 @@
+# Rules for agents working in this repo
+
+This repo is **public**. Every push is visible at once.
+
+## Layout
+
+- `src/main.ts` starts the server; `src/server.ts` builds the Express app (`/healthz`, `/mcp`) and a
+  fresh MCP server per request (stateless Streamable HTTP).
+- `src/config.ts` is the only place that reads environment variables (`loadConfig()`).
+- `src/hostCheck.ts` is the Host header allowlist; `src/widget.ts` serves the widget resource.
+- `src/tools/` registers MCP tools; `src/core/`, `src/rentcast/`, `src/places/`, `src/enrich/` and
+  `src/auth/` hold the search logic, the listings client, town lookup, enrichment and login.
+- `widget/` is the widget HTML; `evals/`, `fixtures/`, `scripts/` and `tests/` as named.
+
+## Workflow
+
+- One branch and one git worktree per change. Open pull requests as drafts.
+- Never merge a pull request and never push to `main`. A maintainer merges.
+- Every PR description starts with a `## Goal` section: a few plain sentences on what the change
+  achieves and why. Detail for reviewers goes below it.
+- Do not add "Generated with" lines or AI co-author trailers to commits or PRs.
+- Run `pnpm check` (lint, typecheck, tests, build) before every push.
+- Mark a PR ready only after your own checks pass and a second agent has reviewed it.
+- Before a UI change is handed over, walk through it in a headless browser and fix what you find.
+- When something is blocked, do not work around a rule: stop and report the blocker.
+
+## Money and limits
+
+- Nothing may cost money by surprise. Never add a paid service, never raise a spend cap, and never
+  turn on a feature flag that is off by default. Those are maintainer decisions made in config.
+- Every paid or rate-limited call goes through a client with a cache and a hard cap.
+
+## Secrets and private data
+
+- Never commit secrets, tokens or `.env` files. Secrets reach the server only as environment
+  variables at run time. Never print a secret, log it, or put it on a command line.
+- Never commit real people's names, email addresses or other personal details. Test data uses
+  `example.com` addresses and made-up people.
+- Private notes, competitor research and allowlists live outside this repo and never come into it.
+  Do not copy other products' text (such as their tool descriptions) verbatim.
+
+## External services
+
+- Tests never touch the network. `tests/setup/no-network.ts` blocks every non-loopback connection;
+  do not weaken it. Use recorded or synthetic fixtures.
+- Never call Zillow's, Redfin's or Realtor.com's servers, from code, tests or scripts.
+- Do not create servers, change DNS or deploy. Infrastructure changes are made by the maintainer.
+
+## Widget
+
+- Hosts cache the widget by URI: bump the version in `WIDGET_URI` (`src/widget.ts`) on every change
+  to `widget/widget.html`.
