@@ -1,9 +1,10 @@
+import { createAuthFromConfig } from './auth/index.js'
 import { ConfigError, describeConfig, loadConfig } from './config.js'
 import { createServices } from './search/index.js'
 import { createApp } from './server.js'
 import { SERVER_NAME } from './version.js'
 
-function main(): void {
+async function main(): Promise<void> {
   let config
   try {
     config = loadConfig()
@@ -16,10 +17,13 @@ function main(): void {
   }
 
   const services = createServices(config)
-  const app = createApp(config, services)
+  const auth = await createAuthFromConfig(config)
+  const app = createApp(config, services, auth?.runtime)
   const server = app.listen(config.port, config.bindHost, () => {
     console.log(`${SERVER_NAME} listening on http://${config.bindHost}:${config.port}/mcp`)
     console.log('config', JSON.stringify(describeConfig(config)))
+    if (auth) console.log(`AUTH_REQUIRED=true: /mcp needs an access token for ${auth.runtime.resource}`)
+    else console.log('AUTH_REQUIRED=false: /mcp is open to anyone who can reach it')
     if (services.dataMode === 'fixtures') console.log('DATA_MODE=fixtures: serving development listings from fixtures/, no network')
   })
 
@@ -27,6 +31,7 @@ function main(): void {
     console.log(`${signal} received, closing`)
     server.close(() => {
       services.close()
+      auth?.close()
       process.exit(0)
     })
     setTimeout(() => process.exit(0), 5000).unref()
@@ -35,4 +40,7 @@ function main(): void {
   process.on('SIGINT', () => shutdown('SIGINT'))
 }
 
-main()
+main().catch((error: unknown) => {
+  console.error(error)
+  process.exit(1)
+})

@@ -1,6 +1,7 @@
 import express, { type Express, type NextFunction, type Request, type Response } from 'express'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { clientIp, mountAuthRoutes, requireAccessToken, type AuthRuntime } from './auth/index.js'
 import type { Config } from './config.js'
 import { hostGuard } from './hostCheck.js'
 import { registerImageRoutes } from './images.js'
@@ -32,7 +33,13 @@ function logMcpRequest(body: unknown): void {
   }
 }
 
-export function createApp(config: Config, services: AppServices = createServices(config)): Express {
+// With AUTH_REQUIRED off (the default) `auth` is not needed and /mcp is open, exactly as before.
+// With it on, `auth` must be given (createAuthFromConfig) and /mcp needs an access token issued
+// for this server.
+export function createApp(config: Config, services: AppServices = createServices(config), auth?: AuthRuntime): Express {
+  if (config.auth.required && !auth) {
+    throw new Error('AUTH_REQUIRED is on but no auth runtime was given: refusing to serve /mcp unprotected')
+  }
   const app = express()
   app.disable('x-powered-by')
 
@@ -42,7 +49,15 @@ export function createApp(config: Config, services: AppServices = createServices
   })
 
   app.use(hostGuard(config.allowedHosts))
+  // Before the login check: the widget loads these images without a token (a 404 stub while
+  // Street View is off).
   registerImageRoutes(app, config)
+  if (auth) {
+    app.use(clientIp())
+    // Before express.json(): better-auth parses its own request bodies.
+    mountAuthRoutes(app, auth)
+    app.post('/mcp', requireAccessToken(auth))
+  }
   app.use(express.json({ limit: '1mb' }))
 
   app.post('/mcp', async (req: Request, res: Response) => {

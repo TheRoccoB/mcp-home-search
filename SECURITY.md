@@ -14,6 +14,10 @@ You should get a reply within a few days.
   with a read-only filesystem, no Linux capabilities, and only its data directory writable.
 - Requests with a `Host` header outside `ALLOWED_HOSTS` are refused (DNS rebinding protection).
 - The MCP endpoint is stateless: no search state is kept between calls.
+- With `AUTH_REQUIRED=true`, `/mcp` accepts only an OAuth access token issued by this server for
+  `<PUBLIC_URL>/mcp` (signature, issuer, audience and expiry are checked) whose user is still on
+  `ALLOWED_EMAILS`. Login is by emailed code, mailed only to listed addresses and capped per day,
+  per address and per IP. Codes go only to ChatGPT's and Claude's callbacks or to loopback.
 - Paid APIs are off by default and sit behind a response cache and hard daily and monthly caps.
 - The `/stats` usage page is off by default (`STATS_ENABLED=false`) and answers only on the exact
   path `/stats`. It is meant to sit behind Cloudflare Access (protect both `/stats` and

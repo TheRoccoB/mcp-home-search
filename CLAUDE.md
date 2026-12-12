@@ -20,6 +20,9 @@ This repo is **public**. Every push is visible at once.
 - `src/tools/` registers MCP tools (descriptions in `src/tools/descriptions.ts`); `src/core/`,
   `src/rentcast/`, `src/places/`, `src/enrich/` and `src/auth/` hold the search logic, the
   listings client, town lookup, enrichment and login.
+- `src/auth/` is login, behind `AUTH_REQUIRED` (off by default): better-auth with the `emailOTP`
+  and `@better-auth/mcp` plugins (`createAuthFromConfig`, `mountAuthRoutes`, `requireAccessToken`),
+  the email allowlist, the mail caps and the login and consent pages. See `docs/auth-research.md`.
 - `src/stats/` is the daily usage log and the `/stats` page (off by default, daily totals only, meant
   to sit behind Cloudflare Access).
 - `widget/` is the widget (sources in `widget/src/`, built file `widget/widget.html`, dev harness in

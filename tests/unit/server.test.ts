@@ -145,3 +145,28 @@ describe('MCP over Streamable HTTP', () => {
     }
   })
 })
+
+describe('AUTH_REQUIRED=false (the default)', () => {
+  it('leaves /mcp open and serves no login routes', async () => {
+    const res = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 't', version: '0' } } })
+    })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('www-authenticate')).toBeNull()
+    for (const path of ['/.well-known/oauth-protected-resource', '/.well-known/oauth-authorization-server', '/login', '/api/auth/ok']) {
+      expect((await fetch(`${base}${path}`)).status, path).toBe(404)
+    }
+  })
+
+  it('refuses to build an app with AUTH_REQUIRED on but no auth runtime', () => {
+    const config = loadConfig({
+      AUTH_REQUIRED: 'true',
+      PUBLIC_URL: 'https://homes.example.com',
+      AUTH_SECRET: 'x'.repeat(32),
+      ALLOWED_EMAILS: 'a@example.com'
+    })
+    expect(() => createApp(config)).toThrow(/unprotected/)
+  })
+})
