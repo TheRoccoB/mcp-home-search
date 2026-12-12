@@ -255,6 +255,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new ConfigError(`Invalid configuration:\n  STATS_ENABLED=true needs ${missing} to verify Cloudflare Access tokens on /stats `
       + '(or STATS_REQUIRE_ACCESS_HEADER=false, for local use only)')
   }
+  if (e.STATS_ENABLED && !e.STATS_REQUIRE_ACCESS_HEADER && e.AUTH_REQUIRED) {
+    // Login on means a public server; /stats does not use the app's login, so without the Access
+    // check it would be open to anyone.
+    throw new ConfigError('Invalid configuration:\n  STATS_REQUIRE_ACCESS_HEADER=false is for local use only and is refused with '
+      + 'AUTH_REQUIRED=true: /stats is protected by Cloudflare Access, not by the app\'s login')
+  }
   return {
     port: e.PORT,
     bindHost: e.BIND_HOST,

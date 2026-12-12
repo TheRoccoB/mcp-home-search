@@ -1,0 +1,48 @@
+// /stats and login together: the usage page is guarded by Cloudflare Access only, never by the
+// app's own login, so turning login on must neither open it nor let a login token stand in for the
+// Access check. No network: the Access keys are never fetched (every token here fails earlier).
+import { afterEach, describe, expect, it } from 'vitest'
+import { ConfigError, loadConfig } from '../../src/config.js'
+import { TEST_SECRET, startAuthServer, type AuthTestServer } from '../helpers/authServer.js'
+
+const ACCESS = { ACCESS_TEAM_DOMAIN: 'example-team', ACCESS_AUD: 'example-aud-tag-0123' }
+
+let server: AuthTestServer | undefined
+afterEach(async () => {
+  await server?.close()
+  server = undefined
+})
+
+describe('/stats with login on', () => {
+  it('stays off by default: 404 even for a logged-in looking request', async () => {
+    server = await startAuthServer()
+    const res = await fetch(`${server.base}/stats`, { headers: { Authorization: 'Bearer anything' } })
+    expect(res.status).toBe(404)
+  })
+
+  it('when turned on, still needs a valid Access token: no header, a bearer token or a forged header get 403', async () => {
+    server = await startAuthServer({ STATS_ENABLED: 'true', ...ACCESS })
+    for (const headers of [{}, { Authorization: 'Bearer some-login-token' }, { 'Cf-Access-Jwt-Assertion': 'not-a-jwt' }]) {
+      const res = await fetch(`${server.base}/stats`, { headers })
+      expect(res.status).toBe(403)
+      expect(await res.text()).not.toContain('usage')
+    }
+    // Spelling variants never reach the page, and the login routes do not serve it either.
+    for (const path of ['/stats/', '/STATS', '/api/auth/stats', '/login/../stats/']) {
+      expect((await fetch(`${server.base}${path}`)).status).not.toBe(200)
+    }
+  })
+
+  it('refuses to start with the Access check switched off while login is on', () => {
+    expect(() => loadConfig({
+      AUTH_REQUIRED: 'true',
+      PUBLIC_URL: 'https://homes.example.com',
+      AUTH_SECRET: TEST_SECRET,
+      ALLOWED_EMAILS: 'casey.buyer@example.com',
+      STATS_ENABLED: 'true',
+      STATS_REQUIRE_ACCESS_HEADER: 'false'
+    })).toThrow(ConfigError)
+    // Without login (a local run) the switch still works.
+    expect(loadConfig({ STATS_ENABLED: 'true', STATS_REQUIRE_ACCESS_HEADER: 'false' }).stats.requireAccessHeader).toBe(false)
+  })
+})
