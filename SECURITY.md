@@ -13,6 +13,10 @@ You should get a reply within a few days.
   interface.
 - Requests with a `Host` header outside `ALLOWED_HOSTS` are refused (DNS rebinding protection).
 - The MCP endpoint is stateless: no search state is kept between calls.
+- With `AUTH_REQUIRED=true`, `/mcp` accepts only an OAuth access token issued by this server for
+  `<PUBLIC_URL>/mcp` (signature, issuer, audience and expiry are checked) whose user is still on
+  `ALLOWED_EMAILS`. Login is by emailed code, mailed only to listed addresses and capped per day,
+  per address and per IP. Codes go only to ChatGPT's and Claude's callbacks or to loopback.
 - Paid APIs are off by default and sit behind a response cache and hard daily and monthly caps.
 - Secrets are passed as environment variables at run time and never committed. CI runs a secret
   scan (gitleaks) on every pull request and every push to `main`.

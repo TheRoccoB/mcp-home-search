@@ -20,6 +20,9 @@ This repo is **public**. Every push is visible at once.
 - `src/tools/` registers MCP tools (descriptions in `src/tools/descriptions.ts`); `src/core/`,
   `src/rentcast/`, `src/places/`, `src/enrich/` and `src/auth/` hold the search logic, the
   listings client, town lookup, enrichment and login.
+- `src/auth/` is login, behind `AUTH_REQUIRED` (off by default): better-auth with the `emailOTP`
+  and `@better-auth/mcp` plugins (`createAuthFromConfig`, `mountAuthRoutes`, `requireAccessToken`),
+  the email allowlist, the mail caps and the login and consent pages. See `docs/auth-research.md`.
 - `widget/` is the widget HTML; `evals/`, `fixtures/`, `scripts/` and `tests/` as named.
 - `assets/gazetteer/places.tsv.gz` is the bundled US town list (Census data, public domain), read at
   run time by `src/places/`. Rebuild it only with `scripts/build-gazetteer.ts`; see its README.
