@@ -29,7 +29,7 @@ function setup(caps = { monthlyCap: 50, dailyCap: 15 }, enabled = true) {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'homes-record-'))
   dirs.push(outDir)
   const fetchImpl = vi.fn<typeof fetch>(async () => new Response(JSON.stringify([RECORDED]), { status: 200 }))
-  const config = { enabled, apiKey: enabled ? 'test-key-not-real' : undefined, ...caps }
+  const config = { enabled, apiKey: enabled ? 'test-key-not-real' : undefined, billingDay: 11, ...caps }
   const client = new RentCastClient({ config, storage, fetch: fetchImpl })
   const lines: string[] = []
   const run = (yes: boolean) => recordFixtures({
