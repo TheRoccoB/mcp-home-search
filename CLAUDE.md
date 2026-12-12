@@ -15,6 +15,8 @@ This repo is **public**. Every push is visible at once.
 - `src/tools/` registers MCP tools; `src/core/`, `src/rentcast/`, `src/places/`, `src/enrich/` and
   `src/auth/` hold the search logic, the listings client, town lookup, enrichment and login.
 - `widget/` is the widget HTML; `evals/`, `fixtures/`, `scripts/` and `tests/` as named.
+- `assets/gazetteer/places.tsv.gz` is the bundled US town list (Census data, public domain), read at
+  run time by `src/places/`. Rebuild it only with `scripts/build-gazetteer.ts`; see its README.
 
 ## Workflow
 
