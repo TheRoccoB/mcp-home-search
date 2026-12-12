@@ -548,7 +548,7 @@
 
   function tileTemplate(map) {
     const url = map && typeof map.tile_url === 'string' ? map.tile_url : ''
-    if (!/^https:\/\/|^http:\/\/(?:localhost|127\.0\.0\.1)[:/]/.test(url)) return null
+    if (!/^https:\/\/|^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])[:/]/.test(url)) return null
     return url.includes('{z}') && url.includes('{x}') && url.includes('{y}') ? url : null
   }
 
@@ -652,7 +652,7 @@
             img.onerror = function () {
               img.style.visibility = 'hidden'
             }
-            img.src = template.replace('{z}', String(zoom)).replace('{x}', String(((tx % count) + count) % count)).replace('{y}', String(ty))
+            img.src = template.split('{z}').join(String(zoom)).split('{x}').join(String(((tx % count) + count) % count)).split('{y}').join(String(ty))
             tiles.set(id, img)
             tilesEl.appendChild(img)
           }
@@ -671,8 +671,9 @@
         pin.el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'
         pin.el.hidden = x < -20 || y < -4 || x > width + 20 || y > height + 40
       }
-      zoomIn.disabled = zoom >= MAP_ZOOM.max
-      zoomOut.disabled = zoom <= MAP_ZOOM.min
+      // aria-disabled, not disabled: a disabled button would drop keyboard focus to the page.
+      zoomIn.setAttribute('aria-disabled', zoom >= MAP_ZOOM.max ? 'true' : 'false')
+      zoomOut.setAttribute('aria-disabled', zoom <= MAP_ZOOM.min ? 'true' : 'false')
     }
 
     function setZoom(next) {
@@ -699,7 +700,7 @@
       }
     }, typeof map.credit === 'string' && map.credit ? map.credit : '© OpenStreetMap contributors')
 
-    const frame = h('div', { class: 'map-frame' }, [tilesEl, pinsEl, h('div', { class: 'map-zoom' }, [zoomIn, zoomOut]), credit])
+    const frame = h('div', { 'class': 'map-frame', 'tabindex': '0', 'role': 'group', 'aria-label': 'Map. Arrow keys move it, plus and minus zoom.' }, [tilesEl, pinsEl, h('div', { class: 'map-zoom' }, [zoomIn, zoomOut]), credit])
 
     // Drag to pan. A drag that moved must not also count as a click on the pin it started on.
     let drag = null
@@ -738,6 +739,18 @@
     }
     frame.addEventListener('pointerup', endDrag)
     frame.addEventListener('pointercancel', endDrag)
+    frame.addEventListener('keydown', function (event) {
+      const step = 64
+      const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }
+      if (moves[event.key]) {
+        mapView.cx += moves[event.key][0]
+        mapView.cy += moves[event.key][1]
+        draw()
+      } else if (event.key === '+' || event.key === '=') setZoom(mapView.zoom + 1)
+      else if (event.key === '-' || event.key === '_') setZoom(mapView.zoom - 1)
+      else return
+      event.preventDefault()
+    })
     frame.addEventListener('dblclick', function (event) {
       if (!event.target.closest('button, a')) setZoom(mapView.zoom + 1)
     })

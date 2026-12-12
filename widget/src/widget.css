@@ -396,7 +396,9 @@ th.num { text-align: right; }
   justify-content: center;
 }
 .map-pin span { display: block; transform: rotate(45deg); }
-.map-pin:hover, .map-pin:focus-visible { background: #083d94; z-index: 2; }
+.map-pin:hover, .map-pin:focus-visible { background: #083d94; }
+/* Each li is its own stacking context (it is transformed), so the li is what gets raised. */
+.map-pins li:hover, .map-pins li:focus-within { z-index: 2; }
 .map-zoom { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
 .map-zoom button {
   min-height: 0;
@@ -413,7 +415,8 @@ th.num { text-align: right; }
   border: 1px solid rgba(0, 0, 0, 0.3);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
-.map-zoom button:disabled { opacity: 0.5; cursor: default; }
+.map-zoom button[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+.map-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .map-credit {
   position: absolute;
   right: 0;
