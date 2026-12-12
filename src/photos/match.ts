@@ -33,10 +33,15 @@ export interface AddressKey {
   streetWord: string
 }
 
-const normalize = (text: string): string => text.toLowerCase().replace(/-/g, ' ')
+// Percent-escapes (a link's "%20") count as separators, like hyphens.
+const normalize = (text: string): string => text.toLowerCase().replace(/%[0-9a-f]{2}/g, ' ').replace(/-/g, ' ')
+
+/** Spelled-out directionals: "10 North Main St" is keyed on "main", not on "north". */
+const DIRECTIONALS = new Set(['north', 'south', 'east', 'west', 'northeast', 'northwest', 'southeast', 'southwest'])
 
 /**
- * "12 N Elmwood Ave, Anytown, ST 00000" gives { houseNumber: "12", streetWord: "elmwood" }. Null
+ * "12 N Elmwood Ave, Anytown, ST 00000" (or "12 North Elmwood Ave") gives { houseNumber: "12",
+ * streetWord: "elmwood" }. Null
  * when the address has no plain house number or no street word of 3+ letters or digits after it.
  */
 export function addressKey(address: string | null | undefined): AddressKey | null {
@@ -44,7 +49,9 @@ export function addressKey(address: string | null | undefined): AddressKey | nul
   const street = normalize(address.split(',')[0] ?? '').trim()
   const m = /^(\d+)\s+(.*)$/.exec(street)
   if (!m) return null
-  const streetWord = m[2]!.split(/\s+/).find(w => /^[a-z0-9]{3,}$/.test(w))
+  const words = m[2]!.split(/\s+/).filter(w => /^[a-z0-9]{3,}$/.test(w))
+  // A directional is used only when it is the street's name itself ("100 North St").
+  const streetWord = words.find(w => !DIRECTIONALS.has(w)) ?? words[0]
   return streetWord ? { houseNumber: m[1]!, streetWord } : null
 }
 

@@ -211,7 +211,7 @@ turning one on or raising a cap is a config change, never a code default.
 | Service | Brake in the code | Default |
 |---|---|---|
 | RentCast listings (billed per request past the free allowance; RentCast never cuts a key off) | Request ledger in SQLite. A row is written **before** each request, so a crash still counts. Rolling 31-day cap (covers any billing month) and rolling 24-hour cap; when either is hit, the client serves cached data only and the result says so. Responses cached 12 hours by normalized query, and identical requests in flight share one call. Home details never spend a request. | `RENTCAST_ENABLED=false`, 50 a month, 15 a day |
-| Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once, waiting at most about 2.5 s); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 per search |
+| Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once per search, waiting at most about 2.5 s); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 per search |
 | Google Street View images | Feature flag and daily cap in config. The Google call is not built: the image route answers 404 while the flag is off and 501 if it is turned on, and the widget shows a placeholder. | Off |
 | OpenStreetMap Overpass (free, but rate-limited) | Hard caps on requests sent, counted in SQLite so a restart keeps them: per rolling hour, per rolling day and per search. A per-search time limit. Map checks only for the best 50 homes. Answers cached 30 days; identical queries share one request; one request at a time with a pause between; backs off after a failure; refuses oversized answers; a descriptive User-Agent. When a check fails, is capped or runs out of time, the criterion is reported as not verified instead of failing the search. | On in `DATA_MODE=live` (150 an hour, 1,000 a day, 10 per search, 12 s per search); unused in fixtures mode |
 | Model evals (`codex exec`) | Every run is written before it starts to a per-user ledger outside the repo (`~/.local/state/mcp-home-search/`), under a lock; the runner stops at 20 runs in any 24 hours. Never runs in CI. | Run by hand |
@@ -265,7 +265,7 @@ start), each `search_homes` call looks up photos for the homes it returns that h
   listing photo.
 - **Caps**: `HOME_PHOTOS_DAILY_CAP` (100, rolling 24 hours), `HOME_PHOTOS_TOTAL_CAP` (2,000, all
   time, under Serper's one-off 2,500 free credits) and `HOME_PHOTOS_PER_SEARCH` (12). Every search
-  sent counts, failed ones too. Lookups run at most 4 at a time and a search waits for them at most
+  sent counts, failed ones too. Each search runs at most 4 lookups at a time and a search waits for them at most
   about 2.5 s; one still running finishes in the background and its photo shows on the next search.
   A failure never fails the search. A search that found nothing is not repeated for 30 days.
 
@@ -427,7 +427,7 @@ server's public origin.
 ## Checks
 
 ```sh
-pnpm check          # lint, typecheck, unit and integration tests (508 tests in 41 files), build
+pnpm check          # lint, typecheck, unit and integration tests (512 tests in 41 files), build
 pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium (286 checks)
 tests/deploy/run.sh # the deploy scripts against the local Docker (26 checks)
 ```

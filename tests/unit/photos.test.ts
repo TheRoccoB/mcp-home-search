@@ -93,6 +93,19 @@ describe('the address check', () => {
     expect(addressKey(undefined)).toBeNull()
   })
 
+  it('keys a spelled-out directional on the street name, and on the directional only when it is the name', () => {
+    expect(addressKey('10 North Main St, Anytown, ST 00000')).toEqual({ houseNumber: '10', streetWord: 'main' })
+    expect(addressKey('10 W 45th St, Anytown, ST 00000')).toEqual({ houseNumber: '10', streetWord: '45th' })
+    expect(addressKey('100 North St, Anytown, ST 00000')).toEqual({ houseNumber: '100', streetWord: 'north' })
+    // A different street on the same side of town is not this home.
+    const key = addressKey('10 North Main St, Anytown, ST 00000')!
+    expect(passesCheck(result({ title: '10 North Oak St, Anytown', link: 'https://listing-site.example.com/10-North-Oak-St' }), key)).toBe(false)
+  })
+
+  it('reads percent-escaped spaces in a link as separators', () => {
+    expect(passesCheck(result({ title: 'Home for sale', link: 'https://listing-site.example.com/4821%20Quillfeather%20Ln' }), KEY)).toBe(true)
+  })
+
   it('accepts a landscape gstatic thumbnail whose title or link names the address', () => {
     expect(passesCheck(result(), KEY)).toBe(true)
     expect(passesCheck(result({ title: 'Home for sale' }), KEY)).toBe(true) // the link names it
@@ -178,6 +191,37 @@ describe('one lookup', () => {
       expect(storage.db.prepare('SELECT status FROM home_photos').all()).toEqual([{ status: 'none' }])
       expect(hosts(s)).toEqual(['encrypted-tbn1.gstatic.com', 'google.serper.dev'])
     }
+  })
+
+  it('refuses a redirect to the same host with a port or userinfo, without requesting it', async () => {
+    for (const location of ['https://encrypted-tbn1.gstatic.com:8443/images?q=1', 'https://user@encrypted-tbn1.gstatic.com/images?q=1']) {
+      const s = stub([result()], () => new Response(null, { status: 302, headers: { location } }))
+      const { photos } = make(s)
+      await photos.prepare([home('h1')])
+      expect(photos.hasPhoto('h1')).toBe(false)
+      expect(s.calls.map(c => c.url)).toEqual([SERPER_IMAGES_URL, THUMB])
+    }
+  })
+
+  it('does not search again for a home another search finished while this one waited its turn', async () => {
+    // Search A queues h0..h4 (4 at a time, so h4 waits); search B looks up h4 alone and finishes
+    // first. When A reaches h4 it must see B's stored row and not pay for a second search.
+    let serperCalls = 0
+    const f: typeof fetch = async (_input, init) => {
+      serperCalls++
+      const q = String(JSON.parse(String(init?.body)).q)
+      await new Promise(resolve => setTimeout(resolve, q.startsWith('104 ') ? 1 : 20))
+      return new Response('{"images":[]}', { status: 200 })
+    }
+    const storage = Storage.openInMemory()
+    const photos = new HomePhotos({ config: photoConfig(), storage, fetch: f, now: () => new Date('2026-06-01T12:00:00Z'), budgetMs: 1000 })
+    const homes = Array.from({ length: 5 }, (_, i) => home(`h${i}`, `${100 + i} Quillfeather Ln, Example City, ST 00000`))
+    const a = photos.prepare(homes)
+    const b = photos.prepare([homes[4]!])
+    await Promise.all([a, b])
+    await photos.idle()
+    expect(serperCalls).toBe(5)
+    expect(photos.budget().total.used).toBe(5)
   })
 
   it('follows a redirect only on the same thumbnail host', async () => {

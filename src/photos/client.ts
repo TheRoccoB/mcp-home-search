@@ -13,7 +13,7 @@ import type { Config } from '../config.js'
 import type { Listing } from '../core/index.js'
 import type { Storage } from '../storage/index.js'
 import { PhotoLedger, type PhotoBudget } from './ledger.js'
-import { SerperResponseSchema, addressKey, isThumbnailHost, passingResults, thumbnailUrl, type AddressKey } from './match.js'
+import { SerperResponseSchema, addressKey, passingResults, thumbnailUrl, type AddressKey } from './match.js'
 
 export const SERPER_IMAGES_URL = 'https://google.serper.dev/images'
 export const PHOTO_CAPTION = 'Photo from web search'
@@ -166,6 +166,13 @@ export class HomePhotos implements PhotoService {
   private start(listing: PhotoListing, key: AddressKey): Promise<void> {
     const existing = this.inFlight.get(listing.id)
     if (existing) return existing
+    // Checked again here, not only when the queue was built: another search may have finished this
+    // home since then, and a second lookup would be a second paid search.
+    try {
+      if (this.settled(listing.id, this.now().getTime())) return Promise.resolve()
+    } catch {
+      return Promise.resolve()
+    }
     const p = this.lookup(listing, key)
       .catch(() => undefined)
       .finally(() => this.inFlight.delete(listing.id))
@@ -229,7 +236,8 @@ export class HomePhotos implements PhotoService {
     let url = start
     try {
       for (let hop = 0; hop < 3; hop++) {
-        if (url.protocol !== 'https:' || !isThumbnailHost(url.hostname) || url.hostname !== start.hostname) {
+        // The same check as the first URL (https, the thumbnail host, no port or userinfo) on every hop.
+        if (!thumbnailUrl(url.href) || url.hostname !== start.hostname) {
           return { kind: 'refused', reason: 'redirect to another host' }
         }
         const res = await this.fetchImpl(url.toString(), {
