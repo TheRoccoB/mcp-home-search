@@ -162,6 +162,8 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
   }
 
   const { queries, remoteCriteria } = buildListingQueries(criteria, locationPlan.searches)
+  // The listings source only saw the wider circles; which homes are in the named towns is decided here.
+  if (locationPlan.townsCheckedLocally) remoteCriteria.delete('location')
   const results = await Promise.all(queries.map(q => services.listings.search(q)))
   const listings = dedupeListings(results.flatMap(r => r.listings as Listing[]))
   const source = summarizeSources(results)

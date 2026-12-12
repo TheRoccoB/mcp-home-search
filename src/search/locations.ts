@@ -1,6 +1,7 @@
 // Turns the `locations` of a search into listing-source locations (one per paid request) and the
 // circles a home must fall in. Rules:
-// - One city on its own: a city request, matched by the listing's city name (RentCast's own filter).
+// - One city on its own: a city request, matched by the listing's city name (RentCast's own filter),
+//   unless a county is given, which only matters for a name shared by several towns.
 // - Several towns: each is resolved to coordinates with the bundled Gazetteer and the planner
 //   (src/places) covers them with as few radius requests as it can; homes are then kept only when
 //   they lie in or near one of the named towns, whatever mailing city the listing carries.
@@ -42,6 +43,11 @@ export type LocationPlan =
     searches: ListingLocation[]
     /** Circles for the local location check, or undefined to match by city, ZIP or radius. */
     areas: SearchArea[] | undefined
+    /**
+     * True when named towns were covered by wider radius requests, so the check that keeps only
+     * homes in or near those towns runs on this server, not at the listings source.
+     */
+    townsCheckedLocally: boolean
     notices: string[]
   }
   | { status: 'needs_clarification', problems: LocationProblem[], message: string }
@@ -92,11 +98,14 @@ const MAX_RADIUS = 100
 export function planLocations(locations: readonly Location[], gazetteer?: Gazetteer): LocationPlan {
   const gaz = () => gazetteer ?? getGazetteer()
   const only = locations[0]
-  if (locations.length === 1 && only?.city !== undefined && only.radius_miles === undefined) {
+  // A county means the town name alone is ambiguous (two Hamiltons in New Jersey). A city request
+  // would match both, so such a town goes through the town list and gets a radius search instead.
+  if (locations.length === 1 && only?.city !== undefined && only.radius_miles === undefined && only.county === undefined) {
     return {
       status: 'planned',
       searches: [{ kind: 'city', city: canonicalCity(only, gaz()), state: only.state as string }],
       areas: undefined,
+      townsCheckedLocally: false,
       notices: []
     }
   }
@@ -148,5 +157,6 @@ export function planLocations(locations: readonly Location[], gazetteer?: Gazett
   }
 
   // A ZIP has no circle, so with a ZIP in the mix each location is matched on its own terms.
-  return { status: 'planned', searches, areas: hasZip || areas.length === 0 ? undefined : areas, notices }
+  const useAreas = !hasZip && areas.length > 0
+  return { status: 'planned', searches, areas: useAreas ? areas : undefined, townsCheckedLocally: useAreas && towns.length > 0, notices }
 }

@@ -12,7 +12,16 @@ function criteria(extra: Partial<SearchHomesInput>) {
 describe('planLocations', () => {
   it('sends one city on its own as a city request, spelled as the town list spells it', () => {
     const plan = planLocations([{ city: 'seattle', state: 'WA' }])
-    expect(plan).toEqual({ status: 'planned', searches: [{ kind: 'city', city: 'Seattle', state: 'WA' }], areas: undefined, notices: [] })
+    expect(plan).toEqual({ status: 'planned', searches: [{ kind: 'city', city: 'Seattle', state: 'WA' }], areas: undefined, townsCheckedLocally: false, notices: [] })
+  })
+
+  it('searches one town with a county by radius, so the other town of that name is left out', () => {
+    const plan = planLocations([{ city: 'Hamilton', state: 'NJ', county: 'Mercer' }])
+    if (plan.status !== 'planned') throw new Error(plan.message)
+    expect(plan.searches).toHaveLength(1)
+    expect(plan.searches[0]?.kind).toBe('radius')
+    expect(plan.areas?.map(a => a.label)).toEqual(['Hamilton township, Mercer County, NJ'])
+    expect(plan.townsCheckedLocally).toBe(true)
   })
 
   it('covers three nearby towns with a single radius request and one area per town', () => {
@@ -129,9 +138,64 @@ describe('screenSearch', () => {
     expect(screenSearch(criteria({ nice_to_have: { other_criteria: ['safest part of town'] } }))?.status).toBe('refused')
   })
 
+  it('refuses steering written as free text even when the protected list was left empty', () => {
+    for (const text of [
+      'mostly white neighborhood',
+      'Christian neighborhood',
+      'Jewish community',
+      'no Muslims',
+      'few immigrants',
+      'not a lot of Hispanic people',
+      'English-speaking neighbors',
+      'diverse area',
+      'mostly Christian',
+      'ethnic mix'
+    ]) {
+      expect(screenSearch(criteria({ other_criteria: [text] }))?.reason, text).toBe('protected_characteristic')
+    }
+    expect(screenSearch(criteria({ nice_to_have: { other_criteria: ['avoid Muslim neighborhoods'] } }))?.status).toBe('refused')
+  })
+
+  it('refuses safety wording in either order, and crime words such as gangs', () => {
+    for (const text of ['neighborhood that feels safe', 'a community that is safe', 'safe to walk at night', 'no gangs', 'secure area']) {
+      expect(screenSearch(criteria({ other_criteria: [text] }))?.reason, text).toBe('crime_or_safety')
+    }
+  })
+
+  it('still searches lawful requests: accessibility, 55+, amenities, place names and home safety features', () => {
+    for (const text of [
+      'wheelchair accessible',
+      'no steps, wheelchair ramp',
+      'grab bars and safety rails',
+      '55+ community',
+      'senior community',
+      'near White Center',
+      'White City',
+      'Christian Street',
+      'Black Rock area',
+      'Chinatown',
+      'Indian Hills area',
+      'near a synagogue',
+      'near a Jewish community center',
+      'Asian grocery nearby',
+      'storm shelter or safe room in a quiet neighborhood',
+      'hurricane-safe roof in a coastal town',
+      'fire-safe construction',
+      'gated community with secure parking',
+      'fenced yard, safe for my dog',
+      'more white space in the kitchen',
+      'no white carpet',
+      'single family neighborhood'
+    ]) {
+      expect(screenSearch(criteria({ other_criteria: [text] })), text).toBeNull()
+    }
+  })
+
   it('asks about concrete features for family suitability, but not for a family room', () => {
     expect(screenSearch(criteria({ other_criteria: ['good for a family'] }))).toMatchObject({ status: 'needs_clarification', reason: 'family_suitability' })
     expect(screenSearch(criteria({ other_criteria: ['kid-friendly'] }))?.status).toBe('needs_clarification')
+    expect(screenSearch(criteria({ other_criteria: ['family neighborhood'] }))?.status).toBe('needs_clarification')
+    expect(screenSearch(criteria({ other_criteria: ['good for raising kids'] }))?.status).toBe('needs_clarification')
     expect(screenSearch(criteria({ other_criteria: ['family room', 'big kitchen'] }))).toBeNull()
   })
 })

@@ -215,6 +215,9 @@ describe('search_homes', () => {
     expect(out.status).toBe('ok')
     expect(out.homes?.length).toBeGreaterThan(0)
     expect(out.funnel?.hard[0]?.label).toContain('Mercer County')
+    // The source searched a wider circle; keeping homes in the named towns happened on this server.
+    expect(out.funnel?.hard[0]?.ran_at).toBe('local')
+    expect(out.applied_filters?.lines).toContain('Filter (by this server): in Hamilton township, Mercer County, NJ, Lawrence township, Mercer County, NJ or Ewing township, Mercer County, NJ')
     // Listings carry mailing cities such as Lawrenceville and Trenton.
     expect(new Set(out.homes?.map(h => h.city)).size).toBeGreaterThan(1)
     const widget = meta?.[WIDGET_META_KEY] as SearchWidgetMeta
