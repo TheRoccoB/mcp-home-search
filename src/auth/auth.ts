@@ -1,12 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { betterAuth } from 'better-auth'
+import { createAuthMiddleware, getIP } from 'better-auth/api'
 import { getMigrations } from 'better-auth/db/migration'
 import { emailOTP, jwt } from 'better-auth/plugins'
 import { mcp, requireMcpAuth } from '@better-auth/mcp'
 type JWTPayload = Parameters<Parameters<typeof requireMcpAuth>[1]>[1]
 import type { AuthConfig } from '../config.js'
 import { SERVER_NAME } from '../version.js'
-import { isAllowedEmail, maskEmail } from './allowlist.js'
+import { isAllowedEmail, maskEmail, normalizeEmail } from './allowlist.js'
 import { MailBudget } from './mailBudget.js'
 import type { LogLine, Mailer } from './mailer.js'
 import { isAllowedRedirectUri } from './redirects.js'
@@ -29,6 +30,20 @@ export const MCP_PATH = '/mcp'
  * removing any value the caller sent. better-auth's rate limiter and the mail caps read it.
  */
 export const CLIENT_IP_HEADER = 'x-homes-client-ip'
+
+const SEND_CODE_PATH = '/email-otp/send-verification-otp'
+
+// emailOTP endpoints this server never uses. Each one would let a caller create or check a code
+// outside the sign-in path the allowlist and mail caps guard, so they are switched off.
+const UNUSED_EMAIL_OTP_PATHS = [
+  '/email-otp/check-verification-otp',
+  '/email-otp/verify-email',
+  '/email-otp/request-password-reset',
+  '/email-otp/reset-password',
+  '/forget-password/email-otp',
+  '/email-otp/request-email-change',
+  '/email-otp/change-email'
+]
 
 export interface AuthDeps {
   config: AuthConfig & { publicUrl: string, secret: string }
@@ -53,12 +68,39 @@ function buildAuth(deps: AuthDeps, budget: MailBudget, log: LogLine) {
     trustedOrigins: [publicUrl],
     // The JWT plugin's own /token route would hand out session JWTs signed with the access-token
     // key; the OAuth token endpoint is /oauth2/token.
-    disabledPaths: ['/token'],
+    disabledPaths: ['/token', ...UNUSED_EMAIL_OTP_PATHS],
     emailAndPassword: { enabled: false },
     rateLimit: { enabled: true, window: 60, max: 60, storage: 'memory' },
     advanced: {
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       useSecureCookies: publicUrl.startsWith('https:')
+    },
+    hooks: {
+      // Runs before better-auth creates a login code. better-auth stores a fresh code on every send
+      // request, whether or not a mail goes out, so the allowlist and the mail caps must refuse
+      // here: a code that was created but never mailed could still be guessed, 3 tries at a time,
+      // as often as the rate limiter allows. A refusal answers exactly like a real send.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== SEND_CODE_PATH) return
+        const body = (ctx.body ?? {}) as { email?: unknown, type?: unknown }
+        const refuse = (why: string) => {
+          // The caller chose parts of `why`; keep it to one printable line.
+          log(`[auth] login code not created: ${why.replace(/[^\x20-\x7e]/g, '?').slice(0, 200)}`)
+          return ctx.json({ success: true })
+        }
+        if (body.type !== 'sign-in') return refuse(`code type ${JSON.stringify(body.type) ?? 'none'} is not used here`)
+        if (typeof body.email !== 'string') return refuse('no address given')
+        // Checked as sent (isAllowedEmail refuses non-ASCII before any case folding), and as
+        // better-auth will store and mail it: lowercased, not trimmed.
+        const email = body.email.toLowerCase()
+        if (email !== normalizeEmail(email) || !isAllowedEmail(body.email, config.allowedEmails)) {
+          return refuse(`${maskEmail(email)} is not on the allowlist`)
+        }
+        const ip = (ctx.request ? getIP(ctx.request, ctx.context.options) : null) ?? 'unknown'
+        const spend = budget.take(email, ip)
+        if (!spend.ok) return refuse(`${spend.refusal} mail cap reached for ${maskEmail(email)}`)
+        return undefined
+      })
     },
     databaseHooks: {
       user: {
@@ -77,25 +119,16 @@ function buildAuth(deps: AuthDeps, budget: MailBudget, log: LogLine) {
         allowedAttempts: 3,
         storeOTP: 'hashed',
         rateLimit: { window: 60, max: 5 },
-        sendVerificationOTP: async ({ email, otp, type }, ctx) => {
-          // Same answer to the caller whatever happens here, so the form reveals nothing about
-          // which addresses are on the list.
-          if (type !== 'sign-in') return
-          if (!isAllowedEmail(email, config.allowedEmails)) {
-            log(`[auth] login code not sent: ${maskEmail(email)} is not on the allowlist`)
-            return
-          }
-          const ip = ctx?.request?.headers.get(CLIENT_IP_HEADER) ?? 'unknown'
-          const spend = budget.take(email, ip)
-          if (!spend.ok) {
-            log(`[auth] login code not sent to ${maskEmail(email)}: ${spend.refusal} mail cap reached`)
-            return
-          }
-          try {
-            await deps.mailer.sendLoginCode(email, otp)
-          } catch (error) {
+        sendVerificationOTP: ({ email, otp, type }) => {
+          // The before hook above has already checked the allowlist and spent the mail budget.
+          // Checked again here so no code is ever mailed off the list.
+          if (type !== 'sign-in' || !isAllowedEmail(email, config.allowedEmails)) return Promise.resolve()
+          // Not awaited: the answer must not take longer for an invited address (an SMTP round trip)
+          // than for anyone else, or response times would reveal who is on the list.
+          deps.mailer.sendLoginCode(email, otp).catch((error: unknown) => {
             log(`[auth] sending the login code to ${maskEmail(email)} failed: ${(error as Error).message}`)
-          }
+          })
+          return Promise.resolve()
         }
       }),
       mcp({

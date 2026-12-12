@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import type { Express, NextFunction, Request, RequestHandler, Response } from 'express'
 import { toNodeHandler } from 'better-auth/node'
 import { AUTH_BASE_PATH, CLIENT_IP_HEADER, CONSENT_PAGE_PATH, LOGIN_PAGE_PATH, type AuthRuntime } from './auth.js'
@@ -14,7 +15,10 @@ import { consentPageHtml, loginPageHtml, PAGE_CSP, PAGE_SCRIPT, PAGE_SCRIPT_PATH
 export function clientIp(): RequestHandler {
   return (req: Request, _res: Response, next: NextFunction) => {
     const cf = req.headers['cf-connecting-ip']
-    const ip = (Array.isArray(cf) ? cf[0] : cf)?.trim() || req.socket.remoteAddress || 'unknown'
+    const fromCf = (Array.isArray(cf) ? cf[0] : cf)?.trim() ?? ''
+    // Only a single, well-formed address: better-auth's rate limiter skips a request whose IP it
+    // cannot parse, so a malformed header must not reach it.
+    const ip = isIP(fromCf) ? fromCf : (req.socket.remoteAddress ?? 'unknown')
     req.headers[CLIENT_IP_HEADER] = ip
     next()
   }

@@ -33,9 +33,15 @@ profile). The authorization flow is compatible with `2025-11-25` clients: the te
 
 ### `emailOTP` (in `better-auth/plugins`)
 
-- `sendVerificationOTP({ email, otp, type }, ctx)` is ours to implement. The endpoint always
-  answers `{ success: true }`, so the allowlist and caps can refuse silently and a caller cannot
-  tell which addresses are on the list.
+- `sendVerificationOTP({ email, otp, type }, ctx)` is ours to implement. better-auth stores a new
+  code *before* calling it, whether or not we then send a mail, so refusing inside that callback
+  would leave an unmailed code that a caller could guess at (3 tries per code, a new code on every
+  request). The allowlist and mail caps therefore run in a `hooks.before` on
+  `/email-otp/send-verification-otp`, which answers `{ success: true }` without creating a code.
+  Refusals and real sends answer the same way, and the mail is sent without awaiting it, so
+  neither the answer nor its timing tells a caller which addresses are on the list.
+- Only `type: 'sign-in'` codes are created. The plugin's other endpoints (email verification,
+  password reset, email change, code check) are switched off with `disabledPaths`.
 - `type: 'sign-in'` creates the user on first login unless `disableSignUp`. We leave sign-up on but
   block user creation for any address off the list with a `databaseHooks.user.create.before` hook.
 - Options used: 6 digits, 5-minute expiry, 3 attempts per code, codes stored hashed, plugin rate
@@ -121,7 +127,7 @@ From Claude's connector authentication docs:
   client's name and where they will be sent.
 - **Mail caps** per UTC day: whole server (default 50), per address (5), per client IP (10),
   in memory like Simmer's budget. The client IP is `CF-Connecting-IP` (trusted because the app
-  listens on loopback behind the tunnel), else the socket address.
+  listens on loopback behind the tunnel), else the socket address; IPv6 callers count per /64.
 - **Scopes.** better-auth's defaults (`openid profile email offline_access`). No custom scope: every
   tool is read-only and the token only proves who the user is.
 - **To check in the morning, by hand:** connect from ChatGPT and from Claude in a new chat with

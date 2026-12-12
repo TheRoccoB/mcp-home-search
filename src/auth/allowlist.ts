@@ -1,5 +1,7 @@
 // Who may log in: exact addresses from ALLOWED_EMAILS, compared case-insensitively. No domains or
-// wildcards, so a new address is always a deliberate config change.
+// wildcards, so a new address is always a deliberate config change. Only plain ASCII addresses
+// match: Unicode case folding can turn a different character into an ASCII letter (the Kelvin sign
+// lowercases to "k"), and no address on the list needs anything else.
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase()
@@ -7,8 +9,10 @@ export function normalizeEmail(email: string): string {
 
 export function isAllowedEmail(email: string | null | undefined, allowed: readonly string[]): boolean {
   if (typeof email !== 'string') return false
+  // Checked before lowercasing, which is where the folding happens.
+  if (!/^[\x21-\x7e]+$/.test(email.trim())) return false
   const e = normalizeEmail(email)
-  if (e === '' || !e.includes('@')) return false
+  if (!e.includes('@')) return false
   return allowed.some(a => normalizeEmail(a) === e)
 }
 
