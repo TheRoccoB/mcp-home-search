@@ -125,7 +125,7 @@ bk=$(find "$T/backups" -name "homes-*-pre-${B:0:12}.sqlite" | head -1)
 grep -q "result=rolled-back" "$T/deploy.log" && ok "the deploy log records the rollback" || fail "the deploy log records the rollback"
 
 # --- a good release, then --rollback --------------------------------------------------------------------
-git revert -q --no-edit HEAD && C=$(git rev-parse HEAD); record "$C"
+git revert --no-edit HEAD >/dev/null && C=$(git rev-parse HEAD); record "$C"
 SMTP_PASSWORD=$secret HOMES_SETTINGS=$settings deploy "$C" --yes >"$T/out" 2>&1 || { cat "$T/out"; fail "deploy of a good release failed"; }
 [ "$(current)" = "$C" ] && [ "$(cat "$T/root/state/previous")" = "$A" ] && grep -q '"ok":true' <<<"$(health)" && ok "a good release goes live; the previous is kept" || fail "a good release goes live; the previous is kept"
 deploy --status >"$T/out" 2>&1 && grep -q "current:  $C" "$T/out" && ok "--status shows the live release" || fail "--status shows the live release"
