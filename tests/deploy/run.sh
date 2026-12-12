@@ -64,7 +64,7 @@ export HOMES_MAIN_REF=main
 deploy() { "$T/repo/scripts/deploy.sh" "$@"; }
 current() { basename "$(readlink "$T/root/current" 2>/dev/null || echo none)"; }
 health() { curl -fsS --max-time 3 http://127.0.0.1:18787/healthz 2>/dev/null || true; }
-commit() { echo "$1" >>README.md && git commit -qam "$1" && git rev-parse HEAD | tee -a "$T/shas.raw" >/dev/null; }
+commit() { echo "$1" >>README.md && git commit -qam "$1" && git rev-parse HEAD; }
 record() { echo "homes-app:$1" >>"$T/shas"; }
 
 A=$(git rev-parse HEAD); record "$A"
@@ -125,7 +125,7 @@ bk=$(find "$T/backups" -name "homes-*-pre-${B:0:12}.sqlite" | head -1)
 grep -q "result=rolled-back" "$T/deploy.log" && ok "the deploy log records the rollback" || fail "the deploy log records the rollback"
 
 # --- a good release, then --rollback --------------------------------------------------------------------
-git revert -q --no-edit HEAD && C=$(git rev-parse HEAD) && echo "$C" >>"$T/shas.raw"; record "$C"
+git revert -q --no-edit HEAD && C=$(git rev-parse HEAD); record "$C"
 SMTP_PASSWORD=$secret HOMES_SETTINGS=$settings deploy "$C" --yes >"$T/out" 2>&1 || { cat "$T/out"; fail "deploy of a good release failed"; }
 [ "$(current)" = "$C" ] && [ "$(cat "$T/root/state/previous")" = "$A" ] && grep -q '"ok":true' <<<"$(health)" && ok "a good release goes live; the previous is kept" || fail "a good release goes live; the previous is kept"
 deploy --status >"$T/out" 2>&1 && grep -q "current:  $C" "$T/out" && ok "--status shows the live release" || fail "--status shows the live release"
