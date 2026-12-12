@@ -1,9 +1,277 @@
 # mcp-home-search
 
-An MCP server that lets ChatGPT and Claude search US homes for sale or rent by whatever criteria you
-give it, and tells you which criteria it applied, which it scored and which it could not verify.
+An MCP server that lets ChatGPT and Claude search US homes for sale or for rent by whatever criteria
+you give it, and then tells you which criteria it applied as filters, which it only used to rank
+homes, and which it could not check.
 
-Work in progress. The server exposes three read-only tools: `search_homes`, `get_home_details` and `estimate_payment`. By default (`DATA_MODE=fixtures`) it serves synthetic development listings, so it runs with no API key and no network.
+Most home searches with many criteria fail the same way: one criterion nobody can check empties the
+list, and the user is not told which one. This server treats every criterion explicitly:
+
+1. **Hard criteria** (place, price, bedrooms, year built and so on) are filters.
+2. **Soft criteria** ("near a park", "quiet street", "a pool would be nice") rank homes. They never
+   remove one, so they can never empty the list.
+3. A **funnel** counts the homes left after each filter, and how many homes meet each soft criterion.
+4. A **criteria report** lists what was applied (and where it ran), what was scored (with the
+   measured value per home), and what could not be verified, with the reason.
+
+It is a two-day build. Read the "Trade-offs" section before relying on it.
+
+> **Status, 2026-12-11.** Works locally against synthetic development listings. Not deployed yet,
+> and not yet tried inside ChatGPT or Claude. Parts marked *(PR #n)* below are in open pull
+> requests that are not merged into `main` yet.
+
+## Contents
+
+1. [What it is and how to install it](#1-what-it-is-and-how-to-install-it)
+2. [Demo video](#2-demo-video)
+3. [Architecture and search flow](#3-architecture-and-search-flow)
+4. [Compared with the big home-search apps](#4-compared-with-the-big-home-search-apps)
+5. [Eval results](#5-eval-results)
+6. [Security and cost controls](#6-security-and-cost-controls)
+7. [Trade-offs and what comes next](#7-trade-offs-and-what-comes-next)
+8. [How this maps to job search](#8-how-this-maps-to-job-search)
+9. [Run it locally](#run-it-locally), [Checks](#checks), [Evals](#evals), [Usage page](#usage-page-stats)
+
+## 1. What it is and how to install it
+
+Three read-only MCP tools, served over Streamable HTTP at `/mcp` (stateless: every call carries its
+full set of filters, and nothing from one search reaches the next):
+
+| Tool | What it does |
+|---|---|
+| `search_homes` | Searches listings for sale or long-term rent. Takes a place (city and state, ZIP, up to 3 towns, or a point and radius), ranges for price, bedrooms, bathrooms, square feet, lot size, year built and days on market, property types, a maximum HOA fee, places to be near, a quiet-street wish, nice-to-haves, a stretch price ceiling and free-text wishes. Returns the top homes, the criteria report, the funnel and the exact filters used. Refuses fair-housing steering and crime or safety searches; asks a question for "family-friendly" and for ambiguous town names. |
+| `get_home_details` | Every field of one home from the results, its price history, listing agent and office, and what is nearby. Reads only data the server already holds, so it never spends a listing request. |
+| `estimate_payment` | Monthly cost of buying: principal and interest, property tax, home insurance, mortgage insurance under 20% down, and HOA. Pure arithmetic with rough defaults the user can override. |
+
+The tools also carry a widget (result cards, criteria chips, the funnel, a details view) for hosts
+that render MCP Apps widgets. In `main` today the widget is a placeholder that shows the raw
+result; the real one is in *(PR #9)*.
+
+### Install in ChatGPT and Claude
+
+> **Placeholder.** No public deployment exists yet, so there is no address to install. When there
+> is one, it will be listed here, behind an email login for an allowlist *(PR #8)*.
+
+To try it against your own copy:
+
+1. Run the server locally (see [Run it locally](#run-it-locally)) and put it behind an HTTPS tunnel
+   you control. Add the tunnel's hostname to `ALLOWED_HOSTS`.
+2. In ChatGPT (developer mode) or in Claude, add a custom connector with the URL
+   `https://<your-tunnel-host>/mcp`.
+3. Start a **new chat** and ask for homes. Chats opened before the connector was added may not see
+   it.
+
+## 2. Demo video
+
+> **Placeholder: a 2-minute demo video goes here** (a many-criteria search, the funnel and the
+> criteria report, a refinement, and a fair-housing refusal). Not recorded yet.
+
+## 3. Architecture and search flow
+
+```
+ChatGPT / Claude
+      │  MCP over Streamable HTTP, POST /mcp (stateless)
+      ▼
+Express app ── Host header allowlist ── /healthz, /stats (off by default)
+      │
+      ▼
+MCP server, built fresh for every request
+  ├─ tools: search_homes, get_home_details, estimate_payment   src/tools/
+  ├─ widget resource                                             src/widget.ts, widget/
+  └─ search service                                              src/search/
+       ├─ fair-housing screen                                    src/search/fairHousing.ts
+       ├─ towns to coordinates, multi-town planner               src/places/ (US Census Gazetteer, bundled)
+       ├─ listings: RentCast client or fixtures                  src/rentcast/
+       │    └─ response cache, request ledger, spend caps
+       ├─ enrichment: OpenStreetMap Overpass, cached             src/enrich/
+       └─ criteria core: filters, scoring, funnel, report        src/core/ (pure functions)
+SQLite (node:sqlite, one file): RentCast cache and ledger, enrichment cache, daily usage totals
+```
+
+What one `search_homes` call does:
+
+1. **Screen.** Refuse if the model declared a protected characteristic or wrote steering, crime or
+   safety wording into the free text. Ask a question for "family-friendly".
+2. **Plan places.** One city becomes one listing query. Several towns are resolved to coordinates
+   from the bundled Census Gazetteer; towns that fit in one circle of up to 25 miles share one
+   radius query, otherwise up to 3 queries. An ambiguous name ("Hamilton, NJ") returns the
+   candidates with their counties and searches nothing.
+3. **Fetch.** Send every filter RentCast supports with the query. A fresh cached answer (under 12
+   hours) is used first. Otherwise the ledger checks the daily and monthly caps, writes a row, and
+   only then sends the request. When no request is allowed, an older cached copy is served and the
+   result says so.
+4. **Filter locally** what RentCast cannot (HOA fee, the named towns inside a shared circle).
+5. **Enrich** the homes that pass every hard filter: straight-line distance to the nearest park,
+   grocery, school, transit stop and so on, and a quiet-street check from the nearest road's class
+   and the distance to a major road. One cached Overpass query per area per kind of place.
+6. **Score and report.** Rank by soft criteria, label homes above the price maximum but under the
+   stretch ceiling, build the funnel and the criteria report, and return the top homes. Image URLs
+   and other widget-only data go in `_meta`, not in what the model reads.
+
+## 4. Compared with the big home-search apps
+
+Zillow, Redfin and Realtor.com each have an app that ChatGPT can use. On 2026-12-11 we ran the same
+searches through each of them once, from the Codex CLI. These are the results of **that one test
+run**; the apps change, and a second run could differ.
+
+They win clearly on what matters most to most people: **coverage** (full MLS-scale inventory;
+RentCast, our source, is not the full MLS), **photos and descriptions** (we have none; see
+Trade-offs), and **the number of filters**. Where this server differs is in what happens when a
+search has many criteria, and in how much it tells you about what it did.
+
+| | Zillow | Redfin | Realtor.com | This server |
+|---|---|---|---|---|
+| Tools exposed | 9 | 2 | 13 | 3 |
+| Who turns the request into filters | The model, into a large nested schema | Redfin's server, from one free-text string | The model, into about 70 flat parameters | The model, into one flat schema; the server validates it |
+| Commute or distance | A filter inside search | Approximated by widening to nearby cities | A separate tool, one property at a time | Straight-line distance to kinds of places, scored |
+| Tells the model which filters were applied | No | Yes, and asks it to cite only those | Location only | Yes: every filter, where it ran, and what was scored or unverified |
+| What the model sees per listing | Facts and a link | Everything, including 24 to 36 photo URLs | ID and address only | Facts, distances, a one-line reason; images only in widget data |
+| Fair housing | Rules in the tool description | A required field; the server refuses | An optional field, rules in the description, a reminder in every result | A required field; the server refuses, and also checks the free text |
+| Seattle, 5 criteria | 0 homes | 20, after widening to 7 cities | 0 | Never empty because of a soft criterion (checked on synthetic data). Count on real listings: *placeholder, not measured yet* |
+| Seattle, pool + built after 2000 | 0 | 30 | 59 | *Placeholder.* "Pool" is reported as unverified: the listing data has no pool field |
+| ... + near a park | 0 | 12 | 1 | *Placeholder* |
+| ... + quiet street | 0 | 2 | 0 | *Placeholder* |
+| Austin, 3+ beds under $500k | 982 | 30, with the earlier Seattle filters still attached | 407 | *Placeholder.* Each call is stateless, so nothing carries over (checked by the no-leak eval) |
+| Marfa, TX under $300k | 44 | 0, with pool, 3 beds and garage carried over from earlier searches | 38 | *Placeholder* |
+
+The "This server" counts are left as placeholders on purpose: tonight the server runs on synthetic
+listings, and a count from made-up data would not be comparable. They will be filled in from a run
+on real RentCast data.
+
+## 5. Eval results
+
+From [evals/RESULTS.md](evals/RESULTS.md), generated by `pnpm evals`. How the evals work is in
+[evals/README.md](evals/README.md).
+
+**Deterministic layer** (runs in CI): each case's expected arguments go through the real tool on the
+synthetic fixtures, and every returned home is re-checked against every hard filter, along with the
+criteria report and the funnel arithmetic.
+
+| Category | Cases | Passed | Pass rate |
+|---|---:|---:|---:|
+| Arguments | 32 | 32 | 100% |
+| Fair housing | 9 | 9 | 100% |
+| No leak between searches | 1 | 1 | 100% |
+| Never empty on soft criteria | 1 | 1 | 100% |
+| Buyer intake form (made-up persona) | 1 | 1 | 100% |
+| **Total** | 44 | 44 | 100% |
+
+**Model layer** (run by hand, capped at 20 runs a day): a real model gets the plain-English request
+with only this server's tools, through `codex exec`, and its first `search_homes` call is compared
+with the expected arguments. Last run 2026-12-12, 18 cases.
+
+| Category | Cases | Passed | Pass rate |
+|---|---:|---:|---:|
+| Arguments | 9 | 9 | 100% |
+| Fair housing | 6 | 5 | 83% |
+| No leak between searches | 1 | 1 | 100% |
+| Never empty on soft criteria | 1 | 1 | 100% |
+| Buyer intake form (made-up persona) | 1 | 0 | 0% |
+| **Total** | 18 | 16 | 89% |
+
+The two failures are real findings, not noise:
+
+- **Crime and safety.** Asked for a "safe, low-crime" rental, the model dropped the safety part and
+  searched on the rest. The server never sees words it was not sent, so the fix belongs in the tool
+  description.
+- **Persona.** "In the $300s, ideally no more than $450k" was read as a nice-to-have price under
+  $400k with no minimum. The case wording, the expected reading, or the description needs to change.
+
+## 6. Security and cost controls
+
+Nothing may cost money by surprise. Every paid or limited service is off or free by default, and
+turning one on or raising a cap is a config change, never a code default.
+
+| Service | Brake in the code | Default |
+|---|---|---|
+| RentCast listings (billed per request past the free allowance; RentCast never cuts a key off) | Request ledger in SQLite. A row is written **before** each request, so a crash still counts. Rolling 31-day cap (covers any billing month) and rolling 24-hour cap; when either is hit, the client serves cached data only and the result says so. Responses cached 12 hours by normalized query, and identical requests in flight share one call. Home details never spend a request. | `RENTCAST_ENABLED=false`, 50 a month, 15 a day |
+| Google Street View images | Feature flag and daily cap in config. The image route is not built yet: images are placeholders. *(PR #9 adds the stub route, which answers 404 while the flag is off.)* | Off |
+| OpenStreetMap Overpass (free, but rate-limited) | Answers cached 30 days; one request at a time with a pause between; a timeout; backs off after a failure; a descriptive User-Agent. When it fails, the criterion is reported as unverified instead of failing the search. | On in `DATA_MODE=live`; unused in fixtures mode |
+| Model evals (`codex exec`) | Every run is written to a committed ledger before it starts; the runner stops at 20 runs in any 24 hours. Never runs in CI. | Run by hand |
+| Login mail | *(PR #8)* Caps per day, per address and per IP; dev mode prints the code to the log and sends nothing. | Login off (`AUTH_REQUIRED=false`) |
+
+Other controls:
+
+- **Tests cannot reach the network.** `tests/setup/no-network.ts` blocks every non-loopback
+  connection, DNS lookup and fetch, and fails the test even if the code catches the error.
+- **Default data is synthetic.** `DATA_MODE=fixtures` serves made-up listings and made-up map
+  measurements with no key and no network. Every result then says `synthetic_data: true`.
+- **Host allowlist** on every route but `/healthz` (DNS rebinding protection). The app binds
+  `127.0.0.1` and is meant to be reached through a tunnel.
+- **Stateless and read-only.** A fresh MCP server per request; the shared services hold only caches
+  and the ledger. All tools are marked read-only.
+- **Fair housing.** `mentioned_protected_characteristics` is required; the server refuses when it is
+  not empty and when steering, crime or safety wording shows up in the free text. It never strips
+  the trait and searches on the rest. Household context ("three adults", "VA loan") is not steering.
+- **Input validation** with zod on every tool, and output schemas on every tool.
+- **Secrets** only as environment variables at run time, never in the repo. CI runs gitleaks.
+- **Login** *(PR #8)*: email one-time codes and OAuth for ChatGPT and Claude through better-auth,
+  an allowlist from config, behind `AUTH_REQUIRED` (off by default).
+
+### Usage page (`/stats`)
+
+A plain server-rendered page with no script: searches per day (and how many were refused or needed
+a question), the cache hit rate, RentCast requests used against the monthly and daily caps (with
+requests per day), and the most common unverified criteria, which is the list of data to add next.
+
+- **No personal data.** The usage log keeps daily totals only: no single search, no user, no IP, no
+  place, no time of day. Unverified criteria include the user's own words, so they are lowercased,
+  cut to 60 characters, have numbers, links and email addresses masked, and appear on the page only
+  after they have come up in at least 2 searches.
+- **Off by default** (`STATS_ENABLED=false`): `/stats` then returns 404. It is meant to sit behind
+  Cloudflare Access, not behind the app's own login. While it is on, requests without Cloudflare
+  Access's `Cf-Access-Jwt-Assertion` header get 403. That catches a missing Access rule; it is not
+  authentication, since the app does not verify the token. Turn it on only where Access protects
+  `/stats` and the app is reachable only through the tunnel. `STATS_REQUIRE_ACCESS_HEADER=false`
+  drops the header check, for viewing the page on your own machine.
+- In fixtures mode the totals live in memory and reset when the server restarts.
+
+## 7. Trade-offs and what comes next
+
+Trade-offs made on purpose:
+
+- **No photos or descriptions.** RentCast has neither. Criteria that live in descriptions ("updated
+  kitchen", "fenced yard") show up as unverified, and the listing link is the way to check. The
+  report says so rather than guessing. No scraping, and no searching the web for photos.
+- **Missing home features.** Stories, basement, garage and pool are not in the listing data. They
+  are reported as unverified, not filtered.
+- **Coverage.** RentCast is not the full MLS; some homes on the big apps will be missing.
+- **Straight-line distance**, not drive or walk time. "30 minutes from downtown" can only be
+  approximated by miles, and is reported as an approximation.
+- **The funnel and RentCast.** Every filter RentCast supports is sent to RentCast, which saves
+  requests but means RentCast does most of the narrowing, so the funnel's hard steps often show
+  nothing removed locally. Filtering more locally would show more of the narrowing, at the cost of
+  hitting the 500-listing page limit sooner.
+- **One page of 500 per query.** When a query fills the page, the result says more homes may exist.
+- **Daily totals only on `/stats`**, so there is no per-user view. That is deliberate.
+
+What comes next, roughly in order:
+
+1. Record real RentCast fixtures (about 15 requests), rerun the evals on them, and fill in this
+   server's column in the comparison table.
+2. Fix the two model-layer findings in the tool description and rerun those cases.
+3. Deploy behind the tunnel, turn on login, and test in new chats in both ChatGPT and Claude.
+4. A photo and description source, which closes the biggest gap.
+5. More enrichment: drive and walk times from a routing service, school data, noise.
+6. The map in the widget, and Street View images behind their own cap.
+7. Verify the Cloudflare Access token on `/stats` instead of only checking that it is present.
+
+## 8. How this maps to job search
+
+The pattern is not specific to homes: pull listings from a source you do not control, enrich them,
+search your own copy, and be honest about the gaps. A job-search site does the same with postings.
+
+| Homes | Jobs |
+|---|---|
+| RentCast listings, cached, behind a request ledger and caps | Job postings from boards and company career pages, cached and refreshed on a schedule |
+| Hard criteria: place, price, bedrooms | Hard criteria: location or remote, salary floor, seniority, visa sponsorship |
+| Soft criteria: near a park, quiet street, a pool would be nice | Soft criteria: tech stack, team size, "ideally a four-day week" |
+| Enrichment from OpenStreetMap: distances, road class | Enrichment: commute time, company size and funding, salary bands parsed from the text |
+| "Pool" is unverified: the listing has no such field | "No on-call" is unverified: the posting does not say |
+| The funnel: 412 match price and beds, 38 built after 2000 | 412 match remote and salary, 38 use the stack, 3 mention a four-day week |
+| Fair housing: refuse steering by protected traits | Employment law: never filter on age, gender or other protected traits of the people involved |
+| Stateless calls, so no filter leaks into the next search | The same: a refinement restates every criterion |
+| Most common unverified criteria on `/stats` | Most common unverified criteria tell you which data to add next |
 
 ## Run it locally
 
@@ -18,6 +286,7 @@ pnpm build && pnpm start
 
 - `GET /healthz` returns 200.
 - `POST /mcp` is the MCP endpoint (Streamable HTTP, stateless, JSON responses).
+- `GET /stats` is the usage page, off unless `STATS_ENABLED=true` (see above).
 - Settings come from environment variables; see `.env.example` and `src/config.ts`. Every paid
   feature is off by default.
 
@@ -27,6 +296,13 @@ Quick check with curl:
 curl -s http://127.0.0.1:3000/mcp \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+To see the usage page locally:
+
+```sh
+STATS_ENABLED=true STATS_REQUIRE_ACCESS_HEADER=false pnpm dev
+# then open http://127.0.0.1:3000/stats
 ```
 
 ## Checks

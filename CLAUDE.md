@@ -20,6 +20,8 @@ This repo is **public**. Every push is visible at once.
 - `src/tools/` registers MCP tools (descriptions in `src/tools/descriptions.ts`); `src/core/`,
   `src/rentcast/`, `src/places/`, `src/enrich/` and `src/auth/` hold the search logic, the
   listings client, town lookup, enrichment and login.
+- `src/stats/` is the daily usage log and the `/stats` page (off by default, daily totals only, meant
+  to sit behind Cloudflare Access).
 - `widget/` is the widget (sources in `widget/src/`, built file `widget/widget.html`, dev harness in
   `widget/dev/`); `src/images.ts` is the Street View image route (a 404 stub while the flag is
   off); `evals/`, `fixtures/`, `scripts/` and `tests/` as named.

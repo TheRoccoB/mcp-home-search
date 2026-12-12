@@ -12,6 +12,8 @@ import {
   type FixtureFile,
   type ListingSource
 } from '../rentcast/index.js'
+import type { RequestLedger } from '../rentcast/index.js'
+import { UsageLog } from '../stats/usage.js'
 import { Storage } from '../storage/index.js'
 import { OverpassEnrichmentProvider, SyntheticEnrichmentProvider, type EnrichmentProvider } from './enrichment.js'
 
@@ -44,6 +46,10 @@ export interface AppServices {
    * when Street View is on and PUBLIC_BASE_URL is known; null means every home shows a placeholder.
    */
   imageBaseUrl: string | null
+  /** Daily usage totals for /stats (no personal data). Optional so hand-built services can skip it. */
+  usage?: UsageLog
+  /** The RentCast request ledger, in live mode only. */
+  ledger?: RequestLedger
   close(): void
 }
 
@@ -79,8 +85,11 @@ export function fixtureServices(fixtures: FixtureFile[] = loadFixtures(), media:
       if (!byId.has(listing.id)) byId.set(listing.id, { listing, dataAsOf: f.recordedAt })
     }
   }
+  // Fixtures mode keeps no files: its usage totals live in memory until the process stops.
+  const usageStorage = Storage.openInMemory()
   return {
     dataMode: 'fixtures',
+    usage: new UsageLog(usageStorage),
     listings: new FixtureListingSource(fixtures),
     lookup: { find: id => byId.get(id) ?? null },
     enrichment: new SyntheticEnrichmentProvider(),
@@ -88,7 +97,7 @@ export function fixtureServices(fixtures: FixtureFile[] = loadFixtures(), media:
     coverage: fixtures.map(fixtureCoverage),
     streetViewEnabled: media.streetViewEnabled,
     imageBaseUrl: media.imageBaseUrl,
-    close: () => {}
+    close: () => usageStorage.close()
   }
 }
 
@@ -108,6 +117,8 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
   })
   return {
     dataMode: 'live',
+    usage: new UsageLog(storage),
+    ledger: client.ledger,
     listings: client,
     lookup: {
       find: (id) => {
