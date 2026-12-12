@@ -9,7 +9,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { checkWidgetBuild, sha256 } from '../../scripts/build-widget.js'
 import { loadConfig, type Config } from '../../src/config.js'
-import { STREET_VIEW_PATH } from '../../src/images.js'
+import { HOME_PHOTO_PATH, STREET_VIEW_PATH } from '../../src/images.js'
 import { WIDGET_META_KEY, fixtureServices, homeImage, imageBaseUrlFor, type AppServices, type SearchWidgetMeta } from '../../src/search/index.js'
 import { buildMcpServer, createApp } from '../../src/server.js'
 import { WIDGET_URI, WIDGET_VERSION, readWidgetVersion, widgetCsp, widgetHtml } from '../../src/widget.js'
@@ -88,6 +88,12 @@ describe('home images', () => {
     expect(imageBaseUrlFor(loadConfig({ PUBLIC_BASE_URL: 'https://homes.example.com' }))).toBeNull()
     expect(imageBaseUrlFor(loadConfig({ STREET_VIEW_ENABLED: 'true' }))).toBeNull()
     expect(imageBaseUrlFor(loadConfig({ STREET_VIEW_ENABLED: 'true', PUBLIC_BASE_URL: 'https://homes.example.com/x/' }))).toBe('https://homes.example.com')
+    expect(imageBaseUrlFor(loadConfig({
+      HOME_PHOTOS_ENABLED: 'true',
+      DATA_MODE: 'live',
+      SERPER_API_KEY: 'test-key-not-real',
+      PUBLIC_BASE_URL: 'https://homes.example.com'
+    }))).toBe('https://homes.example.com')
   })
 
   it('rejects a non-https public URL except for localhost', () => {
@@ -103,6 +109,20 @@ describe('home images', () => {
       kind: 'street_view',
       label: 'Street view'
     })
+  })
+
+  it('prefers a stored photo, and falls back to what happens without one', () => {
+    const photos = { hasPhoto: (id: string) => id === 'has photo' }
+    const base = 'https://homes.example.com'
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: false, photos }, { id: 'has photo' })).toEqual({
+      url: `${base}${HOME_PHOTO_PATH}/has%20photo`,
+      kind: 'photo',
+      label: 'Photo from web search'
+    })
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: true, photos }, { id: 'has photo' }).kind).toBe('photo')
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: false, photos }, { id: 'other' }).kind).toBe('placeholder')
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: true, photos }, { id: 'other' }).kind).toBe('street_view')
+    expect(homeImage({ imageBaseUrl: null, photos }, { id: 'has photo' }).kind).toBe('placeholder')
   })
 
   it('search results carry placeholder images in the widget _meta by default', async () => {

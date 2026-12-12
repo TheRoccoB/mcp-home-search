@@ -12,6 +12,8 @@ export default defineConfig({
       RENTCAST_API_KEY: '',
       STREET_VIEW_ENABLED: 'false',
       STREET_VIEW_API_KEY: '',
+      HOME_PHOTOS_ENABLED: 'false',
+      SERPER_API_KEY: '',
       OVERPASS_ENABLED: 'false'
     }
   }

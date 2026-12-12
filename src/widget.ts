@@ -45,7 +45,7 @@ export interface WidgetCsp {
 }
 
 export interface WidgetCspOptions {
-  /** This server's origin while Street View images are on, else null. */
+  /** This server's origin while home photos or Street View images are on, else null. */
   imageOrigin: string | null
   /** Tile URL template of the widget's map, else null or unset. Its origin becomes an image source. */
   mapTileUrl?: string | null
@@ -53,8 +53,8 @@ export interface WidgetCspOptions {
 
 /**
  * The widget's content security policy. By default it loads nothing from the network: the HTML is
- * self-contained and the image slot shows an inline placeholder. Only when Street View is switched
- * on does this server's own origin (its image route) become an allowed image source, and only
+ * self-contained and the image slot shows an inline placeholder. Only when home photos or Street
+ * View are switched on does this server's own origin (its image routes) become an allowed image source, and only
  * when the map is on does the tile server's origin.
  */
 export function widgetCsp(options: WidgetCspOptions = { imageOrigin: null }): WidgetCsp {
