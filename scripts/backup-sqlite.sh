@@ -15,7 +15,9 @@
 # Run as root (scripts/deploy-box.sh does, before every deploy), sqlite3 runs as the database file's
 # owner, never as root: opening a database can create its -wal and -shm files, and root-owned ones
 # would stop the app from writing. The copy is made in <database dir>/.backup-staging (owned by
-# that user) and then moved into the backup directory, which only root needs to be able to enter.
+# that user) and then copied into the backup directory, which only root needs to be able to enter.
+# Root never creates, reads or deletes anything inside the database's directory itself: that user
+# (a container, on the box) could swap in a symlink, so every step there runs as that user.
 # Run as anyone else, everything runs as that user.
 #
 # Needs: bash, sqlite3, coreutils, find, and setpriv (util-linux) when run as root.
@@ -65,8 +67,9 @@ if [ "$(id -u)" = 0 ]; then
   command -v setpriv >/dev/null || die "setpriv (util-linux) is not installed"
   as_owner() { setpriv --reuid="$owner_uid" --regid="$owner_gid" --clear-groups -- "$@"; }
   stage=$dbdir/.backup-staging
-  [ ! -L "$stage" ] || die "$stage must not be a symlink"
-  install -d -m 0700 -o "$owner_uid" -g "$owner_gid" "$stage"
+  # Made as the owner: if the owner planted a symlink here, root's install -d would chown its target.
+  as_owner mkdir -p -m 0700 -- "$stage" || die "could not make $stage"
+  [ -d "$stage" ] && [ ! -L "$stage" ] || die "$stage must be a directory, not a symlink"
 else
   as_owner() { "$@"; }
   stage=$dest
@@ -76,7 +79,7 @@ stamp=$(date -u +%Y%m%dT%H%M%SZ)
 out="$dest/$name-$stamp${label:+-$label}.$ext"
 [ ! -e "$out" ] || die "$out already exists (two backups in the same second?)"
 tmp="$stage/.$name-$stamp.$$.tmp"
-cleanup() { rm -f -- "$tmp" "$tmp-wal" "$tmp-shm" "$tmp-journal"; }
+cleanup() { as_owner rm -f -- "$tmp" "$tmp-wal" "$tmp-shm" "$tmp-journal"; }
 trap cleanup EXIT
 
 # The copy itself. A busy database is retried for up to 30 seconds.
@@ -88,8 +91,12 @@ ok=$(as_owner sqlite3 -bail "$tmp" "PRAGMA integrity_check;") || die "integrity 
 [ "$ok" = ok ] || die "integrity check of the copy: $ok"
 
 if [ "$(id -u)" = 0 ]; then
-  # Root owns the kept copy; the app user cannot read or delete backups.
-  install -m 0600 -o root -g root "$tmp" "$out.part"
+  # Root owns the kept copy; the app user cannot read or delete backups. The copy is read as the
+  # owner, so a symlink swapped in for it can't make root copy a file the owner can't read.
+  as_owner cat -- "$tmp" >"$out.part" || { rm -f -- "$out.part"; die "could not copy the backup into $dest"; }
+  chmod 0600 "$out.part"
+  ok=$(sqlite3 -readonly "$out.part" "PRAGMA integrity_check;" 2>&1) && [ "$ok" = ok ] \
+    || { rm -f -- "$out.part"; die "the copy in $dest failed its integrity check"; }
   mv -f -- "$out.part" "$out"
 else
   chmod 0600 "$tmp"
