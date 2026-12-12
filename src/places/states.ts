@@ -55,17 +55,61 @@ export const STATE_NAMES: Readonly<Record<string, string>> = {
   WY: 'Wyoming'
 }
 
+// Abbreviations from newspaper style ("N.J.", "Tex.", "Calif.") and other common short forms,
+// written without dots or spaces: stateCode strips those before looking them up.
+const ABBREVIATIONS: Readonly<Record<string, string>> = {
+  ala: 'AL',
+  ariz: 'AZ',
+  ark: 'AR',
+  calif: 'CA',
+  cal: 'CA',
+  colo: 'CO',
+  conn: 'CT',
+  del: 'DE',
+  fla: 'FL',
+  ill: 'IL',
+  ind: 'IN',
+  kan: 'KS',
+  kans: 'KS',
+  mass: 'MA',
+  mich: 'MI',
+  minn: 'MN',
+  miss: 'MS',
+  mont: 'MT',
+  neb: 'NE',
+  nebr: 'NE',
+  nev: 'NV',
+  nmex: 'NM',
+  okla: 'OK',
+  ore: 'OR',
+  oreg: 'OR',
+  pa: 'PA',
+  penn: 'PA',
+  penna: 'PA',
+  tenn: 'TN',
+  tex: 'TX',
+  wash: 'WA',
+  wva: 'WV',
+  wis: 'WI',
+  wisc: 'WI',
+  wyo: 'WY',
+  washingtondc: 'DC'
+}
+
 const BY_NAME = new Map<string, string>(
   Object.entries(STATE_NAMES).map(([code, name]) => [name.toLowerCase(), code])
 )
-BY_NAME.set('washington dc', 'DC')
-BY_NAME.set('washington d.c.', 'DC')
-BY_NAME.set('d.c.', 'DC')
 
-/** Postal code for "NJ", "nj", "New Jersey" or "new jersey"; undefined when not a state. */
+/**
+ * Postal code for "NJ", "nj", "N.J.", "New Jersey", "Tex." or "Calif."; undefined when not a state.
+ */
 export function stateCode(input: string): string | undefined {
-  const trimmed = input.trim().replace(/\s+/g, ' ')
-  const upper = trimmed.toUpperCase()
+  const trimmed = input.trim().replace(/\s+/g, ' ').toLowerCase()
+  const byName = BY_NAME.get(trimmed)
+  if (byName) return byName
+  // "N.J." → "nj", "W. Va." → "wva", "Washington D.C." → "washingtondc".
+  const compact = trimmed.replace(/[.\s]/g, '')
+  const upper = compact.toUpperCase()
   if (upper.length === 2 && upper in STATE_NAMES) return upper
-  return BY_NAME.get(trimmed.toLowerCase())
+  return ABBREVIATIONS[compact]
 }

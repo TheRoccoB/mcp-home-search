@@ -98,6 +98,7 @@ export function parseGazetteerTsv(text: string): Omit<Place, 'id'>[] {
 export class Gazetteer {
   readonly places: readonly Place[]
   private readonly byName = new Map<string, Place[]>()
+  private readonly byCompactName = new Map<string, Place[]>()
   private readonly byState = new Map<string, Place[]>()
 
   constructor(rows: readonly Omit<Place, 'id'>[]) {
@@ -114,6 +115,10 @@ export class Gazetteer {
         const list = this.byName.get(key) ?? []
         list.push(place)
         this.byName.set(key, list)
+        const compact = key.replace(/ /g, '')
+        const compactList = this.byCompactName.get(compact) ?? []
+        if (!compactList.includes(place)) compactList.push(place)
+        this.byCompactName.set(compact, compactList)
       }
       const inState = this.byState.get(place.state) ?? []
       inState.push(place)
@@ -124,6 +129,12 @@ export class Gazetteer {
   /** Towns whose name or alias normalizes to `name`, in one state or (state omitted) anywhere. */
   lookup(name: string, state?: string): Place[] {
     const all = this.byName.get(normalizeName(name)) ?? []
+    return state ? all.filter(p => p.state === state) : [...all]
+  }
+
+  /** Like lookup, ignoring spaces: "Mc Allen" finds McAllen and "De Kalb" finds DeKalb. */
+  lookupCompact(name: string, state?: string): Place[] {
+    const all = this.byCompactName.get(normalizeName(name).replace(/ /g, '')) ?? []
     return state ? all.filter(p => p.state === state) : [...all]
   }
 

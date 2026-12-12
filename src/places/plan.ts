@@ -31,14 +31,18 @@ export interface TownSearchPlan {
 }
 
 export interface PlanOptions {
-  /** Largest radius one search may use to cover several towns. Default 25 miles. */
+  /** Largest radius one search may use to cover several towns. Default 25, at most 100 miles. */
   maxSearchRadiusMiles?: number
-  /** Most searches (paid requests) one plan may make. Default 3. */
+  /** Most searches (paid requests) one plan may make: a whole number from 1 to 3. Default 3. */
   maxSearches?: number
 }
 
 export const DEFAULT_MAX_SEARCH_RADIUS_MILES = 25
 export const DEFAULT_MAX_SEARCHES = 3
+/** RentCast's largest search radius. No planned search is ever wider. */
+export const MAX_SEARCH_RADIUS_MILES = 100
+/** Most towns one plan takes. The grouping is roughly cubic in the number of towns. */
+export const MAX_TOWNS = 10
 const MIN_TOWN_RADIUS_MILES = 2
 const MAX_TOWN_RADIUS_MILES = 15
 
@@ -75,10 +79,11 @@ function round5(n: number): number {
  * `maxSearchRadiusMiles`. Groups keep the order in which their first town was named.
  */
 export function planTownSearches(places: readonly Place[], options: PlanOptions = {}): TownSearchPlan {
-  const maxRadius = options.maxSearchRadiusMiles ?? DEFAULT_MAX_SEARCH_RADIUS_MILES
-  const maxSearches = options.maxSearches ?? DEFAULT_MAX_SEARCHES
+  const { maxRadius, maxSearches } = clampLimits(options)
+  if (places.length === 0) throw new Error('planTownSearches needs at least one town')
+  const uniqueIds = new Set(places.map(p => p.id))
+  if (uniqueIds.size > MAX_TOWNS) throw new RangeError(`planTownSearches takes at most ${MAX_TOWNS} towns`)
   const unique = places.filter((p, i) => places.findIndex(q => q.id === p.id) === i)
-  if (unique.length === 0) throw new Error('planTownSearches needs at least one town')
 
   let groups: TownArea[][] = unique.map(p => [townArea(p)])
   for (;;) {
@@ -97,6 +102,8 @@ export function planTownSearches(places: readonly Place[], options: PlanOptions 
   const notes: string[] = []
   // A single town larger than the radius limit still gets its own search.
   const searches = groups.slice(0, maxSearches).map(circleFor)
+  // Cannot trigger: one town's radius is at most 15 miles and a merged circle at most maxRadius.
+  if (searches.some(s => s.radiusMiles > MAX_SEARCH_RADIUS_MILES)) throw new Error('planned search radius over 100 miles')
   const skipped = groups.slice(maxSearches).flat()
   if (skipped.length > 0) {
     notes.push(`Searched ${maxSearches} areas at most; left out: ${skipped.map(t => t.label).join('; ')}.`)
@@ -105,6 +112,23 @@ export function planTownSearches(places: readonly Place[], options: PlanOptions 
     notes.push(`The towns are too far apart for one search of up to ${maxRadius} miles, so ${searches.length} searches are needed.`)
   }
   return { strategy: searches.length === 1 ? 'single_radius' : 'per_area', searches, skipped, notes }
+}
+
+/**
+ * The limits are this planner's cost guard, so callers cannot widen them: searches are a whole
+ * number from 1 to 3 (3 when not a finite number) and the radius is above 0 and at most 100 miles
+ * (25 when not a positive finite number).
+ */
+function clampLimits(options: PlanOptions): { maxRadius: number, maxSearches: number } {
+  const s = options.maxSearches
+  const maxSearches = s !== undefined && Number.isFinite(s)
+    ? Math.min(DEFAULT_MAX_SEARCHES, Math.max(1, Math.floor(s)))
+    : DEFAULT_MAX_SEARCHES
+  const r = options.maxSearchRadiusMiles
+  const maxRadius = r !== undefined && Number.isFinite(r) && r > 0
+    ? Math.min(MAX_SEARCH_RADIUS_MILES, r)
+    : DEFAULT_MAX_SEARCH_RADIUS_MILES
+  return { maxRadius, maxSearches }
 }
 
 export interface TownMatch {
