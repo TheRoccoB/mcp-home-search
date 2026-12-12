@@ -3,6 +3,10 @@
 // example.com and 555-01xx numbers. Records follow RentCast's documented listing schema
 // (https://developers.rentcast.io/reference/property-listings-schema). Deterministic: the same
 // seed writes the same files. scripts/record-fixtures.ts replaces them with recorded responses.
+// Each file's query is the broad one a search sends (location, kind, Active, 500): every other hard
+// filter runs on the server, so each area mixes types, sizes, ages, listing ages and HOA fees, and
+// includes homes without some values (land has no bedrooms, condos no lot size), so every local
+// filter removes some homes (tests/unit/search/funnel.test.ts checks this).
 //
 // Run: pnpm fixtures:synthetic
 import fs from 'node:fs'

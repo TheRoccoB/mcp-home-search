@@ -19,7 +19,7 @@ import {
   type SourceInfo
 } from '../core/index.js'
 import type { ListingSearchResult } from '../rentcast/index.js'
-import { screenSearch } from './fairHousing.js'
+import { freeTextReason, screenSearch } from './fairHousing.js'
 import { planLocations } from './locations.js'
 import { buildListingQueries } from './queries.js'
 import type { AppServices } from './services.js'
@@ -28,7 +28,6 @@ import { homeImage, photosSearchUrl, type HomeImage } from './media.js'
 export const SEARCH_STATUSES = ['ok', 'refused', 'needs_clarification'] as const
 export const SEARCH_REASONS = [
   'protected_characteristic',
-  'crime_or_safety',
   'family_suitability',
   'location'
 ] as const
@@ -194,7 +193,8 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
     ...(areas ? { areas } : {}),
     ...(enrichment ? { enrichment } : {}),
     source: { ...source, notices },
-    remoteCriteria
+    remoteCriteria,
+    freeTextReason
   })
 
   services.usage?.record({

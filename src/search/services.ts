@@ -141,7 +141,7 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
 export function createServices(config: Config): AppServices {
   return config.dataMode === 'live'
     ? liveServices(config)
-    : fixtureServices(loadFixtures(), {
+    : fixtureServices(loadFixtures(config.fixturesDir), {
         streetViewEnabled: config.streetView.enabled,
         imageBaseUrl: imageBaseUrlFor(config)
       })

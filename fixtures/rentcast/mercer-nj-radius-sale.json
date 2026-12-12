@@ -11,6 +11,7 @@
       "longitude": -74.736,
       "radiusMiles": 10
     },
+    "status": "Active",
     "limit": 500
   },
   "queryKey": "/v1/listings/sale?latitude=40.258&longitude=-74.736&radius=10&status=Active&limit=500",

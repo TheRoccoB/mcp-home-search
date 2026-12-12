@@ -1,17 +1,18 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
+import { BUNDLED_FIXTURES_DIR } from '../config.js'
 import { LISTING_KINDS, normalizeQuery, queryKey, type ListingQuery, type ListingQueryInput, type NumericFilter } from './query.js'
 import { listingArraySchema, type RentCastListing } from './schema.js'
 import type { ListingSearchResult, ListingSource } from './source.js'
 
-// Fixture files in fixtures/rentcast/: one RentCast response each, either synthetic (built by
+// Fixture files (fixtures/rentcast/ by default, or the FIXTURES_DIR setting): one RentCast response each, either synthetic (built by
 // scripts/generate-synthetic-fixtures.ts from the documented schema) or recorded by
 // scripts/record-fixtures.ts. FixtureListingSource answers any query from them by applying
 // RentCast's documented filters locally, so tests and evals run with no network and no spend.
 
-export const FIXTURES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../fixtures/rentcast')
+/** The bundled fixtures directory. The configured one is `Config.fixturesDir`. */
+export const FIXTURES_DIR = BUNDLED_FIXTURES_DIR
 
 export const fixtureFileSchema = z.object({
   /** True for generated data. Synthetic homes, people and offices are made up. */
@@ -42,6 +43,7 @@ export function loadFixtureFile(file: string): FixtureFile {
 }
 
 export function loadFixtures(dir: string = FIXTURES_DIR): FixtureFile[] {
+  if (!fs.existsSync(dir)) throw new Error(`Fixtures directory not found: ${dir} (check FIXTURES_DIR)`)
   return fs.readdirSync(dir)
     .filter(name => name.endsWith('.json'))
     .sort()

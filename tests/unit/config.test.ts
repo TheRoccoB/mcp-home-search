@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { ConfigError, describeConfig, loadConfig } from '../../src/config.js'
+import fs from 'node:fs'
+import path from 'node:path'
+import { BUNDLED_FIXTURES_DIR, ConfigError, describeConfig, loadConfig } from '../../src/config.js'
+import { FIXTURES_DIR, loadFixtures } from '../../src/rentcast/index.js'
 
 describe('loadConfig', () => {
   it('has safe defaults: every paid feature off, caps at the free allowance', () => {
@@ -54,5 +57,14 @@ describe('loadConfig', () => {
     expect(text).not.toContain('sv-secret')
     expect(text).not.toContain('someone@example.com')
     expect(text).toContain('(set)')
+  })
+
+  it('reads fixtures from the bundled directory unless FIXTURES_DIR names another one', () => {
+    expect(loadConfig({}).fixturesDir).toBe(BUNDLED_FIXTURES_DIR)
+    expect(BUNDLED_FIXTURES_DIR).toBe(FIXTURES_DIR)
+    expect(fs.existsSync(path.join(BUNDLED_FIXTURES_DIR, 'austin-tx-sale.json'))).toBe(true)
+    expect(loadConfig({ FIXTURES_DIR: '/srv/private-fixtures' }).fixturesDir).toBe('/srv/private-fixtures')
+    expect(loadConfig({ FIXTURES_DIR: 'rel/dir' }).fixturesDir).toBe(path.resolve('rel/dir'))
+    expect(() => loadFixtures('/nonexistent/fixtures-dir')).toThrow(/FIXTURES_DIR/)
   })
 })

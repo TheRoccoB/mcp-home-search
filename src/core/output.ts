@@ -114,7 +114,8 @@ export const FunnelHardStepSchema = z.object({
   ran_at: FilterStageSchema,
   remaining: z.number().int().min(0).describe('Homes left after this filter.'),
   removed: z.number().int().min(0),
-  unknown_kept: z.number().int().min(0).describe('Homes kept because the listing lacks this value.')
+  unknown_kept: z.number().int().min(0).describe('Homes kept because the listing lacks this value.'),
+  missing_removed: z.number().int().min(0).describe('Of `removed`, homes removed because the listing lacks this value (for example land with no bedroom count).')
 })
 export type FunnelHardStep = z.output<typeof FunnelHardStepSchema>
 
@@ -148,7 +149,7 @@ export const SearchHomesOutputSchema = z.object({
   applied_filters: AppliedFiltersSchema,
   total_found: z.number().int().min(0).describe('Homes that passed every hard filter, before the limit.'),
   returned: z.number().int().min(0),
-  capped: z.boolean().describe('True when the source returned a full page, so more homes may exist.'),
+  capped: z.boolean().describe('True when the source returned a full page (500 listings): the counts cover only those 500 and more homes may exist. Suggest a smaller area or price range.'),
   from_cache: z.boolean(),
   data_as_of: z.string().nullable(),
   spend_cap_reached: z.boolean().describe('True when only cached data could be used.'),

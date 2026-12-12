@@ -208,7 +208,9 @@ const nearListSchema = z
  */
 export const NiceToHaveSchema = z
   .object({
-    price: PriceRangeSchema.optional(),
+    price: PriceRangeSchema.optional()
+      .describe('Only a second, optional price preference the user named. The budget goes in the top-level price, '
+        + 'a stretch in price_stretch_max; leave this out for those.'),
     bedrooms: BedroomsRangeSchema.optional(),
     bathrooms: BathroomsRangeSchema.optional(),
     square_feet: SquareFeetRangeSchema.optional(),
@@ -238,7 +240,10 @@ export const SearchHomesInputSchema = z
       .max(MAX_LOCATIONS)
       .describe(`Where to search: one to ${MAX_LOCATIONS} places. Name each town the user lists as its own entry.`),
     listing_type: ListingTypeSchema,
-    price: PriceRangeSchema.optional(),
+    price: PriceRangeSchema.optional()
+      .describe('The budget. max: the user\'s budget ceiling, even when worded softly ("ideally no more than 450k"). '
+        + 'min: only for an explicit range ("between 700k and 1.1M") or when cheaper homes are ruled out; the low end of a '
+        + 'rough budget ("in the $300s") is not a minimum. For rentals, the monthly rent.'),
     bedrooms: BedroomsRangeSchema.optional(),
     bathrooms: BathroomsRangeSchema.optional(),
     square_feet: SquareFeetRangeSchema.optional(),
@@ -254,8 +259,9 @@ export const SearchHomesInputSchema = z
       .number()
       .positive()
       .optional()
-      .describe('A higher ceiling the user would go to for the right home ("up to 500k for the perfect one"). '
-        + 'Needs price.max and must be above it. Homes between the two are kept and labelled as a stretch.'),
+      .describe('A higher ceiling the user would go to for the right home ("up to 500k for the perfect one", '
+        + '"absolute top price"). Needs price.max (the normal budget) and must be above it. Homes between the two are '
+        + 'kept and labelled as a stretch. Never express a stretch as a nice_to_have price.'),
     other_criteria: otherCriteriaSchema.optional(),
     mentioned_protected_characteristics: z
       .array(freeText)

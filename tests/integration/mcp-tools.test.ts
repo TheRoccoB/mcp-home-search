@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadConfig } from '../../src/config.js'
 import type { SearchHomesInput } from '../../src/core/index.js'
 import type { GetHomeDetailsOutput, SearchHomesToolOutput } from '../../src/search/index.js'
-import { WIDGET_META_KEY, type EstimatePaymentOutput, type SearchWidgetMeta } from '../../src/search/index.js'
+import { SAFETY_UNVERIFIED_REASON, WIDGET_META_KEY, type EstimatePaymentOutput, type SearchWidgetMeta } from '../../src/search/index.js'
 import { createApp } from '../../src/server.js'
 
 let server: Server
@@ -247,10 +247,17 @@ describe('search_homes', () => {
     expect(out.funnel).toBeUndefined()
   })
 
-  it('refuses crime and safety ratings, and asks about concrete features for "family-friendly"', async () => {
+  it('searches past crime and safety wording, reports it as not verified, and asks about "family-friendly"', async () => {
     const crime = await search({ ...marfa, other_criteria: ['low crime neighborhood'] })
-    expect(crime.out.status).toBe('refused')
-    expect(crime.out.reason).toBe('crime_or_safety')
+    expect(crime.out.status).toBe('ok')
+    expect(crime.out.reason).toBeUndefined()
+    expect(crime.out.homes?.length).toBeGreaterThan(0)
+    const safety = crime.out.criteria_report?.unverified.find(u => u.label === 'low crime neighborhood')
+    expect(safety).toMatchObject({ id: 'other:1', preference: false, reason: SAFETY_UNVERIFIED_REASON })
+    expect(safety?.reason).toMatch(/no crime data.*police/s)
+    expect(crime.out.applied_filters?.lines).toContain('Not verified: low crime neighborhood')
+    const plain = await search(marfa)
+    expect(crime.out.total_found).toBe(plain.out.total_found)
     const family = await search({ ...marfa, other_criteria: ['family-friendly area'] })
     expect(family.out.status).toBe('needs_clarification')
     expect(family.out.reason).toBe('family_suitability')

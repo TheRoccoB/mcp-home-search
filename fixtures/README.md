@@ -10,6 +10,11 @@ listing schema. Regenerate them with `pnpm fixtures:synthetic` (deterministic).
 `pnpm record-fixtures --yes` replaces them with real responses (see `scripts/README.md`). Recorded
 files have `"synthetic": false` and agent and office contact details removed.
 
+Each query is the broad one a search sends: place, sale or rental, Active, 500 listings, nothing
+else. Searches add at most a price range; bedrooms, size, type and the other filters run on the
+server, and the synthetic sets contain homes that each of those filters removes. Set `FIXTURES_DIR`
+to record into, and read from, a directory outside this repo instead.
+
 ## `overpass/` (OpenStreetMap, through the Overpass API)
 
 Map data © OpenStreetMap contributors, available under the Open Database License (ODbL).

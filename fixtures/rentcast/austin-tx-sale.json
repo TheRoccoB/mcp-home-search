@@ -10,6 +10,7 @@
       "city": "Austin",
       "state": "TX"
     },
+    "status": "Active",
     "limit": 500
   },
   "queryKey": "/v1/listings/sale?city=Austin&state=TX&status=Active&limit=500",
