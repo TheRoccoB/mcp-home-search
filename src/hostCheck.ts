@@ -2,13 +2,13 @@ import type { NextFunction, Request, Response } from 'express'
 
 // DNS rebinding protection: only answer requests whose Host header names one of our hostnames.
 
+// A Host header is a name or an IPv4 address, or an IPv6 literal in brackets, then an optional
+// `:port`. Anything else (junk after `]`, a second colon, spaces, slashes) yields '' and is refused.
+const HOST_HEADER = /^(\[[^[\]\s]+\]|[a-z0-9.-]+)(?::\d{1,5})?$/
+
 export function hostnameOf(hostHeader: string): string {
-  const value = hostHeader.trim().toLowerCase()
-  if (value.startsWith('[')) {
-    const end = value.indexOf(']')
-    return end === -1 ? value : value.slice(0, end + 1)
-  }
-  return value.split(':')[0] ?? ''
+  const match = HOST_HEADER.exec(hostHeader.trim().toLowerCase())
+  return match?.[1] ?? ''
 }
 
 export function isAllowedHost(hostHeader: string | undefined, allowedHosts: readonly string[]): boolean {

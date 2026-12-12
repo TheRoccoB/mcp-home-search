@@ -1,7 +1,8 @@
 // Loaded before every test file (vitest.config.ts setupFiles). Blocks every outbound network
-// connection: only loopback addresses and local (Unix) sockets are allowed, so tests can start
-// this server on 127.0.0.1 and talk to it, and nothing else. A blocked attempt throws, and is
-// also recorded so a test that swallows the error still fails in afterEach.
+// connection (TCP, UDP and DNS): only loopback addresses and local (Unix) sockets are allowed, so
+// tests can start this server on 127.0.0.1 and talk to it, and nothing else. A blocked attempt
+// throws, and is also recorded so a test that swallows the error still fails in afterEach.
+import dgram from 'node:dgram'
 import dns from 'node:dns'
 import net from 'node:net'
 import { afterEach } from 'vitest'
@@ -82,13 +83,61 @@ dns.promises.lookup = async function (hostname: unknown, ...rest: unknown[]) {
   return originalPromisesLookup.call(dns.promises, hostname, ...rest)
 } as unknown as typeof dns.promises.lookup
 
-for (const name of ['resolve', 'resolve4', 'resolve6', 'resolveAny', 'resolveCname', 'resolveMx', 'resolveTxt', 'resolveSrv', 'resolveNs'] as const) {
-  const blocked = (hostname: unknown) => {
-    throw record(`dns ${name} ${String(hostname)}`)
+// Every resolve* and reverse: the module-level functions, the dns.promises ones, and the methods
+// of every Resolver instance (the module-level ones are bound to a default Resolver, so patching
+// them alone leaves `new dns.Resolver()` free to send queries).
+const DNS_QUERY_NAMES = new Set(['resolve', 'resolve4', 'resolve6', 'resolveAny', 'resolveCaa', 'resolveCname', 'resolveMx', 'resolveNaptr', 'resolveNs', 'resolvePtr', 'resolveSoa', 'resolveSrv', 'resolveTlsa', 'resolveTxt', 'reverse'])
+for (const target of [dns, dns.promises, dns.Resolver.prototype, dns.promises.Resolver.prototype]) {
+  for (let o: object | null = target; o && o !== Object.prototype; o = Object.getPrototypeOf(o) as object | null) {
+    for (const name of Object.getOwnPropertyNames(o)) {
+      if (/^(resolve|reverse)/.test(name)) DNS_QUERY_NAMES.add(name)
+    }
   }
-  ;(dns as unknown as Record<string, unknown>)[name] = blocked
-  ;(dns.promises as unknown as Record<string, unknown>)[name] = async (hostname: unknown) => blocked(hostname)
 }
+for (const name of DNS_QUERY_NAMES) {
+  const blocked = (query: unknown): never => {
+    throw record(`dns ${name} ${String(query)}`)
+  }
+  const rejecting = async (query: unknown): Promise<never> => blocked(query)
+  ;(dns as unknown as Record<string, unknown>)[name] = blocked
+  ;(dns.Resolver.prototype as unknown as Record<string, unknown>)[name] = blocked
+  ;(dns.promises as unknown as Record<string, unknown>)[name] = rejecting
+  ;(dns.promises.Resolver.prototype as unknown as Record<string, unknown>)[name] = rejecting
+}
+
+// lookupService does a reverse lookup (getnameinfo), which can query DNS for a public address.
+const originalLookupService = dns.lookupService as unknown as LookupFn
+const originalPromisesLookupService = dns.promises.lookupService as unknown as LookupFn
+dns.lookupService = function (address: unknown, ...rest: unknown[]) {
+  if (!isLoopbackHost(String(address))) throw record(`dns lookupService ${String(address)}`)
+  return originalLookupService.call(dns, address, ...rest)
+} as unknown as typeof dns.lookupService
+dns.promises.lookupService = async function (address: unknown, ...rest: unknown[]) {
+  if (!isLoopbackHost(String(address))) throw record(`dns lookupService ${String(address)}`)
+  return originalPromisesLookupService.call(dns.promises, address, ...rest)
+} as unknown as typeof dns.promises.lookupService
+
+// UDP: send(msg, [offset, length,] port, [address], [cb]) and connect(port, [address], [cb]).
+// A connected socket sends without an address; connect() was already checked.
+type DgramFn = (...args: unknown[]) => unknown
+const originalDgramSend = dgram.Socket.prototype.send as unknown as DgramFn
+const originalDgramConnect = dgram.Socket.prototype.connect as unknown as DgramFn
+
+function udpAddressOf(args: unknown[]): unknown {
+  return typeof args[1] === 'number' && typeof args[2] === 'number' && typeof args[3] === 'number' ? args[4] : args[2]
+}
+
+dgram.Socket.prototype.send = function (this: dgram.Socket, ...args: unknown[]) {
+  const address = udpAddressOf(args)
+  if (typeof address === 'string' && !isLoopbackHost(address)) throw record(`udp ${address}`)
+  return originalDgramSend.apply(this, args)
+} as unknown as typeof dgram.Socket.prototype.send
+
+dgram.Socket.prototype.connect = function (this: dgram.Socket, ...args: unknown[]) {
+  const address = args[1]
+  if (typeof address === 'string' && !isLoopbackHost(address)) throw record(`udp connect ${address}`)
+  return originalDgramConnect.apply(this, args)
+} as unknown as typeof dgram.Socket.prototype.connect
 
 // fetch: fail fast with a clear message (the socket patch above would also stop it).
 const originalFetch = globalThis.fetch

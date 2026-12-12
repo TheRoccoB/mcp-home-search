@@ -1,4 +1,4 @@
-import express, { type Express, type Request, type Response } from 'express'
+import express, { type Express, type NextFunction, type Request, type Response } from 'express'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import type { Config } from './config.js'
@@ -88,5 +88,31 @@ export function createApp(config: Config, services: AppServices = createServices
     ...(services.ledger ? { ledger: services.ledger } : {})
   })
 
+  // Last: errors thrown before a route answers, mostly from express.json(). Without this, Express
+  // answers with an HTML stack trace (server paths, dependency versions) and logs the error object,
+  // which carries the raw request body.
+  app.use(jsonRpcErrorHandler)
+
   return app
+}
+
+function jsonRpcError(res: Response, status: number, code: number, message: string): void {
+  res.status(status).json({ jsonrpc: '2.0', error: { code, message }, id: null })
+}
+
+// Logs only the error's type (set by body-parser, e.g. entity.parse.failed), never its message,
+// stack or body.
+export function jsonRpcErrorHandler(err: unknown, _req: Request, res: Response, next: NextFunction): void {
+  const e = (err && typeof err === 'object' ? err : {}) as { type?: unknown, status?: unknown }
+  const type = typeof e.type === 'string' ? e.type : 'unknown'
+  console.error(`[http] request error type=${type}`)
+  if (res.headersSent) {
+    next(err)
+    return
+  }
+  const status = typeof e.status === 'number' ? e.status : 500
+  if (type === 'entity.parse.failed') jsonRpcError(res, 400, -32700, 'Parse error')
+  else if (type === 'entity.too.large') jsonRpcError(res, 413, -32600, 'Request body too large')
+  else if (status >= 400 && status < 500) jsonRpcError(res, status, -32600, 'Invalid Request')
+  else jsonRpcError(res, 500, -32603, 'Internal server error')
 }

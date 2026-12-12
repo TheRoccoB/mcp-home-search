@@ -149,7 +149,8 @@ jobs:
           [ -z "$missing" ] || incomplete "The reviewer didn't review $(wc -l <<<"$missing") changed file(s), e.g. \`$(head -1 <<<"$missing" | tr -d '\`')\`."
           body=$(jq -r '.body // ""' <<<"$RESULT")
           # Refuse to post anything that looks like a credential (a prompt injection's way out).
-          if { [ -n "$OAUTH" ] && grep -qF -- "$OAUTH" <<<"$body"; } || grep -qF -- "$GH_TOKEN" <<<"$body" \
+          # Tokens are compared with bash pattern matching, never passed to a command's argv.
+          if [[ -n "$OAUTH" && "$body" == *"$OAUTH"* ]] || [[ -n "$GH_TOKEN" && "$body" == *"$GH_TOKEN"* ]] \
              || grep -qE 'sk-ant-[A-Za-z0-9_-]{10,}|gh[opsu]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}' <<<"$body"; then
             echo "::error::the review contained something that looks like a credential; not posting it"
             exit 1

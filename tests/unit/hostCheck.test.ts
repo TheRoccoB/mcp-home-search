@@ -26,4 +26,11 @@ describe('host check', () => {
     expect(isAllowedHost('tunnel.example.net', allowed)).toBe(false)
     expect(isAllowedHost('eviltunnel.example.net', allowed)).toBe(false)
   })
+
+  it('rejects junk around the host or port', () => {
+    for (const host of ['[::1]evil.example', '[::1]:3000evil', '[::1]:', '[::1', 'localhost:abc', 'localhost:3000:1', 'localhost evil', 'localhost/evil', 'localhost:', ':3000', 'local_host']) {
+      expect(hostnameOf(host), host).toBe('')
+      expect(isAllowedHost(host, allowed), host).toBe(false)
+    }
+  })
 })
