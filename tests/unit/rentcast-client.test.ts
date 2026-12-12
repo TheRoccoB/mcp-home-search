@@ -25,7 +25,7 @@ const LISTING: RentCastListing = {
 }
 
 function rentcastConfig(overrides: Partial<Config['rentcast']> = {}): Config['rentcast'] {
-  return { enabled: true, apiKey: FAKE_KEY, monthlyCap: 50, dailyCap: 15, ...overrides }
+  return { enabled: true, apiKey: FAKE_KEY, monthlyCap: 50, dailyCap: 15, billingDay: 11, ...overrides }
 }
 
 function fakeFetch(body: unknown = [LISTING], init: ResponseInit = { status: 200 }) {

@@ -10,7 +10,7 @@ describe('loadConfig', () => {
     expect(config.dataMode).toBe('fixtures')
     expect(loadConfig({ DATA_MODE: 'live' }).dataMode).toBe('live')
     expect(() => loadConfig({ DATA_MODE: 'real' })).toThrow(ConfigError)
-    expect(config.rentcast).toEqual({ enabled: false, apiKey: undefined, monthlyCap: 50, dailyCap: 15 })
+    expect(config.rentcast).toEqual({ enabled: false, apiKey: undefined, monthlyCap: 50, dailyCap: 15, billingDay: 11 })
     expect(config.streetView).toEqual({ enabled: false, apiKey: undefined, dailyCap: 300 })
     expect(config.auth).toEqual({ required: false, allowedEmails: [], mailMode: 'log' })
     expect(config.allowedHosts).toEqual(expect.arrayContaining([
@@ -31,7 +31,7 @@ describe('loadConfig', () => {
     })
     expect(config.port).toBe(8080)
     expect(config.allowedHosts).toEqual(['example.com', '.trycloudflare.com'])
-    expect(config.rentcast).toEqual({ enabled: true, apiKey: 'test-key', monthlyCap: 10, dailyCap: 15 })
+    expect(config.rentcast).toEqual({ enabled: true, apiKey: 'test-key', monthlyCap: 10, dailyCap: 15, billingDay: 11 })
     expect(config.auth.allowedEmails).toEqual(['a@example.com', 'b@example.com'])
   })
 

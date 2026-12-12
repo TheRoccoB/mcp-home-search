@@ -1,3 +1,4 @@
+import type { DatabaseSync } from 'node:sqlite'
 import type { Storage } from '../storage/index.js'
 import { RENTCAST_NAMESPACE, rentcastMigrations } from './migrations.js'
 
@@ -43,8 +44,26 @@ export interface LedgerRow {
   note: string | null
 }
 
+export interface WindowCounts {
+  /** Every attempt, whatever its outcome. */
+  total: number
+  /** Attempts that got an HTTP 200. */
+  http200: number
+  /** Attempts never settled (the process stopped mid-request); RentCast may have billed them. */
+  pending: number
+}
+
+/** Counts ledger rows in a time range. Only reads, so it also works on a read-only connection. */
+export function countRequestsBetween(db: DatabaseSync, fromMs: number, toMs: number): WindowCounts {
+  const row = db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(http_status = 200), 0) AS http200,
+      COALESCE(SUM(outcome = 'pending'), 0) AS pending
+      FROM rentcast_requests WHERE requested_ms >= ? AND requested_ms < ?`)
+    .get(fromMs, toMs) as { total: number, http200: number, pending: number }
+  return { total: Number(row.total), http200: Number(row.http200), pending: Number(row.pending) }
+}
+
 /** A cap that is not a finite, non-negative number counts as 0, so a bad value fails closed. */
-function safeCap(n: number): number {
+export function safeCap(n: number): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
 
@@ -108,6 +127,11 @@ export class RequestLedger {
         FROM rentcast_requests WHERE requested_ms >= ? GROUP BY day ORDER BY day DESC`)
       .all(since.getTime()) as { day: string, total: number, ok: number, error: number, pending: number }[]
     return rows.map(r => ({ day: r.day, total: Number(r.total), ok: Number(r.ok), error: Number(r.error), pending: Number(r.pending) }))
+  }
+
+  /** Requests with `fromMs <= requested_ms < toMs`. */
+  countBetween(fromMs: number, toMs: number): WindowCounts {
+    return countRequestsBetween(this.storage.db, fromMs, toMs)
   }
 
   totalCount(): number {

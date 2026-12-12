@@ -102,6 +102,9 @@ const envSchema = z.object({
   RENTCAST_API_KEY: secret,
   RENTCAST_MONTHLY_CAP: int(50, 0, 100_000),
   RENTCAST_DAILY_CAP: int(15, 0, 10_000),
+  // Day of the month RentCast's billing period starts (the signup day; the dashboard shows it). Used
+  // only by `pnpm usage` to report the current period. The caps themselves are rolling windows.
+  RENTCAST_BILLING_DAY: int(11, 1, 31),
 
   // Google Street View images. Paid past the free allowance: off until its key and quota exist.
   STREET_VIEW_ENABLED: bool(false),
@@ -134,7 +137,7 @@ export interface Config {
   /** Public origin of this server (no trailing slash), or undefined when not set. */
   publicBaseUrl: string | undefined
   dataMode: 'fixtures' | 'live'
-  rentcast: { enabled: boolean, apiKey: string | undefined, monthlyCap: number, dailyCap: number }
+  rentcast: { enabled: boolean, apiKey: string | undefined, monthlyCap: number, dailyCap: number, billingDay: number }
   streetView: { enabled: boolean, apiKey: string | undefined, dailyCap: number }
   overpass: { enabled: boolean, url: string }
   stats: { enabled: boolean, requireAccessHeader: boolean }
@@ -162,7 +165,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       enabled: e.RENTCAST_ENABLED,
       apiKey: e.RENTCAST_API_KEY,
       monthlyCap: e.RENTCAST_MONTHLY_CAP,
-      dailyCap: e.RENTCAST_DAILY_CAP
+      dailyCap: e.RENTCAST_DAILY_CAP,
+      billingDay: e.RENTCAST_BILLING_DAY
     },
     streetView: {
       enabled: e.STREET_VIEW_ENABLED,
