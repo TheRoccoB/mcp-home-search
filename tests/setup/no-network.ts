@@ -30,6 +30,12 @@ export function takeBlockedNetworkAttempts(): string[] {
   return attempts
 }
 
+/** The "any address" literals. Resolving one is not a network call: Node 22 looks up a UDP socket's
+ * own bind address (0.0.0.0 or ::) through dns.lookup before the first send. */
+function isUnspecifiedAddress(host: string): boolean {
+  return host === '0.0.0.0' || host === '::'
+}
+
 export function isLoopbackHost(host: string | undefined | null): boolean {
   if (host === undefined || host === null || host === '') return true // Node defaults to localhost
   const h = host.toLowerCase().replace(/^\[|\]$/g, '')
@@ -74,12 +80,12 @@ const originalLookup = dns.lookup as unknown as LookupFn
 const originalPromisesLookup = dns.promises.lookup as unknown as LookupFn
 
 dns.lookup = function (hostname: unknown, ...rest: unknown[]) {
-  if (typeof hostname === 'string' && !isLoopbackHost(hostname)) throw record(`dns ${hostname}`)
+  if (typeof hostname === 'string' && !isLoopbackHost(hostname) && !isUnspecifiedAddress(hostname)) throw record(`dns ${hostname}`)
   return originalLookup.call(dns, hostname, ...rest)
 } as unknown as typeof dns.lookup
 
 dns.promises.lookup = async function (hostname: unknown, ...rest: unknown[]) {
-  if (typeof hostname === 'string' && !isLoopbackHost(hostname)) throw record(`dns ${hostname}`)
+  if (typeof hostname === 'string' && !isLoopbackHost(hostname) && !isUnspecifiedAddress(hostname)) throw record(`dns ${hostname}`)
   return originalPromisesLookup.call(dns.promises, hostname, ...rest)
 } as unknown as typeof dns.promises.lookup
 

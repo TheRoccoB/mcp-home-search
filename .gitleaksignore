@@ -1,3 +1,5 @@
 # False positive: an empty RENTCAST_API_KEY= placeholder in the first version of .env.example,
 # which gitleaks read together with the next line. No secret was ever committed.
-11ffb1fe03bc4c7c93b74a11ff4d8370b6697c0b:.env.example:generic-api-key:11
+31d0acc9533d6c4e04fdc12236e286641d51647a:.env.example:generic-api-key:11
+# False positive: a made-up Cloudflare Access audience tag ('aud0123...') in a unit test.
+c63fbde4de64f318020b23e9c0468c6eabfcbb3b:tests/unit/stats.test.ts:generic-api-key:210
