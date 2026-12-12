@@ -13,6 +13,7 @@ import {
   type ListingSource
 } from '../rentcast/index.js'
 import type { RequestLedger } from '../rentcast/index.js'
+import { HomePhotos, type HomePhotosOptions, type PhotoService } from '../photos/index.js'
 import { UsageLog } from '../stats/usage.js'
 import { Storage } from '../storage/index.js'
 import { OverpassEnrichmentProvider, SyntheticEnrichmentProvider, type EnrichmentProvider } from './enrichment.js'
@@ -42,10 +43,13 @@ export interface AppServices {
   /** The STREET_VIEW_ENABLED flag. */
   streetViewEnabled: boolean
   /**
-   * Origin the widget loads home images from (this server's /img/streetview/:id route). Set only
-   * when Street View is on and PUBLIC_BASE_URL is known; null means every home shows a placeholder.
+   * Origin the widget loads home images from (this server's /img/home/:id and /img/streetview/:id
+   * routes). Set only when photos or Street View are on and PUBLIC_BASE_URL is known; null means
+   * every home shows a placeholder.
    */
   imageBaseUrl: string | null
+  /** Home photos from a web image search (HOME_PHOTOS_ENABLED, live mode only); unset when off. */
+  photos?: PhotoService
   /** Tile URL template for the widget's map ({z}/{x}/{y}); null or unset means no map. */
   mapTileUrl?: string | null
   /** Daily usage totals for /stats (no personal data). Optional so hand-built services can skip it. */
@@ -55,9 +59,9 @@ export interface AppServices {
   close(): void
 }
 
-/** Where the widget may load images from: this server, but only while Street View is on. */
-export function imageBaseUrlFor(config: Pick<Config, 'streetView' | 'publicBaseUrl'>): string | null {
-  return config.streetView.enabled && config.publicBaseUrl ? config.publicBaseUrl : null
+/** Where the widget may load images from: this server, but only while photos or Street View are on. */
+export function imageBaseUrlFor(config: Pick<Config, 'streetView' | 'photos' | 'publicBaseUrl'>): string | null {
+  return (config.streetView.enabled || config.photos.enabled) && config.publicBaseUrl ? config.publicBaseUrl : null
 }
 
 export interface MediaOptions {
@@ -109,6 +113,8 @@ export interface LiveServiceOptions {
   storage?: Storage
   /** Injected in tests; defaults to the global fetch. */
   fetch?: typeof fetch
+  /** Test overrides for the photo lookups (time budget, clock). */
+  photos?: Pick<HomePhotosOptions, 'budgetMs' | 'now'>
 }
 
 export function liveServices(config: Config, options: LiveServiceOptions = {}): AppServices {
@@ -119,6 +125,10 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
     cache: new SqliteEnrichmentCache(storage.db),
     ...(options.fetch ? { fetch: options.fetch } : {})
   })
+  // Photos only with everything they need (loadConfig already refuses to start without it).
+  const photos = config.photos.enabled && config.photos.apiKey && config.publicBaseUrl
+    ? new HomePhotos({ ...options.photos, config: config.photos, storage, ...(options.fetch ? { fetch: options.fetch } : {}) })
+    : undefined
   return {
     dataMode: 'live',
     usage: new UsageLog(storage),
@@ -136,6 +146,7 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
     streetViewEnabled: config.streetView.enabled,
     imageBaseUrl: imageBaseUrlFor(config),
     mapTileUrl: config.mapTileUrl,
+    ...(photos ? { photos } : {}),
     close: () => {
       if (!options.storage) storage.close()
     }

@@ -49,9 +49,10 @@ export function createApp(config: Config, services: AppServices = createServices
   })
 
   app.use(hostGuard(config.allowedHosts))
-  // Before the login check: the widget loads these images without a token (a 404 stub while
-  // Street View is off).
-  registerImageRoutes(app, config)
+  // Before the login check: the widget loads these images without a token. They only serve what
+  // is already stored (or a 404 stub while Street View is off): photo lookups, which spend, happen
+  // only inside search_homes, behind the login.
+  registerImageRoutes(app, config, services.photos)
   if (auth) {
     app.use(clientIp())
     // Before express.json(): better-auth parses its own request bodies.

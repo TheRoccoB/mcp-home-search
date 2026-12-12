@@ -12,8 +12,8 @@
 #
 #   op run --env-file=<ops repo>/ops/env/homes-app.env.tpl -- scripts/deploy.sh <sha>
 #
-# Secret names read: AUTH_SECRET, RENTCAST_API_KEY, SMTP_PASSWORD, STREET_VIEW_API_KEY (each
-# optional; a feature that needs one and is turned on without it is refused). Every other app
+# Secret names read: AUTH_SECRET, RENTCAST_API_KEY, SMTP_PASSWORD, STREET_VIEW_API_KEY,
+# SERPER_API_KEY (each optional; a feature that needs one and is turned on without it is refused). Every other app
 # setting comes from the private settings file HOMES_SETTINGS (KEY=VALUE lines, names from
 # .env.example, including the optional ones it shows commented out as `# KEY=`), if given; without
 # one the app runs on its safe defaults (paid features off, login off). This script never changes a
@@ -46,7 +46,7 @@ PUBLIC_URL=${HOMES_PUBLIC_URL:-https://homes.roccobalsamo.com/healthz}
 MAIN_REF=origin/main
 IMAGE_REPO=homes-app
 PLATFORM=linux/amd64
-SECRET_KEYS=(AUTH_SECRET RENTCAST_API_KEY SMTP_PASSWORD STREET_VIEW_API_KEY)
+SECRET_KEYS=(AUTH_SECRET RENTCAST_API_KEY SMTP_PASSWORD STREET_VIEW_API_KEY SERPER_API_KEY)
 # Set inside the container by compose.prod.yml; a settings file may not change them.
 FIXED_KEYS=(PORT BIND_HOST DATA_DIR)
 
@@ -172,6 +172,7 @@ needs() { # needs <feature setting> <on value> <secret>
 }
 needs RENTCAST_ENABLED true RENTCAST_API_KEY
 needs STREET_VIEW_ENABLED true STREET_VIEW_API_KEY
+needs HOME_PHOTOS_ENABLED true SERPER_API_KEY
 needs MAIL_MODE smtp SMTP_PASSWORD
 needs AUTH_REQUIRED true AUTH_SECRET
 envtext+="GIT_SHA=$sha"$'\n'

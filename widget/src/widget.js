@@ -1,7 +1,8 @@
 // Home search widget: renders search_homes and get_home_details results inside the host (ChatGPT
 // or Claude). Vanilla JS. Data arrives from the host, and the details view calls get_home_details
-// back through the host (MCP Apps bridge, or window.openai in ChatGPT). The only thing the widget
-// loads itself is map tile images, from the tile server the result names, when the map is on. Every string from a result is set with textContent, never as HTML.
+// back through the host (MCP Apps bridge, or window.openai in ChatGPT). The only things the widget
+// loads itself are map tile images, from the tile server the result names, when the map is on, and
+// home images from this server's own image routes, when the result names them. Every string from a result is set with textContent, never as HTML.
 (function () {
   'use strict'
 
@@ -471,14 +472,15 @@
         h('span', { text: label })
       ])
     }
-    const url = image && image.kind === 'street_view' ? safeUrl(image.url) : null
+    const url = image && (image.kind === 'street_view' || image.kind === 'photo') ? safeUrl(image.url) : null
+    const fallbackLabel = image && image.kind === 'photo' ? 'Photo from web search' : 'Street view'
     if (!url) {
       slot.appendChild(placeholder())
       return slot
     }
     const img = h('img', {
       src: url,
-      alt: (image.label || 'Street view') + (address ? ' of ' + address : ''),
+      alt: (image.label || fallbackLabel) + (address ? ': ' + address : ''),
       loading: 'lazy',
       decoding: 'async',
       referrerpolicy: 'no-referrer'
@@ -487,7 +489,7 @@
       slot.replaceChildren(placeholder())
     })
     slot.appendChild(img)
-    slot.appendChild(h('span', { class: 'caption', text: image.label || 'Street view' }))
+    slot.appendChild(h('span', { class: 'caption', text: image.label || fallbackLabel }))
     return slot
   }
 

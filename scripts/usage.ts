@@ -1,4 +1,5 @@
-// Prints RentCast usage from the local request ledger next to the caps. Read-only: it opens the
+// Prints RentCast usage from the local request ledger next to the caps, and home photo searches
+// (Serper.dev) when that ledger exists. Read-only: it opens the
 // database read-only, creates nothing, runs no migration, uses no network and needs no key.
 //
 //   pnpm usage
@@ -10,6 +11,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { loadConfig } from '../src/config.js'
+import { formatPhotoUsage, photoBudget } from '../src/photos/index.js'
 import { countRequestsBetween, formatUsage, usageReport } from '../src/rentcast/index.js'
 import { DATABASE_FILE_NAME } from '../src/storage/index.js'
 
@@ -28,6 +30,10 @@ try {
   } else {
     const counter = { countBetween: (from: number, to: number) => countRequestsBetween(db, from, to) }
     console.log(formatUsage(usageReport(counter, config.rentcast, new Date(), config.rentcast.billingDay), file))
+  }
+  const hasPhotoLedger = db.prepare('SELECT 1 FROM sqlite_master WHERE type = ? AND name = ?').get('table', 'photo_requests')
+  if (hasPhotoLedger !== undefined) {
+    console.log(`\n${formatPhotoUsage(photoBudget(db, config.photos, new Date()), config.photos.enabled)}`)
   }
 } finally {
   db.close()

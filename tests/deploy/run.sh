@@ -53,7 +53,7 @@ export HOMES_LOG="$T/deploy.log" HOMES_APP_USER HOMES_PROJECT=homes-test HOMES_H
 export HOMES_HEALTH_TIMEOUT=40 HOMES_BOX=testbox
 platform=linux/$(docker version -f '{{.Server.Arch}}')
 export HOMES_PLATFORM=$platform
-unset AUTH_SECRET RENTCAST_API_KEY SMTP_PASSWORD STREET_VIEW_API_KEY HOMES_SETTINGS
+unset AUTH_SECRET RENTCAST_API_KEY SMTP_PASSWORD STREET_VIEW_API_KEY SERPER_API_KEY HOMES_SETTINGS
 
 # A scratch clone, so test commits never touch the real repo. Its "main" is the local branch main.
 git clone -q --no-local "$repo" "$T/repo"

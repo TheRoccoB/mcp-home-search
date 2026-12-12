@@ -26,8 +26,12 @@ This repo is **public**. Every push is visible at once.
 - `src/stats/` is the daily usage log and the `/stats` page (off by default, daily totals only, meant
   to sit behind Cloudflare Access).
 - `widget/` is the widget (sources in `widget/src/`, built file `widget/widget.html`, dev harness in
-  `widget/dev/`); `src/images.ts` is the Street View image route (a 404 stub while the flag is
-  off); `evals/`, `fixtures/`, `scripts/` and `tests/` as named.
+  `widget/dev/`); `src/images.ts` holds the image routes: stored home photos (`/img/home/:id`,
+  read-only) and Street View (a 404 stub while the flag is off); `evals/`, `fixtures/`, `scripts/`
+  and `tests/` as named.
+- `src/photos/` is home photos, behind `HOME_PHOTOS_ENABLED` (off by default): one capped Serper.dev
+  image search per home, started only inside `search_homes`. It contacts only google.serper.dev and
+  Google's thumbnail host (`encrypted-tbn<N>.gstatic.com`), never a result's `imageUrl` or `link`.
 - `assets/gazetteer/places.tsv.gz` is the bundled US town list (Census data, public domain), read at
   run time by `src/places/`. Rebuild it only with `scripts/build-gazetteer.ts`; see its README.
 
@@ -72,7 +76,8 @@ This repo is **public**. Every push is visible at once.
   version in `widget/version.json`, which is part of `WIDGET_URI` (hosts cache the widget by URI).
   A unit test fails when the built file or its version is stale.
 - The widget loads nothing from the network except the map's tile images (`MAP_TILE_URL`; empty
-  means no map). Its CSP is declared on the resource (`_meta.ui.csp`
+  means no map) and home images from this server's own image routes (only while photos or Street
+  View are on). Its CSP is declared on the resource (`_meta.ui.csp`
   and `openai/widgetCSP`, built by `widgetCsp()` in `src/widget.ts`); add an origin there only with
   the feature that needs it.
 - `pnpm widget:harness` serves a dev-only page that plays the host and feeds the widget fixture

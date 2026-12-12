@@ -20,7 +20,8 @@ import { buildMcpServer } from '../src/server.js'
 import { OSM_SOURCE } from '../src/enrich/index.js'
 import type { ListingSource } from '../src/rentcast/index.js'
 import { WIDGET_META_KEY, fixtureServices, type AppServices, type EnrichmentProvider } from '../src/search/index.js'
-import { STREET_VIEW_PATH } from '../src/images.js'
+import { HOME_PHOTO_PATH, STREET_VIEW_PATH } from '../src/images.js'
+import type { PhotoService } from '../src/photos/index.js'
 import { WIDGET_URI, type WidgetCsp } from '../src/widget.js'
 import { buildWidgetHtml } from './build-widget.js'
 
@@ -110,8 +111,12 @@ export const SCENARIOS: Record<string, Scenario> = {
 export interface HarnessOptions {
   /** on: tiles drawn by this harness; broken: tile URLs that fail; off: no map. */
   map: 'on' | 'off' | 'broken'
-  /** off: placeholder; on: harness demo images; broken: image URLs that fail. */
-  images: 'off' | 'on' | 'broken'
+  /**
+   * off: placeholder; on: harness demo Street View images; broken: image URLs that fail; photo:
+   * every home has a stored web-search photo, served here as a tall portrait image so the check can
+   * see that an odd aspect ratio does not change the card.
+   */
+  images: 'off' | 'on' | 'broken' | 'photo'
   /** Give every home an example.com "see photos" link (synthetic homes have none). */
   photos: boolean
   /**
@@ -124,7 +129,7 @@ export interface HarnessOptions {
 }
 
 function parseOptions(q: Record<string, unknown>): HarnessOptions {
-  const images = q.images === 'on' || q.images === 'broken' ? q.images : 'off'
+  const images = q.images === 'on' || q.images === 'broken' || q.images === 'photo' ? q.images : 'off'
   const on = (v: unknown) => v === '1' || v === 'true' || v === true
   return { images, photos: on(q.photos), osm: on(q.osm), capped: on(q.capped), map: q.map === 'off' || q.map === 'broken' ? q.map : 'on' }
 }
@@ -174,6 +179,11 @@ const DEMO_IMAGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180
 <rect x="190" y="82" width="18" height="16" fill="#cfe3f5"/><text x="8" y="20" font-family="sans-serif" font-size="12" fill="#123">Harness demo image</text>
 </svg>`
 
+const PORTRAIT_IMAGE = `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="500" viewBox="0 0 150 500">
+<rect width="150" height="500" fill="#d9c7a7"/><rect x="25" y="120" width="100" height="260" fill="#8a4b3c"/>
+<text x="8" y="20" font-family="sans-serif" font-size="12" fill="#123">Portrait demo</text>
+</svg>`
+
 export interface Harness {
   url: string
   close(): Promise<void>
@@ -184,7 +194,7 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
   let origin = ''
 
   function services(options: HarnessOptions): AppServices {
-    const imageBaseUrl = options.images === 'on' ? origin : options.images === 'broken' ? `${origin}/broken` : null
+    const imageBaseUrl = options.images === 'on' || options.images === 'photo' ? origin : options.images === 'broken' ? `${origin}/broken` : null
     const enrichment: EnrichmentProvider = options.osm
       ? {
           synthetic: base.enrichment.synthetic,
@@ -196,7 +206,19 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
       : base.listings
     // The map's tiles come from this harness (a drawn grid), never from a real tile server.
     const mapTileUrl = options.map === 'off' ? null : `${origin}/${options.map === 'broken' ? 'no-tiles' : 'tiles'}/{z}/{x}/{y}.png`
-    return { ...base, enrichment, listings, streetViewEnabled: options.images !== 'off', imageBaseUrl, mapTileUrl }
+    // Photo mode: every home "has" a stored photo; no lookup ever runs here.
+    const photos: PhotoService | undefined = options.images === 'photo'
+      ? { hasPhoto: () => true, photo: () => null, prepare: async () => undefined }
+      : undefined
+    return {
+      ...base,
+      enrichment,
+      listings,
+      streetViewEnabled: options.images === 'on' || options.images === 'broken',
+      imageBaseUrl,
+      mapTileUrl,
+      ...(photos ? { photos } : {})
+    }
   }
 
   async function withClient<T>(options: HarnessOptions, fn: (client: Client) => Promise<T>): Promise<T> {
@@ -279,6 +301,12 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
     } catch (error) {
       res.status(500).json({ error: error instanceof Error ? error.message : String(error) })
     }
+  })
+
+  // A tall portrait stand-in for a stored photo (3:10), to prove the card's frame does not grow.
+  app.get(`${HOME_PHOTO_PATH}/:id`, (_req: Request, res: Response) => {
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin')
+    res.type('image/svg+xml').send(PORTRAIT_IMAGE)
   })
 
   app.get(`${STREET_VIEW_PATH}/:id`, (_req: Request, res: Response) => {
