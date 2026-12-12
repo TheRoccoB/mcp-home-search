@@ -22,7 +22,8 @@ describe('/stats with login on', () => {
 
   it('when turned on, still needs a valid Access token: no header, a bearer token or a forged header get 403', async () => {
     server = await startAuthServer({ STATS_ENABLED: 'true', ...ACCESS })
-    for (const headers of [{}, { Authorization: 'Bearer some-login-token' }, { 'Cf-Access-Jwt-Assertion': 'not-a-jwt' }]) {
+    const variants: Array<Record<string, string>> = [{}, { Authorization: 'Bearer some-login-token' }, { 'Cf-Access-Jwt-Assertion': 'not-a-jwt' }]
+    for (const headers of variants) {
       const res = await fetch(`${server.base}/stats`, { headers })
       expect(res.status).toBe(403)
       expect(await res.text()).not.toContain('usage')
