@@ -11,14 +11,15 @@ const bboxText = (b: BBox) => `${coord(b.south)},${coord(b.west)},${coord(b.nort
 
 /**
  * Every place of one kind inside a box. Nodes come with their position; ways and relations
- * (parks, school grounds) with their bounding box only, which keeps the answer small.
+ * (parks, school grounds) with their full outline, so the distance is to the area itself and not
+ * to its bounding box (a diagonal greenbelt's box covers a lot of town that is not park).
  */
 export function placesQuery(kind: PlaceKind, box: BBox): string {
   const at = bboxText(box)
   const selectors = PLACE_KIND_INFO[kind].selectors
   const nodes = selectors.map(selector => `node${selector}(${at});`).join('')
   const areas = selectors.map(selector => `way${selector}(${at});relation${selector}(${at});`).join('')
-  return `${header()}(${nodes});out;(${areas});out tags bb;`
+  return `${header()}(${nodes});out;(${areas});out geom;`
 }
 
 /** Road classes a house can front onto (service roads and paths are left out: driveways). */

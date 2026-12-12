@@ -1,18 +1,34 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ENRICHMENT_UNAVAILABLE, measureQuietStreet, roadsQuery, type QuietMeasured } from '../../../src/enrich/index.js'
-import { AUSTIN_FIXTURE_HOMES } from '../../../scripts/overpass-fixture-homes.js'
+import { AUSTIN_FIXTURE_FILE, AUSTIN_FIXTURE_HOMES } from '../../../scripts/overpass-fixture-homes.js'
 import { loadRecordings, overpassJson, replayFetch, testClient } from '../../helpers/overpassReplay.js'
 
-// Quiet street against real OpenStreetMap roads recorded in Austin, Texas (see the note in
-// fixtures/overpass/austin-roads.json).
-const roads = JSON.parse(readFileSync('fixtures/overpass/austin-roads.json', 'utf8')) as { elements: unknown[] }
+// Quiet street against real OpenStreetMap roads in Austin, Texas, from the file the recorder
+// (scripts/record-overpass-fixtures.ts) writes. Be clear about what this is: the roads are real, but
+// the current file was recorded with a broader box query (motorway, trunk, primary, secondary,
+// tertiary and residential only: no ramps, unclassified roads or living streets), not with
+// roadsQuery. The test serves those elements as the answer to roadsQuery, so the query itself is
+// synthetic here. Ramps and unnamed roads are covered by the synthetic tests in quietStreet.test.ts.
+// Re-recording with the script replaces the file with a real roadsQuery answer.
+interface RoadsFixture { recordedQuery: string, elements: unknown[] }
+const roads = JSON.parse(readFileSync(AUSTIN_FIXTURE_FILE, 'utf8')) as RoadsFixture
 
 // The client sorts homes by position before building the query, so do the same here.
 const sorted = [...AUSTIN_FIXTURE_HOMES].sort((a, b) => a.lat - b.lat || a.lon - b.lon)
 const recordings = [{ query: roadsQuery(sorted), status: 200, body: JSON.parse(overpassJson(roads.elements)) }]
+const servedAs = roads.recordedQuery === roadsQuery(sorted) ? 'the recorded roadsQuery answer' : 'real roads from a broader query, served as the roadsQuery answer'
 
-describe('quiet street on recorded Austin roads', () => {
+describe('the Austin roads fixture', () => {
+  it('is the file the recorder writes, and says which query produced it', () => {
+    expect(AUSTIN_FIXTURE_FILE).toBe('fixtures/overpass/austin-roads.json')
+    expect(existsSync(AUSTIN_FIXTURE_FILE)).toBe(true)
+    expect(typeof roads.recordedQuery).toBe('string')
+    expect(roads.elements.length).toBeGreaterThan(0)
+  })
+})
+
+describe(`quiet street on real Austin roads (${servedAs})`, () => {
   it('scores a home on a residential street far from a highway as quiet, and one on a primary road as not', async () => {
     const replay = replayFetch(recordings)
     const result = await measureQuietStreet(testClient({ fetch: replay.fetch }), AUSTIN_FIXTURE_HOMES)

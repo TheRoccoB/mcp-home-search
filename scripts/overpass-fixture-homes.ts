@@ -1,4 +1,4 @@
-import type { EnrichHome, EnrichmentRequest } from '../src/enrich/index.js'
+import type { EnrichHome } from '../src/enrich/index.js'
 
 // Made-up homes at points on real Austin, Texas streets, used to record and replay Overpass
 // answers. The street names are public map data; there are no house numbers and no people.
@@ -11,14 +11,5 @@ export const AUSTIN_FIXTURE_HOMES: EnrichHome[] = [
   { id: 'austin-near-major', lat: 30.24834, lon: -97.77362, address: 'Goodrich Ave' }
 ]
 
-export const AUSTIN_FIXTURE_REQUEST: EnrichmentRequest = {
-  near: [
-    { kind: 'park', maxMiles: 1 },
-    { kind: 'grocery', maxMiles: 1 },
-    { kind: 'transit_stop', maxMiles: 0.5 },
-    { kind: 'school', maxMiles: 1 }
-  ],
-  quietStreet: true
-}
-
-export const AUSTIN_FIXTURE_FILE = 'fixtures/overpass/austin.json'
+/** The roads recording: written by scripts/record-overpass-fixtures.ts, read by the tests. */
+export const AUSTIN_FIXTURE_FILE = 'fixtures/overpass/austin-roads.json'

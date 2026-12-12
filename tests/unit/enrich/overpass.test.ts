@@ -197,6 +197,57 @@ describe('OverpassClient', () => {
     expect(await failureOf(client.query(QUERY))).toBe('network_error')
   })
 
+  it('refuses an answer whose Content-Length is over the limit without reading it, then backs off', async () => {
+    let pulled = 0
+    let calls = 0
+    const client = testClient({
+      maxResponseBytes: 1000,
+      cooldownMs: 60_000,
+      fetch: async () => {
+        calls++
+        const body = new ReadableStream<Uint8Array>({
+          pull: (c) => {
+            if (++pulled > 1000) c.close()
+            else c.enqueue(new Uint8Array(10))
+          }
+        })
+        return new Response(body, { status: 200, headers: { 'content-length': '5000000' } })
+      }
+    })
+    expect(await failureOf(client.query(QUERY))).toBe('too_large')
+    expect(pulled).toBeLessThanOrEqual(1)
+    // Too large is worth backing off from: the next search does not download it again.
+    expect(await failureOf(client.query(QUERY))).toBe('cooling_down')
+    expect(calls).toBe(1)
+  })
+
+  it('stops reading a streamed answer once it passes the limit', async () => {
+    let pulled = 0
+    const client = testClient({
+      maxResponseBytes: 1000,
+      fetch: async () => {
+        // A 10 MB body with no Content-Length: only a running count can stop it early.
+        const body = new ReadableStream<Uint8Array>({
+          pull: (c) => {
+            if (++pulled > 100_000) c.close()
+            else c.enqueue(new Uint8Array(100).fill(32))
+          }
+        })
+        return new Response(body, { status: 200 })
+      }
+    })
+    expect(await failureOf(client.query(QUERY))).toBe('too_large')
+    expect(pulled).toBeLessThan(20)
+  })
+
+  it('counts the size limit in bytes, not characters', async () => {
+    // 300 two-byte characters: under 500 characters, over 500 bytes.
+    const elements = [{ type: 'node', id: 1, lat: 30.5, lon: -97.5, tags: { name: 'é'.repeat(300) } }]
+    expect(overpassJson(elements).length).toBeLessThan(500)
+    const client = testClient({ maxResponseBytes: 500, fetch: async () => ok(elements) })
+    expect(await failureOf(client.query(QUERY))).toBe('too_large')
+  })
+
   it('is built from the app config', () => {
     expect(createOverpassClient({ enabled: false, url: 'https://overpass.test/' }).enabled).toBe(false)
   })
