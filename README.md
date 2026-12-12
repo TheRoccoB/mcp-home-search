@@ -190,7 +190,7 @@ turning one on or raising a cap is a config change, never a code default.
 | Model evals (`codex exec`) | Every run is written to a committed ledger before it starts; the runner stops at 20 runs in any 24 hours. Never runs in CI. | Run by hand |
 | Login mail | *(PR #8)* Caps per day, per address and per IP; dev mode prints the code to the log and sends nothing. | Login off (`AUTH_REQUIRED=false`) |
 
-`pnpm usage` prints the RentCast ledger's counts next to the caps (rolling 31 days and 24 hours) and the count for the current billing period (`RENTCAST_BILLING_DAY`). It is read-only and needs no key. RentCast's dashboard is the authority: the ledger cannot see requests made elsewhere with the same key.
+`pnpm usage` prints the RentCast ledger's counts next to the caps (rolling 31 days and 24 hours) and the count for the current billing period (`RENTCAST_BILLING_DAY`). It opens the database read-only, needs no key, and refuses when there is no ledger in `DATA_DIR` rather than report zero; run it with the server's settings, since the caps shown are the shell's. RentCast's dashboard is the authority: the ledger cannot see requests made elsewhere with the same key.
 
 Other controls:
 

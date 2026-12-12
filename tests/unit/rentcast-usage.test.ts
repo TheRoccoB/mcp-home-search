@@ -41,11 +41,16 @@ describe('usageReport', () => {
       ['2026-12-21T08:00:00Z', null], // still pending
       ['2026-12-21T09:00:00Z', 200]
     ])
-    const report = usageReport(ledger, at('2026-12-21T12:00:00Z'), 11)
+    const report = usageReport(ledger, { monthlyCap: 50, dailyCap: 15 }, at('2026-12-21T12:00:00Z'), 11)
     expect(report.rollingMonth).toEqual({ used: 5, cap: 50 })
     expect(report.rollingDay).toEqual({ used: 2, cap: 15 })
     expect(report.period.attempts).toBe(4)
     expect(report.period.http200).toBe(2)
+    expect(report.period.pending).toBe(1)
+    // The same numbers the ledger itself enforces.
+    const status = ledger.status(at('2026-12-21T12:00:00Z'))
+    expect(report.rollingMonth.used).toBe(status.monthly.used)
+    expect(report.rollingDay.used).toBe(status.daily.used)
     expect(report.exhausted).toBeNull()
 
     const text = formatUsage(report)
@@ -58,8 +63,8 @@ describe('usageReport', () => {
 
   it('reports an empty ledger and a hit cap', () => {
     const storage = Storage.openInMemory()
-    const empty = usageReport(new RequestLedger(storage, { monthlyCap: 50, dailyCap: 0 }), at('2026-12-21T12:00:00Z'), 11)
-    expect(empty.period).toMatchObject({ attempts: 0, http200: 0 })
+    const empty = usageReport(new RequestLedger(storage, { monthlyCap: 50, dailyCap: 0 }), { monthlyCap: 50, dailyCap: 0 }, at('2026-12-21T12:00:00Z'), 11)
+    expect(empty.period).toMatchObject({ attempts: 0, http200: 0, pending: 0 })
     expect(formatUsage(empty)).toContain('BLOCKED by the daily cap')
     storage.close()
   })

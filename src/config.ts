@@ -113,7 +113,7 @@ export interface Config {
   dataDir: string
   logMcpRequests: boolean
   dataMode: 'fixtures' | 'live'
-  rentcast: { enabled: boolean, apiKey: string | undefined, monthlyCap: number, dailyCap: number, billingDay?: number }
+  rentcast: { enabled: boolean, apiKey: string | undefined, monthlyCap: number, dailyCap: number, billingDay: number }
   streetView: { enabled: boolean, apiKey: string | undefined, dailyCap: number }
   overpass: { enabled: boolean, url: string }
   stats: { enabled: boolean, requireAccessHeader: boolean }
