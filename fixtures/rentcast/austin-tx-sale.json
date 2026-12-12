@@ -1,0 +1,3980 @@
+{
+  "synthetic": true,
+  "name": "austin-tx-sale",
+  "description": "SYNTHETIC data, not real listings: homes for sale in Austin, TX. Every home, address, person, office and MLS number is made up. Replace with scripts/record-fixtures.ts.",
+  "kind": "sale",
+  "query": {
+    "kind": "sale",
+    "location": {
+      "kind": "city",
+      "city": "Austin",
+      "state": "TX"
+    },
+    "limit": 500
+  },
+  "queryKey": "/v1/listings/sale?city=Austin&state=TX&status=Active&limit=500",
+  "recordedAt": "2026-12-11T06:00:00.000Z",
+  "response": {
+    "status": 200,
+    "headers": {
+      "x-limit": "500",
+      "x-offset": "0"
+    },
+    "body": [
+      {
+        "id": "4278-Driftwood-St,-Unit-110,-Austin,-TX-78723",
+        "formattedAddress": "4278 Driftwood St, Unit 110, Austin, TX 78723",
+        "addressLine1": "4278 Driftwood St",
+        "addressLine2": "Unit 110",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78723",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.280695,
+        "longitude": -97.632519,
+        "propertyType": "Condo",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1781,
+        "yearBuilt": 2026,
+        "hoa": {
+          "fee": 456
+        },
+        "status": "Active",
+        "price": 595000,
+        "listingType": "New Construction",
+        "listedDate": "2026-08-10T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-10T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T05:47:38.769Z",
+        "daysOnMarket": 123,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1395581",
+        "listingAgent": {
+          "name": "Drew Rasmussen",
+          "phone": "5125550155",
+          "email": "drew.rasmussen@example.com",
+          "website": "https://example.com/agents/drew-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550155",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Sample Creek",
+          "phone": "5125550159",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2026-08-10": {
+            "event": "Sale Listing",
+            "price": 595000,
+            "listingType": "New Construction",
+            "listedDate": "2026-08-10T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 123
+          }
+        }
+      },
+      {
+        "id": "6073-Hawthorn-Pl,-Austin,-TX-78757",
+        "formattedAddress": "6073 Hawthorn Pl, Austin, TX 78757",
+        "addressLine1": "6073 Hawthorn Pl",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78757",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.297923,
+        "longitude": -97.869679,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2317,
+        "lotSize": 12820,
+        "yearBuilt": 1949,
+        "hoa": {
+          "fee": 123
+        },
+        "status": "Active",
+        "price": 1365000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-09T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T02:59:46.441Z",
+        "daysOnMarket": 32,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2294798",
+        "listingAgent": {
+          "name": "Kendall Dunmore",
+          "phone": "5125550115",
+          "email": "kendall.dunmore@example.com",
+          "website": "https://example.com/agents/kendall-dunmore"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550155",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-09": {
+            "event": "Sale Listing",
+            "price": 1365000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 32
+          }
+        }
+      },
+      {
+        "id": "3120-Maple-Ter,-#-219,-Austin,-TX-78751",
+        "formattedAddress": "3120 Maple Ter, # 219, Austin, TX 78751",
+        "addressLine1": "3120 Maple Ter",
+        "addressLine2": "# 219",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78751",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.174516,
+        "longitude": -97.722752,
+        "propertyType": "Condo",
+        "bedrooms": 2,
+        "bathrooms": 3,
+        "squareFootage": 840,
+        "yearBuilt": 1973,
+        "hoa": {
+          "fee": 542
+        },
+        "status": "Active",
+        "price": 360000,
+        "listingType": "Short Sale",
+        "listedDate": "2026-11-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T01:56:11.087Z",
+        "daysOnMarket": 38,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8544194",
+        "listingAgent": {
+          "name": "Morgan Pemberton",
+          "phone": "5125550105",
+          "email": "morgan.pemberton@example.com",
+          "website": "https://example.com/agents/morgan-pemberton"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550160",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-03": {
+            "event": "Sale Listing",
+            "price": 360000,
+            "listingType": "Short Sale",
+            "listedDate": "2026-11-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 38
+          }
+        }
+      },
+      {
+        "id": "3863-Prairie-Rd,-#-102,-Austin,-TX-78727",
+        "formattedAddress": "3863 Prairie Rd, # 102, Austin, TX 78727",
+        "addressLine1": "3863 Prairie Rd",
+        "addressLine2": "# 102",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78727",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.275117,
+        "longitude": -97.841376,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 2,
+        "squareFootage": 738,
+        "yearBuilt": 1956,
+        "hoa": {
+          "fee": 208
+        },
+        "status": "Active",
+        "price": 540000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T01:14:22.022Z",
+        "daysOnMarket": 67,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4921652",
+        "listingAgent": {
+          "name": "Avery Whitlock",
+          "phone": "5125550186",
+          "email": "avery.whitlock@example.com",
+          "website": "https://example.com/agents/avery-whitlock"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550143",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-05": {
+            "event": "Sale Listing",
+            "price": 540000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 67
+          }
+        }
+      },
+      {
+        "id": "8116-Willow-Dr,-Austin,-TX-78721",
+        "formattedAddress": "8116 Willow Dr, Austin, TX 78721",
+        "addressLine1": "8116 Willow Dr",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78721",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.238118,
+        "longitude": -97.706196,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2011,
+        "lotSize": 7102,
+        "yearBuilt": 1991,
+        "status": "Active",
+        "price": 310000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-28T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-28T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T01:06:39.790Z",
+        "daysOnMarket": 13,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1281651",
+        "listingAgent": {
+          "name": "Parker Marchetti",
+          "phone": "5125550183",
+          "email": "parker.marchetti@example.com",
+          "website": "https://example.com/agents/parker-marchetti"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550145",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-28": {
+            "event": "Sale Listing",
+            "price": 310000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-28T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 13
+          }
+        }
+      },
+      {
+        "id": "4708-Granite-Rd,-Unit-207,-Austin,-TX-78729",
+        "formattedAddress": "4708 Granite Rd, Unit 207, Austin, TX 78729",
+        "addressLine1": "4708 Granite Rd",
+        "addressLine2": "Unit 207",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78729",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.333191,
+        "longitude": -97.698979,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 2,
+        "squareFootage": 571,
+        "yearBuilt": 2015,
+        "hoa": {
+          "fee": 518
+        },
+        "status": "Active",
+        "price": 215000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T00:42:14.744Z",
+        "daysOnMarket": 38,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8109610",
+        "listingAgent": {
+          "name": "Casey Ellingwood",
+          "phone": "5125550166",
+          "email": "casey.ellingwood@example.com",
+          "website": "https://example.com/agents/casey-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550198",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-03": {
+            "event": "Sale Listing",
+            "price": 215000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 38
+          }
+        }
+      },
+      {
+        "id": "4128-Birch-Ln,-Austin,-TX-78748",
+        "formattedAddress": "4128 Birch Ln, Austin, TX 78748",
+        "addressLine1": "4128 Birch Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78748",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.216442,
+        "longitude": -97.833439,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 3,
+        "squareFootage": 1069,
+        "lotSize": 11639,
+        "yearBuilt": 1948,
+        "status": "Active",
+        "price": 425000,
+        "listingType": "Standard",
+        "listedDate": "2026-12-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T00:28:06.787Z",
+        "daysOnMarket": 7,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3886452",
+        "listingAgent": {
+          "name": "Kendall Thornbury",
+          "phone": "5125550188",
+          "email": "kendall.thornbury@example.com",
+          "website": "https://example.com/agents/kendall-thornbury"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550114",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-04": {
+            "event": "Sale Listing",
+            "price": 425000,
+            "listingType": "Standard",
+            "listedDate": "2026-12-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 7
+          }
+        }
+      },
+      {
+        "id": "7877-Saddle-Ln,-Austin,-TX-78723",
+        "formattedAddress": "7877 Saddle Ln, Austin, TX 78723",
+        "addressLine1": "7877 Saddle Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78723",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.1769,
+        "longitude": -97.704994,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1425,
+        "lotSize": 2100,
+        "yearBuilt": 1964,
+        "hoa": {
+          "fee": 145
+        },
+        "status": "Active",
+        "price": 365000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-23T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-09-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T00:04:51.307Z",
+        "daysOnMarket": 49,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6439057",
+        "listingAgent": {
+          "name": "Casey Rasmussen",
+          "phone": "5125550166",
+          "email": "casey.rasmussen@example.com",
+          "website": "https://example.com/agents/casey-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550115",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-09-26": {
+            "event": "Sale Listing",
+            "price": 354000,
+            "listingType": "Standard",
+            "listedDate": "2025-09-26T00:00:00.000Z",
+            "removedDate": "2025-11-26T00:00:00.000Z",
+            "daysOnMarket": 61
+          },
+          "2026-10-23": {
+            "event": "Sale Listing",
+            "price": 365000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-23T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 49
+          }
+        }
+      },
+      {
+        "id": "9251-Birch-Cir,-#-109,-Austin,-TX-78721",
+        "formattedAddress": "9251 Birch Cir, # 109, Austin, TX 78721",
+        "addressLine1": "9251 Birch Cir",
+        "addressLine2": "# 109",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78721",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.235102,
+        "longitude": -97.761926,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 560,
+        "yearBuilt": 2000,
+        "hoa": {
+          "fee": 659
+        },
+        "status": "Active",
+        "price": 210000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T23:39:11.645Z",
+        "daysOnMarket": 159,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9326398",
+        "listingAgent": {
+          "name": "Riley Okafor",
+          "phone": "5125550147",
+          "email": "riley.okafor@example.com",
+          "website": "https://example.com/agents/riley-okafor"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550148",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-04": {
+            "event": "Sale Listing",
+            "price": 210000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 159
+          }
+        }
+      },
+      {
+        "id": "8909-Copper-Ln,-Austin,-TX-78757",
+        "formattedAddress": "8909 Copper Ln, Austin, TX 78757",
+        "addressLine1": "8909 Copper Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78757",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.204968,
+        "longitude": -97.710157,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 2827,
+        "lotSize": 9627,
+        "yearBuilt": 1970,
+        "status": "Active",
+        "price": 1350000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-08T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T22:40:53.808Z",
+        "daysOnMarket": 63,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7964441",
+        "listingAgent": {
+          "name": "Riley Quillfeather",
+          "phone": "5125550107",
+          "email": "riley.quillfeather@example.com",
+          "website": "https://example.com/agents/riley-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550115",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-08": {
+            "event": "Sale Listing",
+            "price": 1350000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 63
+          }
+        }
+      },
+      {
+        "id": "2549-Hillcrest-Ln,-Austin,-TX-78729",
+        "formattedAddress": "2549 Hillcrest Ln, Austin, TX 78729",
+        "addressLine1": "2549 Hillcrest Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78729",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.2824,
+        "longitude": -97.828776,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 5,
+        "squareFootage": 2455,
+        "lotSize": 12690,
+        "yearBuilt": 1965,
+        "status": "Active",
+        "price": 755000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T22:32:40.572Z",
+        "daysOnMarket": 128,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1412237",
+        "listingAgent": {
+          "name": "Logan Yardley-Moss",
+          "phone": "5125550163",
+          "email": "logan.yardleymoss@example.com",
+          "website": "https://example.com/agents/logan-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550146",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-04": {
+            "event": "Sale Listing",
+            "price": 755000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 128
+          }
+        }
+      },
+      {
+        "id": "4926-Maple-Pl,-#-416,-Austin,-TX-78729",
+        "formattedAddress": "4926 Maple Pl, # 416, Austin, TX 78729",
+        "addressLine1": "4926 Maple Pl",
+        "addressLine2": "# 416",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78729",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.188988,
+        "longitude": -97.836736,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 790,
+        "yearBuilt": 1960,
+        "hoa": {
+          "fee": 538
+        },
+        "status": "Active",
+        "price": 545000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-02T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-07-29T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T22:21:43.157Z",
+        "daysOnMarket": 38,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2463968",
+        "listingAgent": {
+          "name": "Parker Okafor",
+          "phone": "5125550128",
+          "email": "parker.okafor@example.com",
+          "website": "https://example.com/agents/parker-okafor"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550129",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-07-29": {
+            "event": "Sale Listing",
+            "price": 545000,
+            "listingType": "Standard",
+            "listedDate": "2025-07-29T00:00:00.000Z",
+            "removedDate": "2025-08-28T00:00:00.000Z",
+            "daysOnMarket": 30
+          },
+          "2026-11-02": {
+            "event": "Sale Listing",
+            "price": 545000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-02T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 38
+          }
+        }
+      },
+      {
+        "id": "6796-Copper-Rd,-Austin,-TX-78731",
+        "formattedAddress": "6796 Copper Rd, Austin, TX 78731",
+        "addressLine1": "6796 Copper Rd",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78731",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.161005,
+        "longitude": -97.786445,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1271,
+        "lotSize": 11195,
+        "yearBuilt": 2010,
+        "status": "Active",
+        "price": 395000,
+        "listingType": "Foreclosure",
+        "listedDate": "2026-09-14T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-14T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T19:17:57.634Z",
+        "daysOnMarket": 87,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5879319",
+        "listingAgent": {
+          "name": "Morgan Pemberton",
+          "phone": "5125550135",
+          "email": "morgan.pemberton@example.com",
+          "website": "https://example.com/agents/morgan-pemberton"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550103",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-14": {
+            "event": "Sale Listing",
+            "price": 395000,
+            "listingType": "Foreclosure",
+            "listedDate": "2026-09-14T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 87
+          }
+        }
+      },
+      {
+        "id": "4085-Pinecrest-Pl,-Austin,-TX-78727",
+        "formattedAddress": "4085 Pinecrest Pl, Austin, TX 78727",
+        "addressLine1": "4085 Pinecrest Pl",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78727",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.250487,
+        "longitude": -97.801816,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1904,
+        "lotSize": 13325,
+        "yearBuilt": 2022,
+        "status": "Active",
+        "price": 740000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-23T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-23T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T18:22:38.332Z",
+        "daysOnMarket": 109,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3288193",
+        "listingAgent": {
+          "name": "Parker Fairbanks",
+          "phone": "5125550111",
+          "email": "parker.fairbanks@example.com",
+          "website": "https://example.com/agents/parker-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550127",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-23": {
+            "event": "Sale Listing",
+            "price": 740000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-23T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 109
+          }
+        }
+      },
+      {
+        "id": "1581-Fenwick-Ln,-Austin,-TX-78727",
+        "formattedAddress": "1581 Fenwick Ln, Austin, TX 78727",
+        "addressLine1": "1581 Fenwick Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78727",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.357858,
+        "longitude": -97.75098,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2220,
+        "lotSize": 10746,
+        "yearBuilt": 2001,
+        "status": "Active",
+        "price": 1350000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-22T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-22T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T17:27:10.702Z",
+        "daysOnMarket": 79,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7309715",
+        "listingAgent": {
+          "name": "Quinn Ellingwood",
+          "phone": "5125550142",
+          "email": "quinn.ellingwood@example.com",
+          "website": "https://example.com/agents/quinn-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550133",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-22": {
+            "event": "Sale Listing",
+            "price": 1350000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-22T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 79
+          }
+        }
+      },
+      {
+        "id": "4655-Meadow-Rd,-Austin,-TX-78741",
+        "formattedAddress": "4655 Meadow Rd, Austin, TX 78741",
+        "addressLine1": "4655 Meadow Rd",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78741",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.29512,
+        "longitude": -97.718198,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 1893,
+        "lotSize": 1768,
+        "yearBuilt": 2025,
+        "hoa": {
+          "fee": 103
+        },
+        "status": "Active",
+        "price": 365000,
+        "listingType": "New Construction",
+        "listedDate": "2026-09-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T16:45:54.118Z",
+        "daysOnMarket": 74,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2995386",
+        "listingAgent": {
+          "name": "Parker Yardley-Moss",
+          "phone": "5125550197",
+          "email": "parker.yardleymoss@example.com",
+          "website": "https://example.com/agents/parker-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550183",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Demo Commons",
+          "phone": "5125550142",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2026-09-27": {
+            "event": "Sale Listing",
+            "price": 365000,
+            "listingType": "New Construction",
+            "listedDate": "2026-09-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 74
+          }
+        }
+      },
+      {
+        "id": "8328-Willow-Dr,-Austin,-TX-78723",
+        "formattedAddress": "8328 Willow Dr, Austin, TX 78723",
+        "addressLine1": "8328 Willow Dr",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78723",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.344704,
+        "longitude": -97.78671,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 4,
+        "squareFootage": 2519,
+        "lotSize": 5080,
+        "yearBuilt": 2013,
+        "hoa": {
+          "fee": 54
+        },
+        "status": "Active",
+        "price": 620000,
+        "listingType": "Standard",
+        "listedDate": "2026-12-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T15:57:41.449Z",
+        "daysOnMarket": 7,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1135417",
+        "listingAgent": {
+          "name": "Parker Okafor",
+          "phone": "5125550155",
+          "email": "parker.okafor@example.com",
+          "website": "https://example.com/agents/parker-okafor"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550171",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-03": {
+            "event": "Sale Listing",
+            "price": 620000,
+            "listingType": "Standard",
+            "listedDate": "2026-12-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 7
+          }
+        }
+      },
+      {
+        "id": "7170-Driftwood-Ln,-Austin,-TX-78702",
+        "formattedAddress": "7170 Driftwood Ln, Austin, TX 78702",
+        "addressLine1": "7170 Driftwood Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78702",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.25433,
+        "longitude": -97.779077,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 6,
+        "squareFootage": 2159,
+        "lotSize": 11133,
+        "yearBuilt": 1997,
+        "hoa": {
+          "fee": 47
+        },
+        "status": "Active",
+        "price": 465000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-20T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T15:13:56.928Z",
+        "daysOnMarket": 112,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6448465",
+        "listingAgent": {
+          "name": "Quinn Okafor",
+          "phone": "5125550124",
+          "email": "quinn.okafor@example.com",
+          "website": "https://example.com/agents/quinn-okafor"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550146",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-20": {
+            "event": "Sale Listing",
+            "price": 465000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-20T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 112
+          }
+        }
+      },
+      {
+        "id": "5125-Elmstead-Ave,-Austin,-TX-78729",
+        "formattedAddress": "5125 Elmstead Ave, Austin, TX 78729",
+        "addressLine1": "5125 Elmstead Ave",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78729",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.234322,
+        "longitude": -97.829668,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2859,
+        "lotSize": 2497,
+        "yearBuilt": 1960,
+        "hoa": {
+          "fee": 283
+        },
+        "status": "Active",
+        "price": 640000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T14:02:41.979Z",
+        "daysOnMarket": 37,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1664525",
+        "listingAgent": {
+          "name": "Casey Vasquez-Lowe",
+          "phone": "5125550192",
+          "email": "casey.vasquezlowe@example.com",
+          "website": "https://example.com/agents/casey-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550163",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-03": {
+            "event": "Sale Listing",
+            "price": 640000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 37
+          }
+        }
+      },
+      {
+        "id": "3956-Aspen-Ln,-Austin,-TX-78729",
+        "formattedAddress": "3956 Aspen Ln, Austin, TX 78729",
+        "addressLine1": "3956 Aspen Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78729",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.301037,
+        "longitude": -97.823449,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2106,
+        "lotSize": 6108,
+        "yearBuilt": 1964,
+        "status": "Active",
+        "price": 425000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-08-28T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T13:22:32.170Z",
+        "daysOnMarket": 66,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6069941",
+        "listingAgent": {
+          "name": "Blair Holloway",
+          "phone": "5125550165",
+          "email": "blair.holloway@example.com",
+          "website": "https://example.com/agents/blair-holloway"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550112",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-08-28": {
+            "event": "Sale Listing",
+            "price": 434000,
+            "listingType": "Standard",
+            "listedDate": "2024-08-28T00:00:00.000Z",
+            "removedDate": "2024-09-19T00:00:00.000Z",
+            "daysOnMarket": 22
+          },
+          "2026-10-05": {
+            "event": "Sale Listing",
+            "price": 425000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 66
+          }
+        }
+      },
+      {
+        "id": "4254-Willow-Way,-Austin,-TX-78748",
+        "formattedAddress": "4254 Willow Way, Austin, TX 78748",
+        "addressLine1": "4254 Willow Way",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78748",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.296004,
+        "longitude": -97.677124,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1410,
+        "lotSize": 3127,
+        "yearBuilt": 1981,
+        "hoa": {
+          "fee": 227
+        },
+        "status": "Active",
+        "price": 455000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-08T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T12:47:48.428Z",
+        "daysOnMarket": 155,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2726142",
+        "listingAgent": {
+          "name": "Reese Okafor",
+          "phone": "5125550186",
+          "email": "reese.okafor@example.com",
+          "website": "https://example.com/agents/reese-okafor"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550197",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-08": {
+            "event": "Sale Listing",
+            "price": 455000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 155
+          }
+        }
+      },
+      {
+        "id": "837-Thistle-Rd,-Austin,-TX-78723",
+        "formattedAddress": "837 Thistle Rd, Austin, TX 78723",
+        "addressLine1": "837 Thistle Rd",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78723",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.339236,
+        "longitude": -97.763624,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1476,
+        "lotSize": 6335,
+        "yearBuilt": 1985,
+        "status": "Active",
+        "price": 335000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-31T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-05-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T11:52:51.131Z",
+        "daysOnMarket": 101,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7731837",
+        "listingAgent": {
+          "name": "Kendall Okafor",
+          "phone": "5125550175",
+          "email": "kendall.okafor@example.com",
+          "website": "https://example.com/agents/kendall-okafor"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550104",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-05-26": {
+            "event": "Sale Listing",
+            "price": 353000,
+            "listingType": "Standard",
+            "listedDate": "2024-05-26T00:00:00.000Z",
+            "removedDate": "2024-08-13T00:00:00.000Z",
+            "daysOnMarket": 79
+          },
+          "2026-08-31": {
+            "event": "Sale Listing",
+            "price": 335000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-31T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 101
+          }
+        }
+      },
+      {
+        "id": "2949-Aspen-Ter,-Unit-414,-Austin,-TX-78745",
+        "formattedAddress": "2949 Aspen Ter, Unit 414, Austin, TX 78745",
+        "addressLine1": "2949 Aspen Ter",
+        "addressLine2": "Unit 414",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78745",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.218049,
+        "longitude": -97.793438,
+        "propertyType": "Condo",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 960,
+        "yearBuilt": 1953,
+        "hoa": {
+          "fee": 626
+        },
+        "status": "Active",
+        "price": 430000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-25T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T11:18:18.771Z",
+        "daysOnMarket": 46,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9109516",
+        "listingAgent": {
+          "name": "Parker Rasmussen",
+          "phone": "5125550179",
+          "email": "parker.rasmussen@example.com",
+          "website": "https://example.com/agents/parker-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550110",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-25": {
+            "event": "Sale Listing",
+            "price": 430000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 46
+          }
+        }
+      },
+      {
+        "id": "7515-Hawthorn-Ln,-Austin,-TX-78721",
+        "formattedAddress": "7515 Hawthorn Ln, Austin, TX 78721",
+        "addressLine1": "7515 Hawthorn Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78721",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.326833,
+        "longitude": -97.654451,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 1.5,
+        "squareFootage": 1163,
+        "lotSize": 9675,
+        "yearBuilt": 2026,
+        "status": "Active",
+        "price": 355000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-16T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-16T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T10:17:26.692Z",
+        "daysOnMarket": 85,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6429128",
+        "listingAgent": {
+          "name": "Reese Holloway",
+          "phone": "5125550106",
+          "email": "reese.holloway@example.com",
+          "website": "https://example.com/agents/reese-holloway"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550181",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-16": {
+            "event": "Sale Listing",
+            "price": 355000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-16T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 85
+          }
+        }
+      },
+      {
+        "id": "1120-Brook-Way,-Austin,-TX-78748",
+        "formattedAddress": "1120 Brook Way, Austin, TX 78748",
+        "addressLine1": "1120 Brook Way",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78748",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.309939,
+        "longitude": -97.820747,
+        "propertyType": "Townhouse",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1115,
+        "lotSize": 1938,
+        "yearBuilt": 1992,
+        "hoa": {
+          "fee": 90
+        },
+        "status": "Active",
+        "price": 405000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-28T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-10-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T09:44:10.109Z",
+        "daysOnMarket": 135,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3155854",
+        "listingAgent": {
+          "name": "Drew Thornbury",
+          "phone": "5125550140",
+          "email": "drew.thornbury@example.com",
+          "website": "https://example.com/agents/drew-thornbury"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550168",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-10-20": {
+            "event": "Sale Listing",
+            "price": 397000,
+            "listingType": "Standard",
+            "listedDate": "2025-10-20T00:00:00.000Z",
+            "removedDate": "2025-12-28T00:00:00.000Z",
+            "daysOnMarket": 69
+          },
+          "2026-07-28": {
+            "event": "Sale Listing",
+            "price": 405000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-28T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 135
+          }
+        }
+      },
+      {
+        "id": "6501-Wren-Dr,-Austin,-TX-78731",
+        "formattedAddress": "6501 Wren Dr, Austin, TX 78731",
+        "addressLine1": "6501 Wren Dr",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78731",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.327102,
+        "longitude": -97.758598,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2562,
+        "lotSize": 10732,
+        "yearBuilt": 1996,
+        "status": "Active",
+        "price": 1175000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-02T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-02T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T05:39:33.368Z",
+        "daysOnMarket": 99,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2095211",
+        "listingAgent": {
+          "name": "Morgan Lindqvist",
+          "phone": "5125550108",
+          "email": "morgan.lindqvist@example.com",
+          "website": "https://example.com/agents/morgan-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550135",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-02": {
+            "event": "Sale Listing",
+            "price": 1175000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-02T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 99
+          }
+        }
+      },
+      {
+        "id": "8288-Thistle-Pl,-Austin,-TX-78729",
+        "formattedAddress": "8288 Thistle Pl, Austin, TX 78729",
+        "addressLine1": "8288 Thistle Pl",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78729",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.307914,
+        "longitude": -97.806422,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2377,
+        "lotSize": 8863,
+        "yearBuilt": 1985,
+        "status": "Active",
+        "price": 1040000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T05:20:11.944Z",
+        "daysOnMarket": 74,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7387167",
+        "listingAgent": {
+          "name": "Emerson Holloway",
+          "phone": "5125550119",
+          "email": "emerson.holloway@example.com",
+          "website": "https://example.com/agents/emerson-holloway"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550184",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-27": {
+            "event": "Sale Listing",
+            "price": 1040000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 74
+          }
+        }
+      },
+      {
+        "id": "571-Prairie-Dr,-Austin,-TX-78729",
+        "formattedAddress": "571 Prairie Dr, Austin, TX 78729",
+        "addressLine1": "571 Prairie Dr",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78729",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.282149,
+        "longitude": -97.710577,
+        "propertyType": "Land",
+        "lotSize": 22386,
+        "status": "Active",
+        "price": 140000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-06-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T04:10:05.469Z",
+        "daysOnMarket": 22,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4614000",
+        "listingAgent": {
+          "name": "Reese Rasmussen",
+          "phone": "5125550199",
+          "email": "reese.rasmussen@example.com",
+          "website": "https://example.com/agents/reese-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550117",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-06-04": {
+            "event": "Sale Listing",
+            "price": 149000,
+            "listingType": "Standard",
+            "listedDate": "2025-06-04T00:00:00.000Z",
+            "removedDate": "2025-06-24T00:00:00.000Z",
+            "daysOnMarket": 20
+          },
+          "2026-11-18": {
+            "event": "Sale Listing",
+            "price": 140000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 22
+          }
+        }
+      },
+      {
+        "id": "1329-Riverbend-Pl,-Austin,-TX-78721",
+        "formattedAddress": "1329 Riverbend Pl, Austin, TX 78721",
+        "addressLine1": "1329 Riverbend Pl",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78721",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.305162,
+        "longitude": -97.815662,
+        "propertyType": "Land",
+        "lotSize": 26803,
+        "status": "Active",
+        "price": 235000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-25T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T03:41:54.065Z",
+        "daysOnMarket": 76,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4086971",
+        "listingAgent": {
+          "name": "Parker Marchetti",
+          "phone": "5125550156",
+          "email": "parker.marchetti@example.com",
+          "website": "https://example.com/agents/parker-marchetti"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550182",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-25": {
+            "event": "Sale Listing",
+            "price": 235000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 76
+          }
+        }
+      },
+      {
+        "id": "6804-Saddle-Ter,-Austin,-TX-78727",
+        "formattedAddress": "6804 Saddle Ter, Austin, TX 78727",
+        "addressLine1": "6804 Saddle Ter",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78727",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.313178,
+        "longitude": -97.809383,
+        "propertyType": "Multi-Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 1939,
+        "lotSize": 9139,
+        "yearBuilt": 1949,
+        "status": "Active",
+        "price": 660000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-12-16T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T03:37:34.507Z",
+        "daysOnMarket": 97,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1084398",
+        "listingAgent": {
+          "name": "Logan Vasquez-Lowe",
+          "phone": "5125550180",
+          "email": "logan.vasquezlowe@example.com",
+          "website": "https://example.com/agents/logan-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550117",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-12-16": {
+            "event": "Sale Listing",
+            "price": 650000,
+            "listingType": "Standard",
+            "listedDate": "2025-12-16T00:00:00.000Z",
+            "removedDate": "2026-02-20T00:00:00.000Z",
+            "daysOnMarket": 66
+          },
+          "2026-09-04": {
+            "event": "Sale Listing",
+            "price": 660000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 97
+          }
+        }
+      },
+      {
+        "id": "4042-Meadow-Ave,-Austin,-TX-78729",
+        "formattedAddress": "4042 Meadow Ave, Austin, TX 78729",
+        "addressLine1": "4042 Meadow Ave",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78729",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.22625,
+        "longitude": -97.839828,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1837,
+        "lotSize": 7774,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 850000,
+        "listingType": "Standard",
+        "listedDate": "2026-12-02T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-02T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T02:42:18.798Z",
+        "daysOnMarket": 8,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1594222",
+        "listingAgent": {
+          "name": "Sage Lindqvist",
+          "phone": "5125550144",
+          "email": "sage.lindqvist@example.com",
+          "website": "https://example.com/agents/sage-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550187",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-02": {
+            "event": "Sale Listing",
+            "price": 850000,
+            "listingType": "Standard",
+            "listedDate": "2026-12-02T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 8
+          }
+        }
+      },
+      {
+        "id": "5990-Pinecrest-St,-Austin,-TX-78757",
+        "formattedAddress": "5990 Pinecrest St, Austin, TX 78757",
+        "addressLine1": "5990 Pinecrest St",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78757",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.275551,
+        "longitude": -97.654083,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2093,
+        "lotSize": 3092,
+        "yearBuilt": 1997,
+        "status": "Active",
+        "price": 405000,
+        "listingType": "Standard",
+        "listedDate": "2026-12-02T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-02T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T02:16:58.370Z",
+        "daysOnMarket": 8,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5021188",
+        "listingAgent": {
+          "name": "Casey Quillfeather",
+          "phone": "5125550132",
+          "email": "casey.quillfeather@example.com",
+          "website": "https://example.com/agents/casey-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550121",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-02": {
+            "event": "Sale Listing",
+            "price": 405000,
+            "listingType": "Standard",
+            "listedDate": "2026-12-02T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 8
+          }
+        }
+      },
+      {
+        "id": "1958-Quarry-Ave,-Austin,-TX-78748",
+        "formattedAddress": "1958 Quarry Ave, Austin, TX 78748",
+        "addressLine1": "1958 Quarry Ave",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78748",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.166859,
+        "longitude": -97.801712,
+        "propertyType": "Land",
+        "lotSize": 26812,
+        "status": "Active",
+        "price": 415000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-09T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T02:03:44.742Z",
+        "daysOnMarket": 92,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1871593",
+        "listingAgent": {
+          "name": "Rowan Castellane",
+          "phone": "5125550131",
+          "email": "rowan.castellane@example.com",
+          "website": "https://example.com/agents/rowan-castellane"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550118",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-09": {
+            "event": "Sale Listing",
+            "price": 415000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 92
+          }
+        }
+      },
+      {
+        "id": "7729-Harbor-Ave,-Austin,-TX-78721",
+        "formattedAddress": "7729 Harbor Ave, Austin, TX 78721",
+        "addressLine1": "7729 Harbor Ave",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78721",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.212408,
+        "longitude": -97.762318,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2166,
+        "lotSize": 7090,
+        "yearBuilt": 2015,
+        "hoa": {
+          "fee": 112
+        },
+        "status": "Active",
+        "price": 1005000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-30T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-30T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T01:20:13.285Z",
+        "daysOnMarket": 41,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8679616",
+        "listingAgent": {
+          "name": "Drew Castellane",
+          "phone": "5125550136",
+          "email": "drew.castellane@example.com",
+          "website": "https://example.com/agents/drew-castellane"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550105",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-30": {
+            "event": "Sale Listing",
+            "price": 1005000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-30T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 41
+          }
+        }
+      },
+      {
+        "id": "6620-Fenwick-Rd,-Unit-218,-Austin,-TX-78702",
+        "formattedAddress": "6620 Fenwick Rd, Unit 218, Austin, TX 78702",
+        "addressLine1": "6620 Fenwick Rd",
+        "addressLine2": "Unit 218",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78702",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.225169,
+        "longitude": -97.813335,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 486,
+        "yearBuilt": 2012,
+        "hoa": {
+          "fee": 222
+        },
+        "status": "Active",
+        "price": 220000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T00:45:21.672Z",
+        "daysOnMarket": 47,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4666952",
+        "listingAgent": {
+          "name": "Sage Holloway",
+          "phone": "5125550167",
+          "email": "sage.holloway@example.com",
+          "website": "https://example.com/agents/sage-holloway"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550145",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-24": {
+            "event": "Sale Listing",
+            "price": 220000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 47
+          }
+        }
+      },
+      {
+        "id": "9039-Birch-Way,-Austin,-TX-78748",
+        "formattedAddress": "9039 Birch Way, Austin, TX 78748",
+        "addressLine1": "9039 Birch Way",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78748",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.248876,
+        "longitude": -97.821884,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 2204,
+        "lotSize": 3160,
+        "yearBuilt": 1951,
+        "hoa": {
+          "fee": 336
+        },
+        "status": "Active",
+        "price": 670000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-14T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-14T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T00:27:04.577Z",
+        "daysOnMarket": 87,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8993814",
+        "listingAgent": {
+          "name": "Avery Lindqvist",
+          "phone": "5125550173",
+          "email": "avery.lindqvist@example.com",
+          "website": "https://example.com/agents/avery-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550147",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-14": {
+            "event": "Sale Listing",
+            "price": 670000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-14T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 87
+          }
+        }
+      },
+      {
+        "id": "2237-Elmstead-Ct,-Austin,-TX-78704",
+        "formattedAddress": "2237 Elmstead Ct, Austin, TX 78704",
+        "addressLine1": "2237 Elmstead Ct",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78704",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.292417,
+        "longitude": -97.636717,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2898,
+        "lotSize": 5379,
+        "yearBuilt": 2026,
+        "hoa": {
+          "fee": 101
+        },
+        "status": "Active",
+        "price": 1320000,
+        "listingType": "New Construction",
+        "listedDate": "2026-10-10T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-10T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T22:08:32.584Z",
+        "daysOnMarket": 60,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5360419",
+        "listingAgent": {
+          "name": "Logan Abernathy",
+          "phone": "5125550144",
+          "email": "logan.abernathy@example.com",
+          "website": "https://example.com/agents/logan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550187",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Sample Creek",
+          "phone": "5125550108",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2026-10-10": {
+            "event": "Sale Listing",
+            "price": 1320000,
+            "listingType": "New Construction",
+            "listedDate": "2026-10-10T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 60
+          }
+        }
+      },
+      {
+        "id": "9752-Granite-Pl,-Austin,-TX-78704",
+        "formattedAddress": "9752 Granite Pl, Austin, TX 78704",
+        "addressLine1": "9752 Granite Pl",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78704",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.24725,
+        "longitude": -97.830123,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 1592,
+        "lotSize": 9254,
+        "yearBuilt": 1994,
+        "hoa": {
+          "fee": 46
+        },
+        "status": "Active",
+        "price": 415000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-14T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-14T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T20:59:30.311Z",
+        "daysOnMarket": 86,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4580247",
+        "listingAgent": {
+          "name": "Parker Ellingwood",
+          "phone": "5125550178",
+          "email": "parker.ellingwood@example.com",
+          "website": "https://example.com/agents/parker-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550194",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-14": {
+            "event": "Sale Listing",
+            "price": 415000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-14T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 86
+          }
+        }
+      },
+      {
+        "id": "1749-Copper-Ter,-Austin,-TX-78748",
+        "formattedAddress": "1749 Copper Ter, Austin, TX 78748",
+        "addressLine1": "1749 Copper Ter",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78748",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.290272,
+        "longitude": -97.668318,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1824,
+        "lotSize": 12262,
+        "yearBuilt": 2026,
+        "status": "Active",
+        "price": 745000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-08T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T19:53:31.787Z",
+        "daysOnMarket": 62,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4518754",
+        "listingAgent": {
+          "name": "Jordan Dunmore",
+          "phone": "5125550153",
+          "email": "jordan.dunmore@example.com",
+          "website": "https://example.com/agents/jordan-dunmore"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550129",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-08": {
+            "event": "Sale Listing",
+            "price": 745000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 62
+          }
+        }
+      },
+      {
+        "id": "429-Thistle-Pl,-Apt-123,-Austin,-TX-78727",
+        "formattedAddress": "429 Thistle Pl, Apt 123, Austin, TX 78727",
+        "addressLine1": "429 Thistle Pl",
+        "addressLine2": "Apt 123",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78727",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.29394,
+        "longitude": -97.710504,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 607,
+        "yearBuilt": 1965,
+        "hoa": {
+          "fee": 441
+        },
+        "status": "Active",
+        "price": 275000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-09T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T19:20:38.298Z",
+        "daysOnMarket": 30,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1144256",
+        "listingAgent": {
+          "name": "Morgan Abernathy",
+          "phone": "5125550163",
+          "email": "morgan.abernathy@example.com",
+          "website": "https://example.com/agents/morgan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550191",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-09": {
+            "event": "Sale Listing",
+            "price": 275000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 30
+          }
+        }
+      },
+      {
+        "id": "1696-Lantern-Ter,-Austin,-TX-78751",
+        "formattedAddress": "1696 Lantern Ter, Austin, TX 78751",
+        "addressLine1": "1696 Lantern Ter",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78751",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.291949,
+        "longitude": -97.853852,
+        "propertyType": "Multi-Family",
+        "bedrooms": 7,
+        "bathrooms": 7,
+        "squareFootage": 2441,
+        "lotSize": 5388,
+        "yearBuilt": 1999,
+        "status": "Active",
+        "price": 680000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-16T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-16T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T18:19:15.729Z",
+        "daysOnMarket": 146,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9150833",
+        "listingAgent": {
+          "name": "Morgan Ellingwood",
+          "phone": "5125550161",
+          "email": "morgan.ellingwood@example.com",
+          "website": "https://example.com/agents/morgan-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550133",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-16": {
+            "event": "Sale Listing",
+            "price": 680000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-16T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 146
+          }
+        }
+      },
+      {
+        "id": "5727-Hillcrest-Cir,-Unit-104,-Austin,-TX-78727",
+        "formattedAddress": "5727 Hillcrest Cir, Unit 104, Austin, TX 78727",
+        "addressLine1": "5727 Hillcrest Cir",
+        "addressLine2": "Unit 104",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78727",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.344549,
+        "longitude": -97.659596,
+        "propertyType": "Condo",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 929,
+        "yearBuilt": 2009,
+        "hoa": {
+          "fee": 658
+        },
+        "status": "Active",
+        "price": 450000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-14T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-14T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T17:45:02.686Z",
+        "daysOnMarket": 117,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8501420",
+        "listingAgent": {
+          "name": "Reese Yardley-Moss",
+          "phone": "5125550163",
+          "email": "reese.yardleymoss@example.com",
+          "website": "https://example.com/agents/reese-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550161",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-14": {
+            "event": "Sale Listing",
+            "price": 450000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-14T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 117
+          }
+        }
+      },
+      {
+        "id": "5890-Meadow-Ter,-Apt-107,-Austin,-TX-78757",
+        "formattedAddress": "5890 Meadow Ter, Apt 107, Austin, TX 78757",
+        "addressLine1": "5890 Meadow Ter",
+        "addressLine2": "Apt 107",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78757",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.248842,
+        "longitude": -97.774011,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 722,
+        "yearBuilt": 2003,
+        "hoa": {
+          "fee": 354
+        },
+        "status": "Active",
+        "price": 495000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-25T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T17:15:45.684Z",
+        "daysOnMarket": 75,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1256314",
+        "listingAgent": {
+          "name": "Blair Ellingwood",
+          "phone": "5125550141",
+          "email": "blair.ellingwood@example.com",
+          "website": "https://example.com/agents/blair-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550143",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-25": {
+            "event": "Sale Listing",
+            "price": 495000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 75
+          }
+        }
+      },
+      {
+        "id": "3078-Granite-Dr,-Austin,-TX-78748",
+        "formattedAddress": "3078 Granite Dr, Austin, TX 78748",
+        "addressLine1": "3078 Granite Dr",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78748",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.26815,
+        "longitude": -97.837698,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1494,
+        "lotSize": 10183,
+        "yearBuilt": 1979,
+        "status": "Active",
+        "price": 355000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-26T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T17:11:39.966Z",
+        "daysOnMarket": 13,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7570629",
+        "listingAgent": {
+          "name": "Drew Castellane",
+          "phone": "5125550110",
+          "email": "drew.castellane@example.com",
+          "website": "https://example.com/agents/drew-castellane"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550185",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-26": {
+            "event": "Sale Listing",
+            "price": 355000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-26T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 13
+          }
+        }
+      },
+      {
+        "id": "3440-Copper-Ave,-Apt-224,-Austin,-TX-78727",
+        "formattedAddress": "3440 Copper Ave, Apt 224, Austin, TX 78727",
+        "addressLine1": "3440 Copper Ave",
+        "addressLine2": "Apt 224",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78727",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.186966,
+        "longitude": -97.833403,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 553,
+        "yearBuilt": 1971,
+        "hoa": {
+          "fee": 433
+        },
+        "status": "Active",
+        "price": 245000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T16:59:56.455Z",
+        "daysOnMarket": 27,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7287145",
+        "listingAgent": {
+          "name": "Harper Pemberton",
+          "phone": "5125550112",
+          "email": "harper.pemberton@example.com",
+          "website": "https://example.com/agents/harper-pemberton"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550149",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-12": {
+            "event": "Sale Listing",
+            "price": 245000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 27
+          }
+        }
+      },
+      {
+        "id": "5891-Brook-Dr,-Austin,-TX-78731",
+        "formattedAddress": "5891 Brook Dr, Austin, TX 78731",
+        "addressLine1": "5891 Brook Dr",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78731",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.21565,
+        "longitude": -97.633676,
+        "propertyType": "Land",
+        "lotSize": 10340,
+        "status": "Active",
+        "price": 110000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-15T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-15T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T16:32:10.007Z",
+        "daysOnMarket": 116,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6482148",
+        "listingAgent": {
+          "name": "Harper Vasquez-Lowe",
+          "phone": "5125550131",
+          "email": "harper.vasquezlowe@example.com",
+          "website": "https://example.com/agents/harper-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550122",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-15": {
+            "event": "Sale Listing",
+            "price": 110000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-15T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 116
+          }
+        }
+      },
+      {
+        "id": "7622-Elmstead-Dr,-Austin,-TX-78721",
+        "formattedAddress": "7622 Elmstead Dr, Austin, TX 78721",
+        "addressLine1": "7622 Elmstead Dr",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78721",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.311149,
+        "longitude": -97.728859,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1810,
+        "lotSize": 12338,
+        "yearBuilt": 1984,
+        "status": "Active",
+        "price": 860000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T15:11:40.966Z",
+        "daysOnMarket": 125,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4863740",
+        "listingAgent": {
+          "name": "Morgan Dunmore",
+          "phone": "5125550171",
+          "email": "morgan.dunmore@example.com",
+          "website": "https://example.com/agents/morgan-dunmore"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550169",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-06": {
+            "event": "Sale Listing",
+            "price": 860000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 125
+          }
+        }
+      },
+      {
+        "id": "4764-Sunset-Dr,-Austin,-TX-78727",
+        "formattedAddress": "4764 Sunset Dr, Austin, TX 78727",
+        "addressLine1": "4764 Sunset Dr",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78727",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.3408,
+        "longitude": -97.745324,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2385,
+        "lotSize": 7745,
+        "yearBuilt": 1988,
+        "status": "Active",
+        "price": 1005000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-02-23T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T14:59:22.006Z",
+        "daysOnMarket": 12,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4501509",
+        "listingAgent": {
+          "name": "Quinn Lindqvist",
+          "phone": "5125550170",
+          "email": "quinn.lindqvist@example.com",
+          "website": "https://example.com/agents/quinn-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550144",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-02-23": {
+            "event": "Sale Listing",
+            "price": 1064000,
+            "listingType": "Standard",
+            "listedDate": "2025-02-23T00:00:00.000Z",
+            "removedDate": "2025-05-21T00:00:00.000Z",
+            "daysOnMarket": 87
+          },
+          "2026-11-27": {
+            "event": "Sale Listing",
+            "price": 1005000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 12
+          }
+        }
+      },
+      {
+        "id": "2463-Ridge-Ln,-Austin,-TX-78727",
+        "formattedAddress": "2463 Ridge Ln, Austin, TX 78727",
+        "addressLine1": "2463 Ridge Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78727",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.260605,
+        "longitude": -97.621219,
+        "propertyType": "Townhouse",
+        "bedrooms": 5,
+        "bathrooms": 5,
+        "squareFootage": 3129,
+        "lotSize": 1250,
+        "yearBuilt": 2026,
+        "hoa": {
+          "fee": 331
+        },
+        "status": "Active",
+        "price": 725000,
+        "listingType": "New Construction",
+        "listedDate": "2026-09-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T14:26:19.287Z",
+        "daysOnMarket": 82,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5949678",
+        "listingAgent": {
+          "name": "Riley Ellingwood",
+          "phone": "5125550173",
+          "email": "riley.ellingwood@example.com",
+          "website": "https://example.com/agents/riley-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550195",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Demo Commons",
+          "phone": "5125550148",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2026-09-18": {
+            "event": "Sale Listing",
+            "price": 725000,
+            "listingType": "New Construction",
+            "listedDate": "2026-09-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 82
+          }
+        }
+      },
+      {
+        "id": "5794-Brook-Ave,-Austin,-TX-78704",
+        "formattedAddress": "5794 Brook Ave, Austin, TX 78704",
+        "addressLine1": "5794 Brook Ave",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78704",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.23647,
+        "longitude": -97.656167,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2448,
+        "lotSize": 9662,
+        "yearBuilt": 2014,
+        "status": "Active",
+        "price": 1105000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-17T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-17T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T13:44:56.838Z",
+        "daysOnMarket": 145,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3830535",
+        "listingAgent": {
+          "name": "Parker Lindqvist",
+          "phone": "5125550151",
+          "email": "parker.lindqvist@example.com",
+          "website": "https://example.com/agents/parker-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550147",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-17": {
+            "event": "Sale Listing",
+            "price": 1105000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-17T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 145
+          }
+        }
+      },
+      {
+        "id": "2541-Copper-Rd,-Austin,-TX-78757",
+        "formattedAddress": "2541 Copper Rd, Austin, TX 78757",
+        "addressLine1": "2541 Copper Rd",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78757",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.206528,
+        "longitude": -97.748886,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1225,
+        "lotSize": 2701,
+        "yearBuilt": 1980,
+        "hoa": {
+          "fee": 234
+        },
+        "status": "Active",
+        "price": 355000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-20T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T13:28:20.306Z",
+        "daysOnMarket": 19,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1200377",
+        "listingAgent": {
+          "name": "Logan Pemberton",
+          "phone": "5125550145",
+          "email": "logan.pemberton@example.com",
+          "website": "https://example.com/agents/logan-pemberton"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550121",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-20": {
+            "event": "Sale Listing",
+            "price": 355000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-20T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 19
+          }
+        }
+      },
+      {
+        "id": "2770-Birch-Ln,-Austin,-TX-78729",
+        "formattedAddress": "2770 Birch Ln, Austin, TX 78729",
+        "addressLine1": "2770 Birch Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78729",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.364894,
+        "longitude": -97.802532,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 1423,
+        "lotSize": 7245,
+        "yearBuilt": 1978,
+        "status": "Active",
+        "price": 935000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T13:08:13.499Z",
+        "daysOnMarket": 35,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2870830",
+        "listingAgent": {
+          "name": "Avery Whitlock",
+          "phone": "5125550140",
+          "email": "avery.whitlock@example.com",
+          "website": "https://example.com/agents/avery-whitlock"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550129",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-04": {
+            "event": "Sale Listing",
+            "price": 935000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 35
+          }
+        }
+      },
+      {
+        "id": "4115-Wren-Ln,-Austin,-TX-78748",
+        "formattedAddress": "4115 Wren Ln, Austin, TX 78748",
+        "addressLine1": "4115 Wren Ln",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78748",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.310155,
+        "longitude": -97.63653,
+        "propertyType": "Multi-Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2070,
+        "lotSize": 9983,
+        "yearBuilt": 1996,
+        "status": "Active",
+        "price": 645000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-11T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-11T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T12:20:51.774Z",
+        "daysOnMarket": 151,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3396919",
+        "listingAgent": {
+          "name": "Jordan Abernathy",
+          "phone": "5125550156",
+          "email": "jordan.abernathy@example.com",
+          "website": "https://example.com/agents/jordan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550199",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-11": {
+            "event": "Sale Listing",
+            "price": 645000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-11T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 151
+          }
+        }
+      },
+      {
+        "id": "6270-Pinecrest-Way,-Austin,-TX-78745",
+        "formattedAddress": "6270 Pinecrest Way, Austin, TX 78745",
+        "addressLine1": "6270 Pinecrest Way",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78745",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.33579,
+        "longitude": -97.732912,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1580,
+        "lotSize": 1275,
+        "yearBuilt": 2025,
+        "hoa": {
+          "fee": 109
+        },
+        "status": "Active",
+        "price": 410000,
+        "listingType": "New Construction",
+        "listedDate": "2026-07-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T12:02:55.766Z",
+        "daysOnMarket": 159,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2969049",
+        "listingAgent": {
+          "name": "Logan Castellane",
+          "phone": "5125550139",
+          "email": "logan.castellane@example.com",
+          "website": "https://example.com/agents/logan-castellane"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550197",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Demo Commons",
+          "phone": "5125550133",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2026-07-03": {
+            "event": "Sale Listing",
+            "price": 410000,
+            "listingType": "New Construction",
+            "listedDate": "2026-07-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 159
+          }
+        }
+      },
+      {
+        "id": "8069-Ridge-Rd,-#-415,-Austin,-TX-78702",
+        "formattedAddress": "8069 Ridge Rd, # 415, Austin, TX 78702",
+        "addressLine1": "8069 Ridge Rd",
+        "addressLine2": "# 415",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78702",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.317448,
+        "longitude": -97.652952,
+        "propertyType": "Condo",
+        "bedrooms": 2,
+        "bathrooms": 2.5,
+        "squareFootage": 1376,
+        "yearBuilt": 1990,
+        "hoa": {
+          "fee": 676
+        },
+        "status": "Active",
+        "price": 670000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-14T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-03-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T11:25:13.372Z",
+        "daysOnMarket": 25,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4889396",
+        "listingAgent": {
+          "name": "Harper Okafor",
+          "phone": "5125550156",
+          "email": "harper.okafor@example.com",
+          "website": "https://example.com/agents/harper-okafor"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550151",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-03-04": {
+            "event": "Sale Listing",
+            "price": 650000,
+            "listingType": "Standard",
+            "listedDate": "2025-03-04T00:00:00.000Z",
+            "removedDate": "2025-05-23T00:00:00.000Z",
+            "daysOnMarket": 80
+          },
+          "2026-11-14": {
+            "event": "Sale Listing",
+            "price": 670000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-14T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 25
+          }
+        }
+      },
+      {
+        "id": "4478-Hillcrest-Rd,-Austin,-TX-78702",
+        "formattedAddress": "4478 Hillcrest Rd, Austin, TX 78702",
+        "addressLine1": "4478 Hillcrest Rd",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78702",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.29507,
+        "longitude": -97.853099,
+        "propertyType": "Multi-Family",
+        "bedrooms": 5,
+        "bathrooms": 5.5,
+        "squareFootage": 2174,
+        "lotSize": 10940,
+        "yearBuilt": 1992,
+        "status": "Active",
+        "price": 650000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T10:16:25.899Z",
+        "daysOnMarket": 159,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7174380",
+        "listingAgent": {
+          "name": "Jordan Dunmore",
+          "phone": "5125550126",
+          "email": "jordan.dunmore@example.com",
+          "website": "https://example.com/agents/jordan-dunmore"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550165",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-03": {
+            "event": "Sale Listing",
+            "price": 650000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 159
+          }
+        }
+      },
+      {
+        "id": "3758-Willow-Ter,-Austin,-TX-78702",
+        "formattedAddress": "3758 Willow Ter, Austin, TX 78702",
+        "addressLine1": "3758 Willow Ter",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78702",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.272327,
+        "longitude": -97.77613,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 1879,
+        "lotSize": 10578,
+        "yearBuilt": 1958,
+        "status": "Active",
+        "price": 335000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-21T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-21T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T02:03:49.110Z",
+        "daysOnMarket": 18,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2973110",
+        "listingAgent": {
+          "name": "Parker Castellane",
+          "phone": "5125550162",
+          "email": "parker.castellane@example.com",
+          "website": "https://example.com/agents/parker-castellane"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550174",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-21": {
+            "event": "Sale Listing",
+            "price": 335000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-21T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 18
+          }
+        }
+      },
+      {
+        "id": "3152-Granite-Dr,-Austin,-TX-78757",
+        "formattedAddress": "3152 Granite Dr, Austin, TX 78757",
+        "addressLine1": "3152 Granite Dr",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78757",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.271934,
+        "longitude": -97.688948,
+        "propertyType": "Land",
+        "lotSize": 20773,
+        "status": "Active",
+        "price": 290000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-02-17T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T23:03:34.125Z",
+        "daysOnMarket": 60,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7782292",
+        "listingAgent": {
+          "name": "Emerson Pemberton",
+          "phone": "5125550191",
+          "email": "emerson.pemberton@example.com",
+          "website": "https://example.com/agents/emerson-pemberton"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550117",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-02-17": {
+            "event": "Sale Listing",
+            "price": 291000,
+            "listingType": "Standard",
+            "listedDate": "2025-02-17T00:00:00.000Z",
+            "removedDate": "2025-05-22T00:00:00.000Z",
+            "daysOnMarket": 94
+          },
+          "2026-10-09": {
+            "event": "Sale Listing",
+            "price": 290000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 60
+          }
+        }
+      },
+      {
+        "id": "8247-Thistle-Rd,-Austin,-TX-78757",
+        "formattedAddress": "8247 Thistle Rd, Austin, TX 78757",
+        "addressLine1": "8247 Thistle Rd",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78757",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.357673,
+        "longitude": -97.7825,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1549,
+        "lotSize": 10517,
+        "yearBuilt": 2008,
+        "status": "Active",
+        "price": 720000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-09T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:40:36.076Z",
+        "daysOnMarket": 90,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7840021",
+        "listingAgent": {
+          "name": "Reese Abernathy",
+          "phone": "5125550117",
+          "email": "reese.abernathy@example.com",
+          "website": "https://example.com/agents/reese-abernathy"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550137",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-09": {
+            "event": "Sale Listing",
+            "price": 720000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 90
+          }
+        }
+      },
+      {
+        "id": "9404-Brook-Ct,-Austin,-TX-78721",
+        "formattedAddress": "9404 Brook Ct, Austin, TX 78721",
+        "addressLine1": "9404 Brook Ct",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78721",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.2001,
+        "longitude": -97.645018,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1182,
+        "lotSize": 9267,
+        "yearBuilt": 1972,
+        "status": "Active",
+        "price": 315000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-09T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:35:35.849Z",
+        "daysOnMarket": 29,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3686088",
+        "listingAgent": {
+          "name": "Avery Pemberton",
+          "phone": "5125550107",
+          "email": "avery.pemberton@example.com",
+          "website": "https://example.com/agents/avery-pemberton"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550116",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-09": {
+            "event": "Sale Listing",
+            "price": 315000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 29
+          }
+        }
+      },
+      {
+        "id": "1654-Juniper-Rd,-Austin,-TX-78702",
+        "formattedAddress": "1654 Juniper Rd, Austin, TX 78702",
+        "addressLine1": "1654 Juniper Rd",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78702",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.347819,
+        "longitude": -97.794015,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 1.5,
+        "squareFootage": 1156,
+        "lotSize": 7146,
+        "yearBuilt": 2023,
+        "status": "Active",
+        "price": 870000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-14T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-14T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:14:50.512Z",
+        "daysOnMarket": 24,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9547987",
+        "listingAgent": {
+          "name": "Harper Dunmore",
+          "phone": "5125550143",
+          "email": "harper.dunmore@example.com",
+          "website": "https://example.com/agents/harper-dunmore"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550136",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-14": {
+            "event": "Sale Listing",
+            "price": 870000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-14T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 24
+          }
+        }
+      },
+      {
+        "id": "2665-Riverbend-Pl,-Austin,-TX-78721",
+        "formattedAddress": "2665 Riverbend Pl, Austin, TX 78721",
+        "addressLine1": "2665 Riverbend Pl",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78721",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.29989,
+        "longitude": -97.739917,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 1996,
+        "lotSize": 10241,
+        "yearBuilt": 2005,
+        "status": "Active",
+        "price": 580000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-23T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-23T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:55:18.294Z",
+        "daysOnMarket": 76,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6616892",
+        "listingAgent": {
+          "name": "Casey Lindqvist",
+          "phone": "5125550139",
+          "email": "casey.lindqvist@example.com",
+          "website": "https://example.com/agents/casey-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550165",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-23": {
+            "event": "Sale Listing",
+            "price": 580000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-23T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 76
+          }
+        }
+      },
+      {
+        "id": "5367-Juniper-Ct,-Apt-209,-Austin,-TX-78757",
+        "formattedAddress": "5367 Juniper Ct, Apt 209, Austin, TX 78757",
+        "addressLine1": "5367 Juniper Ct",
+        "addressLine2": "Apt 209",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78757",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.29665,
+        "longitude": -97.852958,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 717,
+        "yearBuilt": 2009,
+        "hoa": {
+          "fee": 455
+        },
+        "status": "Active",
+        "price": 460000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-22T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-22T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:54:57.024Z",
+        "daysOnMarket": 77,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7752113",
+        "listingAgent": {
+          "name": "Parker Pemberton",
+          "phone": "5125550137",
+          "email": "parker.pemberton@example.com",
+          "website": "https://example.com/agents/parker-pemberton"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550191",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-22": {
+            "event": "Sale Listing",
+            "price": 460000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-22T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 77
+          }
+        }
+      },
+      {
+        "id": "9191-Hillcrest-Ave,-Austin,-TX-78751",
+        "formattedAddress": "9191 Hillcrest Ave, Austin, TX 78751",
+        "addressLine1": "9191 Hillcrest Ave",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78751",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.352712,
+        "longitude": -97.671855,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2988,
+        "lotSize": 11881,
+        "yearBuilt": 1970,
+        "status": "Active",
+        "price": 1415000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-19T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-11-14T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:39:39.632Z",
+        "daysOnMarket": 80,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7222455",
+        "listingAgent": {
+          "name": "Reese Whitlock",
+          "phone": "5125550127",
+          "email": "reese.whitlock@example.com",
+          "website": "https://example.com/agents/reese-whitlock"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550167",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-11-14": {
+            "event": "Sale Listing",
+            "price": 1499000,
+            "listingType": "Standard",
+            "listedDate": "2024-11-14T00:00:00.000Z",
+            "removedDate": "2024-12-25T00:00:00.000Z",
+            "daysOnMarket": 41
+          },
+          "2026-09-19": {
+            "event": "Sale Listing",
+            "price": 1415000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-19T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 80
+          }
+        }
+      },
+      {
+        "id": "3039-Saddle-Ter,-Austin,-TX-78751",
+        "formattedAddress": "3039 Saddle Ter, Austin, TX 78751",
+        "addressLine1": "3039 Saddle Ter",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78751",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.347656,
+        "longitude": -97.680254,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 2109,
+        "lotSize": 1284,
+        "yearBuilt": 2024,
+        "hoa": {
+          "fee": 100
+        },
+        "status": "Active",
+        "price": 745000,
+        "listingType": "Standard",
+        "listedDate": "2026-12-02T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-02T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:35:28.654Z",
+        "daysOnMarket": 6,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5095384",
+        "listingAgent": {
+          "name": "Logan Lindqvist",
+          "phone": "5125550105",
+          "email": "logan.lindqvist@example.com",
+          "website": "https://example.com/agents/logan-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550173",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-02": {
+            "event": "Sale Listing",
+            "price": 745000,
+            "listingType": "Standard",
+            "listedDate": "2026-12-02T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 6
+          }
+        }
+      },
+      {
+        "id": "6477-Larkspur-Cir,-Apt-312,-Austin,-TX-78745",
+        "formattedAddress": "6477 Larkspur Cir, Apt 312, Austin, TX 78745",
+        "addressLine1": "6477 Larkspur Cir",
+        "addressLine2": "Apt 312",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78745",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.199694,
+        "longitude": -97.718197,
+        "propertyType": "Condo",
+        "bedrooms": 2,
+        "bathrooms": 2.5,
+        "squareFootage": 810,
+        "yearBuilt": 1981,
+        "hoa": {
+          "fee": 245
+        },
+        "status": "Active",
+        "price": 215000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-22T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-22T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:08:38.032Z",
+        "daysOnMarket": 47,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5942730",
+        "listingAgent": {
+          "name": "Emerson Pemberton",
+          "phone": "5125550136",
+          "email": "emerson.pemberton@example.com",
+          "website": "https://example.com/agents/emerson-pemberton"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550157",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-22": {
+            "event": "Sale Listing",
+            "price": 215000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-22T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 47
+          }
+        }
+      },
+      {
+        "id": "4898-Pinecrest-Pl,-Unit-106,-Austin,-TX-78748",
+        "formattedAddress": "4898 Pinecrest Pl, Unit 106, Austin, TX 78748",
+        "addressLine1": "4898 Pinecrest Pl",
+        "addressLine2": "Unit 106",
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78748",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.276564,
+        "longitude": -97.781516,
+        "propertyType": "Condo",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1403,
+        "yearBuilt": 1957,
+        "hoa": {
+          "fee": 282
+        },
+        "status": "Active",
+        "price": 515000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-26T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T16:34:35.175Z",
+        "daysOnMarket": 73,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6653127",
+        "listingAgent": {
+          "name": "Blair Pemberton",
+          "phone": "5125550196",
+          "email": "blair.pemberton@example.com",
+          "website": "https://example.com/agents/blair-pemberton"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550172",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-26": {
+            "event": "Sale Listing",
+            "price": 515000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-26T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 73
+          }
+        }
+      },
+      {
+        "id": "4688-Harbor-Ave,-Austin,-TX-78748",
+        "formattedAddress": "4688 Harbor Ave, Austin, TX 78748",
+        "addressLine1": "4688 Harbor Ave",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78748",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.263173,
+        "longitude": -97.789811,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 1542,
+        "lotSize": 6918,
+        "yearBuilt": 2023,
+        "hoa": {
+          "fee": 58
+        },
+        "status": "Active",
+        "price": 330000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-11-07T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T14:23:22.002Z",
+        "daysOnMarket": 126,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5252040",
+        "listingAgent": {
+          "name": "Avery Quillfeather",
+          "phone": "5125550199",
+          "email": "avery.quillfeather@example.com",
+          "website": "https://example.com/agents/avery-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550160",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-11-07": {
+            "event": "Sale Listing",
+            "price": 354000,
+            "listingType": "Standard",
+            "listedDate": "2024-11-07T00:00:00.000Z",
+            "removedDate": "2025-01-30T00:00:00.000Z",
+            "daysOnMarket": 84
+          },
+          "2026-08-04": {
+            "event": "Sale Listing",
+            "price": 330000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 126
+          }
+        }
+      },
+      {
+        "id": "8430-Oak-Rd,-Austin,-TX-78751",
+        "formattedAddress": "8430 Oak Rd, Austin, TX 78751",
+        "addressLine1": "8430 Oak Rd",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78751",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.317534,
+        "longitude": -97.690637,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1380,
+        "lotSize": 5301,
+        "yearBuilt": 2026,
+        "hoa": {
+          "fee": 107
+        },
+        "status": "Active",
+        "price": 315000,
+        "listingType": "New Construction",
+        "listedDate": "2026-09-13T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-08-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T13:36:31.530Z",
+        "daysOnMarket": 86,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4008935",
+        "listingAgent": {
+          "name": "Harper Rasmussen",
+          "phone": "5125550101",
+          "email": "harper.rasmussen@example.com",
+          "website": "https://example.com/agents/harper-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "5125550150",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Demo Commons",
+          "phone": "5125550179",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2024-08-27": {
+            "event": "Sale Listing",
+            "price": 308000,
+            "listingType": "Standard",
+            "listedDate": "2024-08-27T00:00:00.000Z",
+            "removedDate": "2024-11-28T00:00:00.000Z",
+            "daysOnMarket": 93
+          },
+          "2026-09-13": {
+            "event": "Sale Listing",
+            "price": 315000,
+            "listingType": "New Construction",
+            "listedDate": "2026-09-13T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 86
+          }
+        }
+      },
+      {
+        "id": "8165-Sunset-Rd,-Austin,-TX-78741",
+        "formattedAddress": "8165 Sunset Rd, Austin, TX 78741",
+        "addressLine1": "8165 Sunset Rd",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78741",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.313238,
+        "longitude": -97.641245,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2285,
+        "lotSize": 8200,
+        "yearBuilt": 1982,
+        "status": "Active",
+        "price": 1380000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-08T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T13:11:39.847Z",
+        "daysOnMarket": 91,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7072628",
+        "listingAgent": {
+          "name": "Rowan Pemberton",
+          "phone": "5125550163",
+          "email": "rowan.pemberton@example.com",
+          "website": "https://example.com/agents/rowan-pemberton"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "5125550187",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-08": {
+            "event": "Sale Listing",
+            "price": 1380000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 91
+          }
+        }
+      },
+      {
+        "id": "856-Orchard-Ter,-Austin,-TX-78704",
+        "formattedAddress": "856 Orchard Ter, Austin, TX 78704",
+        "addressLine1": "856 Orchard Ter",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78704",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.184606,
+        "longitude": -97.747801,
+        "propertyType": "Land",
+        "lotSize": 63338,
+        "status": "Active",
+        "price": 145000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-08-25T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T12:36:07.841Z",
+        "daysOnMarket": 72,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7894526",
+        "listingAgent": {
+          "name": "Logan Whitlock",
+          "phone": "5125550152",
+          "email": "logan.whitlock@example.com",
+          "website": "https://example.com/agents/logan-whitlock"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "5125550166",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-08-25": {
+            "event": "Sale Listing",
+            "price": 141000,
+            "listingType": "Standard",
+            "listedDate": "2025-08-25T00:00:00.000Z",
+            "removedDate": "2025-12-10T00:00:00.000Z",
+            "daysOnMarket": 107
+          },
+          "2026-09-27": {
+            "event": "Sale Listing",
+            "price": 145000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 72
+          }
+        }
+      },
+      {
+        "id": "853-Cedar-Pl,-Austin,-TX-78704",
+        "formattedAddress": "853 Cedar Pl, Austin, TX 78704",
+        "addressLine1": "853 Cedar Pl",
+        "addressLine2": null,
+        "city": "Austin",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "78704",
+        "county": "Travis",
+        "countyFips": "453",
+        "latitude": 30.316467,
+        "longitude": -97.816126,
+        "propertyType": "Manufactured",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1484,
+        "lotSize": 7754,
+        "yearBuilt": 1987,
+        "status": "Active",
+        "price": 145000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-30T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-30T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T10:39:30.521Z",
+        "daysOnMarket": 131,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3669237",
+        "listingAgent": {
+          "name": "Logan Okafor",
+          "phone": "5125550183",
+          "email": "logan.okafor@example.com",
+          "website": "https://example.com/agents/logan-okafor"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "5125550115",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-30": {
+            "event": "Sale Listing",
+            "price": 145000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-30T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 131
+          }
+        }
+      }
+    ]
+  }
+}

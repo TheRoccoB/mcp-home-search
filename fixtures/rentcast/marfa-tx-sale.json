@@ -1,0 +1,2263 @@
+{
+  "synthetic": true,
+  "name": "marfa-tx-sale",
+  "description": "SYNTHETIC data, not real listings: homes and land for sale in Marfa, TX. Every home, address, person, office and MLS number is made up. Replace with scripts/record-fixtures.ts.",
+  "kind": "sale",
+  "query": {
+    "kind": "sale",
+    "location": {
+      "kind": "city",
+      "city": "Marfa",
+      "state": "TX"
+    },
+    "limit": 500
+  },
+  "queryKey": "/v1/listings/sale?city=Marfa&state=TX&status=Active&limit=500",
+  "recordedAt": "2026-12-11T06:00:00.000Z",
+  "response": {
+    "status": 200,
+    "headers": {
+      "x-limit": "500",
+      "x-offset": "0"
+    },
+    "body": [
+      {
+        "id": "1159-Elmstead-Cir,-Marfa,-TX-79843",
+        "formattedAddress": "1159 Elmstead Cir, Marfa, TX 79843",
+        "addressLine1": "1159 Elmstead Cir",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.315095,
+        "longitude": -104.041855,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 1879,
+        "lotSize": 19437,
+        "yearBuilt": 1962,
+        "status": "Active",
+        "price": 575000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-07-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T02:47:10.717Z",
+        "daysOnMarket": 84,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5372023",
+        "listingAgent": {
+          "name": "Blair Quillfeather",
+          "phone": "4325550187",
+          "email": "blair.quillfeather@example.com",
+          "website": "https://example.com/agents/blair-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "4325550123",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-07-26": {
+            "event": "Sale Listing",
+            "price": 569000,
+            "listingType": "Standard",
+            "listedDate": "2025-07-26T00:00:00.000Z",
+            "removedDate": "2025-09-15T00:00:00.000Z",
+            "daysOnMarket": 51
+          },
+          "2026-09-18": {
+            "event": "Sale Listing",
+            "price": 575000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 84
+          }
+        }
+      },
+      {
+        "id": "1038-Saddle-Ave,-Marfa,-TX-79843",
+        "formattedAddress": "1038 Saddle Ave, Marfa, TX 79843",
+        "addressLine1": "1038 Saddle Ave",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.322077,
+        "longitude": -104.045389,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 3012,
+        "lotSize": 12457,
+        "yearBuilt": 2008,
+        "status": "Active",
+        "price": 1160000,
+        "listingType": "Standard",
+        "listedDate": "2025-10-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-10-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T01:15:43.336Z",
+        "daysOnMarket": 413,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6515788",
+        "listingAgent": {
+          "name": "Parker Lindqvist",
+          "phone": "4325550165",
+          "email": "parker.lindqvist@example.com",
+          "website": "https://example.com/agents/parker-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "4325550191",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-10-24": {
+            "event": "Sale Listing",
+            "price": 1160000,
+            "listingType": "Standard",
+            "listedDate": "2025-10-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 413
+          }
+        }
+      },
+      {
+        "id": "4076-Sunset-Rd,-Marfa,-TX-79843",
+        "formattedAddress": "4076 Sunset Rd, Marfa, TX 79843",
+        "addressLine1": "4076 Sunset Rd",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.330805,
+        "longitude": -103.993291,
+        "propertyType": "Multi-Family",
+        "bedrooms": 5,
+        "bathrooms": 4.5,
+        "squareFootage": 3601,
+        "lotSize": 37845,
+        "yearBuilt": 2013,
+        "status": "Active",
+        "price": 875000,
+        "listingType": "Standard",
+        "listedDate": "2026-05-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-05-25T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T01:13:29.050Z",
+        "daysOnMarket": 200,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5696723",
+        "listingAgent": {
+          "name": "Rowan Marchetti",
+          "phone": "4325550195",
+          "email": "rowan.marchetti@example.com",
+          "website": "https://example.com/agents/rowan-marchetti"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "4325550115",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-05-25": {
+            "event": "Sale Listing",
+            "price": 875000,
+            "listingType": "Standard",
+            "listedDate": "2026-05-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 200
+          }
+        }
+      },
+      {
+        "id": "4986-Pinecrest-Ct,-Marfa,-TX-79843",
+        "formattedAddress": "4986 Pinecrest Ct, Marfa, TX 79843",
+        "addressLine1": "4986 Pinecrest Ct",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.318839,
+        "longitude": -103.996224,
+        "propertyType": "Land",
+        "lotSize": 263851,
+        "status": "Active",
+        "price": 220000,
+        "listingType": "Standard",
+        "listedDate": "2026-02-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-02-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T22:57:11.845Z",
+        "daysOnMarket": 295,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2236343",
+        "listingAgent": {
+          "name": "Logan Marchetti",
+          "phone": "4325550110",
+          "email": "logan.marchetti@example.com",
+          "website": "https://example.com/agents/logan-marchetti"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550190",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-02-18": {
+            "event": "Sale Listing",
+            "price": 220000,
+            "listingType": "Standard",
+            "listedDate": "2026-02-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 295
+          }
+        }
+      },
+      {
+        "id": "5823-Willow-Cir,-Marfa,-TX-79843",
+        "formattedAddress": "5823 Willow Cir, Marfa, TX 79843",
+        "addressLine1": "5823 Willow Cir",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.288903,
+        "longitude": -104.047749,
+        "propertyType": "Land",
+        "lotSize": 179962,
+        "status": "Active",
+        "price": 115000,
+        "listingType": "Standard",
+        "listedDate": "2025-10-16T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-10-16T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T22:52:01.913Z",
+        "daysOnMarket": 420,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9499348",
+        "listingAgent": {
+          "name": "Harper Quillfeather",
+          "phone": "4325550137",
+          "email": "harper.quillfeather@example.com",
+          "website": "https://example.com/agents/harper-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "4325550182",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-10-16": {
+            "event": "Sale Listing",
+            "price": 115000,
+            "listingType": "Standard",
+            "listedDate": "2025-10-16T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 420
+          }
+        }
+      },
+      {
+        "id": "7481-Larkspur-Cir,-Marfa,-TX-79843",
+        "formattedAddress": "7481 Larkspur Cir, Marfa, TX 79843",
+        "addressLine1": "7481 Larkspur Cir",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.279192,
+        "longitude": -104.028835,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2044,
+        "lotSize": 16090,
+        "yearBuilt": 1920,
+        "hoa": {
+          "fee": 134
+        },
+        "status": "Active",
+        "price": 175000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-16T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-16T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T22:11:56.760Z",
+        "daysOnMarket": 116,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4814062",
+        "listingAgent": {
+          "name": "Harper Abernathy",
+          "phone": "4325550197",
+          "email": "harper.abernathy@example.com",
+          "website": "https://example.com/agents/harper-abernathy"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "4325550170",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-16": {
+            "event": "Sale Listing",
+            "price": 175000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-16T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 116
+          }
+        }
+      },
+      {
+        "id": "8679-Meadow-Rd,-Marfa,-TX-79843",
+        "formattedAddress": "8679 Meadow Rd, Marfa, TX 79843",
+        "addressLine1": "8679 Meadow Rd",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.327542,
+        "longitude": -104.042464,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 2034,
+        "lotSize": 19474,
+        "yearBuilt": 2000,
+        "status": "Active",
+        "price": 440000,
+        "listingType": "Foreclosure",
+        "listedDate": "2026-09-17T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-17T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T17:58:17.775Z",
+        "daysOnMarket": 84,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5548380",
+        "listingAgent": {
+          "name": "Riley Lindqvist",
+          "phone": "4325550157",
+          "email": "riley.lindqvist@example.com",
+          "website": "https://example.com/agents/riley-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "4325550128",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-17": {
+            "event": "Sale Listing",
+            "price": 440000,
+            "listingType": "Foreclosure",
+            "listedDate": "2026-09-17T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 84
+          }
+        }
+      },
+      {
+        "id": "5503-Sycamore-Ter,-Marfa,-TX-79843",
+        "formattedAddress": "5503 Sycamore Ter, Marfa, TX 79843",
+        "addressLine1": "5503 Sycamore Ter",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.342011,
+        "longitude": -104.003395,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1627,
+        "lotSize": 42813,
+        "yearBuilt": 1934,
+        "status": "Active",
+        "price": 480000,
+        "listingType": "Standard",
+        "listedDate": "2025-12-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-12-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T17:54:57.135Z",
+        "daysOnMarket": 372,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8629939",
+        "listingAgent": {
+          "name": "Casey Rasmussen",
+          "phone": "4325550104",
+          "email": "casey.rasmussen@example.com",
+          "website": "https://example.com/agents/casey-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "4325550107",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-12-03": {
+            "event": "Sale Listing",
+            "price": 480000,
+            "listingType": "Standard",
+            "listedDate": "2025-12-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 372
+          }
+        }
+      },
+      {
+        "id": "2724-Birch-Ave,-Marfa,-TX-79843",
+        "formattedAddress": "2724 Birch Ave, Marfa, TX 79843",
+        "addressLine1": "2724 Birch Ave",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.297251,
+        "longitude": -104.02928,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1600,
+        "lotSize": 10588,
+        "yearBuilt": 1964,
+        "status": "Active",
+        "price": 320000,
+        "listingType": "Standard",
+        "listedDate": "2025-11-17T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-11-17T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T16:11:42.211Z",
+        "daysOnMarket": 388,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8931350",
+        "listingAgent": {
+          "name": "Casey Vasquez-Lowe",
+          "phone": "4325550148",
+          "email": "casey.vasquezlowe@example.com",
+          "website": "https://example.com/agents/casey-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550123",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-11-17": {
+            "event": "Sale Listing",
+            "price": 320000,
+            "listingType": "Standard",
+            "listedDate": "2025-11-17T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 388
+          }
+        }
+      },
+      {
+        "id": "3238-Hillcrest-Pl,-Marfa,-TX-79843",
+        "formattedAddress": "3238 Hillcrest Pl, Marfa, TX 79843",
+        "addressLine1": "3238 Hillcrest Pl",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.309186,
+        "longitude": -103.98498,
+        "propertyType": "Land",
+        "lotSize": 159236,
+        "status": "Active",
+        "price": 45000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-09-30T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T11:16:53.838Z",
+        "daysOnMarket": 138,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1598897",
+        "listingAgent": {
+          "name": "Rowan Lindqvist",
+          "phone": "4325550194",
+          "email": "rowan.lindqvist@example.com",
+          "website": "https://example.com/agents/rowan-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "4325550143",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-09-30": {
+            "event": "Sale Listing",
+            "price": 45000,
+            "listingType": "Standard",
+            "listedDate": "2025-09-30T00:00:00.000Z",
+            "removedDate": "2025-12-11T00:00:00.000Z",
+            "daysOnMarket": 72
+          },
+          "2026-07-25": {
+            "event": "Sale Listing",
+            "price": 45000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 138
+          }
+        }
+      },
+      {
+        "id": "8987-Larkspur-Way,-Marfa,-TX-79843",
+        "formattedAddress": "8987 Larkspur Way, Marfa, TX 79843",
+        "addressLine1": "8987 Larkspur Way",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.282607,
+        "longitude": -104.023467,
+        "propertyType": "Land",
+        "lotSize": 227109,
+        "status": "Active",
+        "price": 225000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-05-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T11:00:03.906Z",
+        "daysOnMarket": 66,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1675452",
+        "listingAgent": {
+          "name": "Jordan Quillfeather",
+          "phone": "4325550194",
+          "email": "jordan.quillfeather@example.com",
+          "website": "https://example.com/agents/jordan-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "4325550157",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-05-12": {
+            "event": "Sale Listing",
+            "price": 226000,
+            "listingType": "Standard",
+            "listedDate": "2024-05-12T00:00:00.000Z",
+            "removedDate": "2024-07-24T00:00:00.000Z",
+            "daysOnMarket": 73
+          },
+          "2026-10-05": {
+            "event": "Sale Listing",
+            "price": 225000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 66
+          }
+        }
+      },
+      {
+        "id": "4439-Aspen-Ave,-Marfa,-TX-79843",
+        "formattedAddress": "4439 Aspen Ave, Marfa, TX 79843",
+        "addressLine1": "4439 Aspen Ave",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.303258,
+        "longitude": -104.03585,
+        "propertyType": "Land",
+        "lotSize": 222301,
+        "status": "Active",
+        "price": 225000,
+        "listingType": "Standard",
+        "listedDate": "2026-02-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-02-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T10:56:09.328Z",
+        "daysOnMarket": 295,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9773713",
+        "listingAgent": {
+          "name": "Jordan Yardley-Moss",
+          "phone": "4325550163",
+          "email": "jordan.yardleymoss@example.com",
+          "website": "https://example.com/agents/jordan-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "4325550120",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-02-18": {
+            "event": "Sale Listing",
+            "price": 225000,
+            "listingType": "Standard",
+            "listedDate": "2026-02-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 295
+          }
+        }
+      },
+      {
+        "id": "8478-Copper-Rd,-Marfa,-TX-79843",
+        "formattedAddress": "8478 Copper Rd, Marfa, TX 79843",
+        "addressLine1": "8478 Copper Rd",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.307501,
+        "longitude": -104.000242,
+        "propertyType": "Multi-Family",
+        "bedrooms": 8,
+        "bathrooms": 8,
+        "squareFootage": 3932,
+        "lotSize": 18772,
+        "yearBuilt": 1965,
+        "status": "Active",
+        "price": 385000,
+        "listingType": "Standard",
+        "listedDate": "2026-02-28T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-02-28T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T10:05:55.080Z",
+        "daysOnMarket": 285,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8450904",
+        "listingAgent": {
+          "name": "Emerson Abernathy",
+          "phone": "4325550110",
+          "email": "emerson.abernathy@example.com",
+          "website": "https://example.com/agents/emerson-abernathy"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "4325550103",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-02-28": {
+            "event": "Sale Listing",
+            "price": 385000,
+            "listingType": "Standard",
+            "listedDate": "2026-02-28T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 285
+          }
+        }
+      },
+      {
+        "id": "9231-Elmstead-Ter,-Marfa,-TX-79843",
+        "formattedAddress": "9231 Elmstead Ter, Marfa, TX 79843",
+        "addressLine1": "9231 Elmstead Ter",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.338862,
+        "longitude": -104.001877,
+        "propertyType": "Manufactured",
+        "bedrooms": 5,
+        "bathrooms": 5,
+        "squareFootage": 3460,
+        "lotSize": 12192,
+        "yearBuilt": 1945,
+        "status": "Active",
+        "price": 152500,
+        "listingType": "Standard",
+        "listedDate": "2026-03-26T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-03-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T05:23:29.870Z",
+        "daysOnMarket": 259,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8183140",
+        "listingAgent": {
+          "name": "Reese Quillfeather",
+          "phone": "4325550140",
+          "email": "reese.quillfeather@example.com",
+          "website": "https://example.com/agents/reese-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "4325550187",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-03-26": {
+            "event": "Sale Listing",
+            "price": 152500,
+            "listingType": "Standard",
+            "listedDate": "2026-03-26T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 259
+          }
+        }
+      },
+      {
+        "id": "1491-Prairie-Cir,-Marfa,-TX-79843",
+        "formattedAddress": "1491 Prairie Cir, Marfa, TX 79843",
+        "addressLine1": "1491 Prairie Cir",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.304115,
+        "longitude": -104.04747,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 1866,
+        "lotSize": 42114,
+        "yearBuilt": 2007,
+        "status": "Active",
+        "price": 505000,
+        "listingType": "Standard",
+        "listedDate": "2026-05-30T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-05-30T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T05:23:14.366Z",
+        "daysOnMarket": 194,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2918892",
+        "listingAgent": {
+          "name": "Emerson Yardley-Moss",
+          "phone": "4325550195",
+          "email": "emerson.yardleymoss@example.com",
+          "website": "https://example.com/agents/emerson-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "4325550112",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-05-30": {
+            "event": "Sale Listing",
+            "price": 505000,
+            "listingType": "Standard",
+            "listedDate": "2026-05-30T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 194
+          }
+        }
+      },
+      {
+        "id": "8671-Pinecrest-Way,-Marfa,-TX-79843",
+        "formattedAddress": "8671 Pinecrest Way, Marfa, TX 79843",
+        "addressLine1": "8671 Pinecrest Way",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.298933,
+        "longitude": -104.043539,
+        "propertyType": "Manufactured",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 1524,
+        "lotSize": 41901,
+        "yearBuilt": 1945,
+        "status": "Active",
+        "price": 56500,
+        "listingType": "Standard",
+        "listedDate": "2026-02-01T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-02-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T03:25:57.002Z",
+        "daysOnMarket": 312,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9843148",
+        "listingAgent": {
+          "name": "Logan Castellane",
+          "phone": "4325550175",
+          "email": "logan.castellane@example.com",
+          "website": "https://example.com/agents/logan-castellane"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550169",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-02-01": {
+            "event": "Sale Listing",
+            "price": 56500,
+            "listingType": "Standard",
+            "listedDate": "2026-02-01T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 312
+          }
+        }
+      },
+      {
+        "id": "4868-Maple-Ave,-Marfa,-TX-79843",
+        "formattedAddress": "4868 Maple Ave, Marfa, TX 79843",
+        "addressLine1": "4868 Maple Ave",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.326794,
+        "longitude": -104.049696,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 1633,
+        "lotSize": 33578,
+        "yearBuilt": 2020,
+        "status": "Active",
+        "price": 720000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T01:28:31.488Z",
+        "daysOnMarket": 35,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4630550",
+        "listingAgent": {
+          "name": "Quinn Quillfeather",
+          "phone": "4325550168",
+          "email": "quinn.quillfeather@example.com",
+          "website": "https://example.com/agents/quinn-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550164",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-05": {
+            "event": "Sale Listing",
+            "price": 720000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 35
+          }
+        }
+      },
+      {
+        "id": "3385-Thistle-Cir,-Marfa,-TX-79843",
+        "formattedAddress": "3385 Thistle Cir, Marfa, TX 79843",
+        "addressLine1": "3385 Thistle Cir",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.320005,
+        "longitude": -104.050077,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1339,
+        "lotSize": 25541,
+        "yearBuilt": 1982,
+        "hoa": {
+          "fee": 97
+        },
+        "status": "Active",
+        "price": 165000,
+        "listingType": "Standard",
+        "listedDate": "2025-10-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-10-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T23:49:09.193Z",
+        "daysOnMarket": 411,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9631778",
+        "listingAgent": {
+          "name": "Sage Castellane",
+          "phone": "4325550127",
+          "email": "sage.castellane@example.com",
+          "website": "https://example.com/agents/sage-castellane"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "4325550198",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-10-24": {
+            "event": "Sale Listing",
+            "price": 165000,
+            "listingType": "Standard",
+            "listedDate": "2025-10-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 411
+          }
+        }
+      },
+      {
+        "id": "2072-Harbor-Ave,-Marfa,-TX-79843",
+        "formattedAddress": "2072 Harbor Ave, Marfa, TX 79843",
+        "addressLine1": "2072 Harbor Ave",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.293658,
+        "longitude": -103.984791,
+        "propertyType": "Land",
+        "lotSize": 74175,
+        "status": "Active",
+        "price": 165000,
+        "listingType": "Standard",
+        "listedDate": "2026-03-28T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-03-28T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T23:16:49.879Z",
+        "daysOnMarket": 256,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7687604",
+        "listingAgent": {
+          "name": "Avery Marchetti",
+          "phone": "4325550186",
+          "email": "avery.marchetti@example.com",
+          "website": "https://example.com/agents/avery-marchetti"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "4325550190",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-03-28": {
+            "event": "Sale Listing",
+            "price": 165000,
+            "listingType": "Standard",
+            "listedDate": "2026-03-28T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 256
+          }
+        }
+      },
+      {
+        "id": "2764-Birch-Ave,-Marfa,-TX-79843",
+        "formattedAddress": "2764 Birch Ave, Marfa, TX 79843",
+        "addressLine1": "2764 Birch Ave",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.322306,
+        "longitude": -104.04103,
+        "propertyType": "Manufactured",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 1490,
+        "lotSize": 20822,
+        "yearBuilt": 1981,
+        "status": "Active",
+        "price": 61000,
+        "listingType": "Standard",
+        "listedDate": "2026-03-20T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-03-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T22:39:33.377Z",
+        "daysOnMarket": 264,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4927480",
+        "listingAgent": {
+          "name": "Quinn Quillfeather",
+          "phone": "4325550106",
+          "email": "quinn.quillfeather@example.com",
+          "website": "https://example.com/agents/quinn-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550162",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-03-20": {
+            "event": "Sale Listing",
+            "price": 61000,
+            "listingType": "Standard",
+            "listedDate": "2026-03-20T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 264
+          }
+        }
+      },
+      {
+        "id": "4514-Oak-Pl,-Marfa,-TX-79843",
+        "formattedAddress": "4514 Oak Pl, Marfa, TX 79843",
+        "addressLine1": "4514 Oak Pl",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.275751,
+        "longitude": -104.021907,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2378,
+        "lotSize": 43316,
+        "yearBuilt": 1925,
+        "status": "Active",
+        "price": 595000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T21:27:20.248Z",
+        "daysOnMarket": 12,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8242104",
+        "listingAgent": {
+          "name": "Jordan Fairbanks",
+          "phone": "4325550169",
+          "email": "jordan.fairbanks@example.com",
+          "website": "https://example.com/agents/jordan-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550140",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-27": {
+            "event": "Sale Listing",
+            "price": 595000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 12
+          }
+        }
+      },
+      {
+        "id": "3932-Willow-Rd,-Marfa,-TX-79843",
+        "formattedAddress": "3932 Willow Rd, Marfa, TX 79843",
+        "addressLine1": "3932 Willow Rd",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.282229,
+        "longitude": -104.026983,
+        "propertyType": "Land",
+        "lotSize": 254663,
+        "status": "Active",
+        "price": 45000,
+        "listingType": "Standard",
+        "listedDate": "2026-06-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-07-29T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T16:22:46.912Z",
+        "daysOnMarket": 189,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3760831",
+        "listingAgent": {
+          "name": "Kendall Thornbury",
+          "phone": "4325550101",
+          "email": "kendall.thornbury@example.com",
+          "website": "https://example.com/agents/kendall-thornbury"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "4325550147",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-07-29": {
+            "event": "Sale Listing",
+            "price": 48000,
+            "listingType": "Standard",
+            "listedDate": "2024-07-29T00:00:00.000Z",
+            "removedDate": "2024-10-13T00:00:00.000Z",
+            "daysOnMarket": 76
+          },
+          "2026-06-03": {
+            "event": "Sale Listing",
+            "price": 45000,
+            "listingType": "Standard",
+            "listedDate": "2026-06-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 189
+          }
+        }
+      },
+      {
+        "id": "5223-Prairie-Ct,-Marfa,-TX-79843",
+        "formattedAddress": "5223 Prairie Ct, Marfa, TX 79843",
+        "addressLine1": "5223 Prairie Ct",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.316503,
+        "longitude": -103.995781,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2057,
+        "lotSize": 39974,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 905000,
+        "listingType": "New Construction",
+        "listedDate": "2026-10-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T16:11:29.514Z",
+        "daysOnMarket": 67,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5393759",
+        "listingAgent": {
+          "name": "Kendall Lindqvist",
+          "phone": "4325550137",
+          "email": "kendall.lindqvist@example.com",
+          "website": "https://example.com/agents/kendall-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "4325550188",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Sample Creek",
+          "phone": "4325550112",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2026-10-03": {
+            "event": "Sale Listing",
+            "price": 905000,
+            "listingType": "New Construction",
+            "listedDate": "2026-10-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 67
+          }
+        }
+      },
+      {
+        "id": "3711-Pinecrest-Ave,-Marfa,-TX-79843",
+        "formattedAddress": "3711 Pinecrest Ave, Marfa, TX 79843",
+        "addressLine1": "3711 Pinecrest Ave",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.312151,
+        "longitude": -103.993698,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2347,
+        "lotSize": 27873,
+        "yearBuilt": 2003,
+        "status": "Active",
+        "price": 1150000,
+        "listingType": "Standard",
+        "listedDate": "2026-06-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-03-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T15:21:38.965Z",
+        "daysOnMarket": 174,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4852333",
+        "listingAgent": {
+          "name": "Parker Marchetti",
+          "phone": "4325550168",
+          "email": "parker.marchetti@example.com",
+          "website": "https://example.com/agents/parker-marchetti"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550185",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-03-06": {
+            "event": "Sale Listing",
+            "price": 1223000,
+            "listingType": "Standard",
+            "listedDate": "2026-03-06T00:00:00.000Z",
+            "removedDate": "2026-05-12T00:00:00.000Z",
+            "daysOnMarket": 67
+          },
+          "2026-06-18": {
+            "event": "Sale Listing",
+            "price": 1150000,
+            "listingType": "Standard",
+            "listedDate": "2026-06-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 174
+          }
+        }
+      },
+      {
+        "id": "8342-Elmstead-Dr,-Marfa,-TX-79843",
+        "formattedAddress": "8342 Elmstead Dr, Marfa, TX 79843",
+        "addressLine1": "8342 Elmstead Dr",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.277829,
+        "longitude": -104.018062,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2554,
+        "lotSize": 43264,
+        "yearBuilt": 1922,
+        "status": "Active",
+        "price": 1130000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-17T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-17T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T15:19:26.425Z",
+        "daysOnMarket": 53,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6162379",
+        "listingAgent": {
+          "name": "Logan Lindqvist",
+          "phone": "4325550139",
+          "email": "logan.lindqvist@example.com",
+          "website": "https://example.com/agents/logan-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "4325550160",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-17": {
+            "event": "Sale Listing",
+            "price": 1130000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-17T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 53
+          }
+        }
+      },
+      {
+        "id": "5028-Sycamore-Way,-Marfa,-TX-79843",
+        "formattedAddress": "5028 Sycamore Way, Marfa, TX 79843",
+        "addressLine1": "5028 Sycamore Way",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.277546,
+        "longitude": -104.038978,
+        "propertyType": "Land",
+        "lotSize": 143609,
+        "status": "Active",
+        "price": 260000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T15:14:51.821Z",
+        "daysOnMarket": 157,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9369743",
+        "listingAgent": {
+          "name": "Avery Thornbury",
+          "phone": "4325550163",
+          "email": "avery.thornbury@example.com",
+          "website": "https://example.com/agents/avery-thornbury"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550142",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-05": {
+            "event": "Sale Listing",
+            "price": 260000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 157
+          }
+        }
+      },
+      {
+        "id": "6613-Thistle-Rd,-Marfa,-TX-79843",
+        "formattedAddress": "6613 Thistle Rd, Marfa, TX 79843",
+        "addressLine1": "6613 Thistle Rd",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.28522,
+        "longitude": -104.028159,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 1622,
+        "lotSize": 44820,
+        "yearBuilt": 2002,
+        "status": "Active",
+        "price": 235000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-19T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-19T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T15:11:20.766Z",
+        "daysOnMarket": 143,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1719122",
+        "listingAgent": {
+          "name": "Casey Yardley-Moss",
+          "phone": "4325550125",
+          "email": "casey.yardleymoss@example.com",
+          "website": "https://example.com/agents/casey-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "4325550151",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-19": {
+            "event": "Sale Listing",
+            "price": 235000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-19T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 143
+          }
+        }
+      },
+      {
+        "id": "8343-Juniper-Ct,-Marfa,-TX-79843",
+        "formattedAddress": "8343 Juniper Ct, Marfa, TX 79843",
+        "addressLine1": "8343 Juniper Ct",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.298121,
+        "longitude": -104.032479,
+        "propertyType": "Land",
+        "lotSize": 242229,
+        "status": "Active",
+        "price": 220000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-13T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-13T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T10:57:11.665Z",
+        "daysOnMarket": 57,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8843583",
+        "listingAgent": {
+          "name": "Kendall Whitlock",
+          "phone": "4325550152",
+          "email": "kendall.whitlock@example.com",
+          "website": "https://example.com/agents/kendall-whitlock"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "4325550190",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-13": {
+            "event": "Sale Listing",
+            "price": 220000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-13T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 57
+          }
+        }
+      },
+      {
+        "id": "6430-Riverbend-St,-Marfa,-TX-79843",
+        "formattedAddress": "6430 Riverbend St, Marfa, TX 79843",
+        "addressLine1": "6430 Riverbend St",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.294915,
+        "longitude": -104.022553,
+        "propertyType": "Land",
+        "lotSize": 152210,
+        "status": "Active",
+        "price": 30000,
+        "listingType": "Standard",
+        "listedDate": "2026-05-26T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-05-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T10:41:18.188Z",
+        "daysOnMarket": 197,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4247893",
+        "listingAgent": {
+          "name": "Morgan Lindqvist",
+          "phone": "4325550131",
+          "email": "morgan.lindqvist@example.com",
+          "website": "https://example.com/agents/morgan-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "4325550129",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-05-26": {
+            "event": "Sale Listing",
+            "price": 30000,
+            "listingType": "Standard",
+            "listedDate": "2026-05-26T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 197
+          }
+        }
+      },
+      {
+        "id": "5434-Harbor-Dr,-Marfa,-TX-79843",
+        "formattedAddress": "5434 Harbor Dr, Marfa, TX 79843",
+        "addressLine1": "5434 Harbor Dr",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.306936,
+        "longitude": -104.052395,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2275,
+        "lotSize": 14782,
+        "yearBuilt": 2002,
+        "status": "Active",
+        "price": 1115000,
+        "listingType": "Standard",
+        "listedDate": "2025-11-10T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-11-10T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T05:48:41.893Z",
+        "daysOnMarket": 394,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8638845",
+        "listingAgent": {
+          "name": "Drew Holloway",
+          "phone": "4325550163",
+          "email": "drew.holloway@example.com",
+          "website": "https://example.com/agents/drew-holloway"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "4325550136",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-11-10": {
+            "event": "Sale Listing",
+            "price": 1115000,
+            "listingType": "Standard",
+            "listedDate": "2025-11-10T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 394
+          }
+        }
+      },
+      {
+        "id": "2034-Sunset-Pl,-Marfa,-TX-79843",
+        "formattedAddress": "2034 Sunset Pl, Marfa, TX 79843",
+        "addressLine1": "2034 Sunset Pl",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.312692,
+        "longitude": -104.056457,
+        "propertyType": "Single Family",
+        "bedrooms": 6,
+        "bathrooms": 7,
+        "squareFootage": 2882,
+        "lotSize": 23744,
+        "yearBuilt": 1924,
+        "status": "Active",
+        "price": 560000,
+        "listingType": "Standard",
+        "listedDate": "2026-02-21T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-02-21T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T03:23:45.434Z",
+        "daysOnMarket": 291,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2131685",
+        "listingAgent": {
+          "name": "Parker Quillfeather",
+          "phone": "4325550183",
+          "email": "parker.quillfeather@example.com",
+          "website": "https://example.com/agents/parker-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550178",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-02-21": {
+            "event": "Sale Listing",
+            "price": 560000,
+            "listingType": "Standard",
+            "listedDate": "2026-02-21T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 291
+          }
+        }
+      },
+      {
+        "id": "7849-Saddle-Rd,-Marfa,-TX-79843",
+        "formattedAddress": "7849 Saddle Rd, Marfa, TX 79843",
+        "addressLine1": "7849 Saddle Rd",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.291438,
+        "longitude": -104.000795,
+        "propertyType": "Multi-Family",
+        "bedrooms": 6,
+        "bathrooms": 5,
+        "squareFootage": 3285,
+        "lotSize": 13304,
+        "yearBuilt": 1960,
+        "status": "Active",
+        "price": 475000,
+        "listingType": "Standard",
+        "listedDate": "2026-06-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-06-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T01:22:04.941Z",
+        "daysOnMarket": 180,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9571803",
+        "listingAgent": {
+          "name": "Emerson Marchetti",
+          "phone": "4325550177",
+          "email": "emerson.marchetti@example.com",
+          "website": "https://example.com/agents/emerson-marchetti"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "4325550180",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-06-12": {
+            "event": "Sale Listing",
+            "price": 475000,
+            "listingType": "Standard",
+            "listedDate": "2026-06-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 180
+          }
+        }
+      },
+      {
+        "id": "6837-Brook-St,-Marfa,-TX-79843",
+        "formattedAddress": "6837 Brook St, Marfa, TX 79843",
+        "addressLine1": "6837 Brook St",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.322049,
+        "longitude": -104.011358,
+        "propertyType": "Land",
+        "lotSize": 177713,
+        "status": "Active",
+        "price": 130000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-02T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-07-14T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T00:40:53.830Z",
+        "daysOnMarket": 68,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3061045",
+        "listingAgent": {
+          "name": "Kendall Holloway",
+          "phone": "4325550171",
+          "email": "kendall.holloway@example.com",
+          "website": "https://example.com/agents/kendall-holloway"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550139",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-07-14": {
+            "event": "Sale Listing",
+            "price": 125000,
+            "listingType": "Standard",
+            "listedDate": "2025-07-14T00:00:00.000Z",
+            "removedDate": "2025-10-12T00:00:00.000Z",
+            "daysOnMarket": 90
+          },
+          "2026-10-02": {
+            "event": "Sale Listing",
+            "price": 130000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-02T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 68
+          }
+        }
+      },
+      {
+        "id": "2166-Prairie-Rd,-Marfa,-TX-79843",
+        "formattedAddress": "2166 Prairie Rd, Marfa, TX 79843",
+        "addressLine1": "2166 Prairie Rd",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.290061,
+        "longitude": -103.986743,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 3129,
+        "lotSize": 20018,
+        "yearBuilt": 2013,
+        "status": "Active",
+        "price": 1220000,
+        "listingType": "Standard",
+        "listedDate": "2025-11-21T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-01-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:57:41.261Z",
+        "daysOnMarket": 382,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2952927",
+        "listingAgent": {
+          "name": "Logan Whitlock",
+          "phone": "4325550196",
+          "email": "logan.whitlock@example.com",
+          "website": "https://example.com/agents/logan-whitlock"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550161",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-01-06": {
+            "event": "Sale Listing",
+            "price": 1274000,
+            "listingType": "Standard",
+            "listedDate": "2024-01-06T00:00:00.000Z",
+            "removedDate": "2024-03-14T00:00:00.000Z",
+            "daysOnMarket": 68
+          },
+          "2025-11-21": {
+            "event": "Sale Listing",
+            "price": 1220000,
+            "listingType": "Standard",
+            "listedDate": "2025-11-21T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 382
+          }
+        }
+      },
+      {
+        "id": "957-Maple-Ln,-Marfa,-TX-79843",
+        "formattedAddress": "957 Maple Ln, Marfa, TX 79843",
+        "addressLine1": "957 Maple Ln",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.290858,
+        "longitude": -103.998811,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2090,
+        "lotSize": 28410,
+        "yearBuilt": 2026,
+        "status": "Active",
+        "price": 315000,
+        "listingType": "New Construction",
+        "listedDate": "2026-06-13T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-06-13T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:18:14.950Z",
+        "daysOnMarket": 178,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5611588",
+        "listingAgent": {
+          "name": "Riley Pemberton",
+          "phone": "4325550182",
+          "email": "riley.pemberton@example.com",
+          "website": "https://example.com/agents/riley-pemberton"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "4325550181",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Example Ridge",
+          "phone": "4325550174",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2026-06-13": {
+            "event": "Sale Listing",
+            "price": 315000,
+            "listingType": "New Construction",
+            "listedDate": "2026-06-13T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 178
+          }
+        }
+      },
+      {
+        "id": "1303-Brook-Ln,-Marfa,-TX-79843",
+        "formattedAddress": "1303 Brook Ln, Marfa, TX 79843",
+        "addressLine1": "1303 Brook Ln",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.332971,
+        "longitude": -103.996252,
+        "propertyType": "Land",
+        "lotSize": 259996,
+        "status": "Active",
+        "price": 90000,
+        "listingType": "Standard",
+        "listedDate": "2026-03-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-03-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:15:40.962Z",
+        "daysOnMarket": 278,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9891746",
+        "listingAgent": {
+          "name": "Emerson Rasmussen",
+          "phone": "4325550167",
+          "email": "emerson.rasmussen@example.com",
+          "website": "https://example.com/agents/emerson-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "4325550192",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-03-05": {
+            "event": "Sale Listing",
+            "price": 90000,
+            "listingType": "Standard",
+            "listedDate": "2026-03-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 278
+          }
+        }
+      },
+      {
+        "id": "5661-Juniper-Rd,-Marfa,-TX-79843",
+        "formattedAddress": "5661 Juniper Rd, Marfa, TX 79843",
+        "addressLine1": "5661 Juniper Rd",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.304894,
+        "longitude": -104.025259,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2854,
+        "lotSize": 8802,
+        "yearBuilt": 1948,
+        "status": "Active",
+        "price": 890000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-09-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T16:08:14.277Z",
+        "daysOnMarket": 29,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9888340",
+        "listingAgent": {
+          "name": "Casey Vasquez-Lowe",
+          "phone": "4325550179",
+          "email": "casey.vasquezlowe@example.com",
+          "website": "https://example.com/agents/casey-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "4325550142",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-09-27": {
+            "event": "Sale Listing",
+            "price": 882000,
+            "listingType": "Standard",
+            "listedDate": "2025-09-27T00:00:00.000Z",
+            "removedDate": "2025-12-21T00:00:00.000Z",
+            "daysOnMarket": 85
+          },
+          "2026-11-09": {
+            "event": "Sale Listing",
+            "price": 890000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 29
+          }
+        }
+      },
+      {
+        "id": "2358-Driftwood-Rd,-Marfa,-TX-79843",
+        "formattedAddress": "2358 Driftwood Rd, Marfa, TX 79843",
+        "addressLine1": "2358 Driftwood Rd",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.284662,
+        "longitude": -104.007541,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2237,
+        "lotSize": 12616,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 1000000,
+        "listingType": "New Construction",
+        "listedDate": "2025-11-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-04-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T15:52:55.623Z",
+        "daysOnMarket": 376,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5689178",
+        "listingAgent": {
+          "name": "Morgan Yardley-Moss",
+          "phone": "4325550161",
+          "email": "morgan.yardleymoss@example.com",
+          "website": "https://example.com/agents/morgan-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "4325550147",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Sample Creek",
+          "phone": "4325550197",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2024-04-05": {
+            "event": "Sale Listing",
+            "price": 1041000,
+            "listingType": "Standard",
+            "listedDate": "2024-04-05T00:00:00.000Z",
+            "removedDate": "2024-06-05T00:00:00.000Z",
+            "daysOnMarket": 61
+          },
+          "2025-11-27": {
+            "event": "Sale Listing",
+            "price": 1000000,
+            "listingType": "New Construction",
+            "listedDate": "2025-11-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 376
+          }
+        }
+      },
+      {
+        "id": "1923-Aspen-St,-Marfa,-TX-79843",
+        "formattedAddress": "1923 Aspen St, Marfa, TX 79843",
+        "addressLine1": "1923 Aspen St",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.302435,
+        "longitude": -103.980293,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2759,
+        "lotSize": 13528,
+        "yearBuilt": 2026,
+        "hoa": {
+          "fee": 92
+        },
+        "status": "Active",
+        "price": 900000,
+        "listingType": "New Construction",
+        "listedDate": "2026-06-21T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-06-21T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T12:52:49.547Z",
+        "daysOnMarket": 170,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3170046",
+        "listingAgent": {
+          "name": "Parker Holloway",
+          "phone": "4325550124",
+          "email": "parker.holloway@example.com",
+          "website": "https://example.com/agents/parker-holloway"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "4325550128",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Example Ridge",
+          "phone": "4325550181",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2026-06-21": {
+            "event": "Sale Listing",
+            "price": 900000,
+            "listingType": "New Construction",
+            "listedDate": "2026-06-21T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 170
+          }
+        }
+      },
+      {
+        "id": "9145-Sunset-Way,-Marfa,-TX-79843",
+        "formattedAddress": "9145 Sunset Way, Marfa, TX 79843",
+        "addressLine1": "9145 Sunset Way",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.316837,
+        "longitude": -103.980477,
+        "propertyType": "Land",
+        "lotSize": 106755,
+        "status": "Active",
+        "price": 45000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-08T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T12:29:11.645Z",
+        "daysOnMarket": 30,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4874418",
+        "listingAgent": {
+          "name": "Harper Abernathy",
+          "phone": "4325550161",
+          "email": "harper.abernathy@example.com",
+          "website": "https://example.com/agents/harper-abernathy"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550187",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-08": {
+            "event": "Sale Listing",
+            "price": 45000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 30
+          }
+        }
+      },
+      {
+        "id": "6322-Elmstead-St,-Marfa,-TX-79843",
+        "formattedAddress": "6322 Elmstead St, Marfa, TX 79843",
+        "addressLine1": "6322 Elmstead St",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.330459,
+        "longitude": -104.052748,
+        "propertyType": "Multi-Family",
+        "bedrooms": 7,
+        "bathrooms": 7,
+        "squareFootage": 3362,
+        "lotSize": 39655,
+        "yearBuilt": 1949,
+        "status": "Active",
+        "price": 365000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T11:05:27.282Z",
+        "daysOnMarket": 57,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1490314",
+        "listingAgent": {
+          "name": "Jordan Quillfeather",
+          "phone": "4325550131",
+          "email": "jordan.quillfeather@example.com",
+          "website": "https://example.com/agents/jordan-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550188",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-12": {
+            "event": "Sale Listing",
+            "price": 365000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 57
+          }
+        }
+      },
+      {
+        "id": "6642-Aspen-Ave,-Marfa,-TX-79843",
+        "formattedAddress": "6642 Aspen Ave, Marfa, TX 79843",
+        "addressLine1": "6642 Aspen Ave",
+        "addressLine2": null,
+        "city": "Marfa",
+        "state": "TX",
+        "stateFips": "48",
+        "zipCode": "79843",
+        "county": "Presidio",
+        "countyFips": "377",
+        "latitude": 30.320154,
+        "longitude": -104.034305,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1174,
+        "lotSize": 9070,
+        "yearBuilt": 1969,
+        "status": "Active",
+        "price": 265000,
+        "listingType": "Standard",
+        "listedDate": "2026-04-16T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-04-16T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T10:34:01.582Z",
+        "daysOnMarket": 236,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7669010",
+        "listingAgent": {
+          "name": "Riley Dunmore",
+          "phone": "4325550189",
+          "email": "riley.dunmore@example.com",
+          "website": "https://example.com/agents/riley-dunmore"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "4325550174",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-04-16": {
+            "event": "Sale Listing",
+            "price": 265000,
+            "listingType": "Standard",
+            "listedDate": "2026-04-16T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 236
+          }
+        }
+      }
+    ]
+  }
+}

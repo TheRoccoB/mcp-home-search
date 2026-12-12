@@ -1,0 +1,99 @@
+import type { Storage } from '../storage/index.js'
+import { RENTCAST_NAMESPACE, rentcastMigrations } from './migrations.js'
+
+// The request ledger and the spend caps. RentCast never cuts a key off: past the free allowance
+// every request is billed, so this ledger is the only brake.
+//
+// Both caps are rolling windows, because RentCast's billing month starts on the signup day, which
+// the server does not know. A rolling 31-day window holds every billing period (no billing month
+// is longer than 31 days), so no billing month can see more than the monthly cap. The daily cap is
+// a rolling 24 hours. Every attempt counts, failed ones included.
+
+export const MONTH_WINDOW_MS = 31 * 24 * 60 * 60 * 1000
+export const DAY_WINDOW_MS = 24 * 60 * 60 * 1000
+
+export interface Caps {
+  monthlyCap: number
+  dailyCap: number
+}
+
+export interface WindowUsage {
+  used: number
+  cap: number
+  remaining: number
+}
+
+export interface BudgetStatus {
+  /** Requests in the last 31 days, against the monthly cap. */
+  monthly: WindowUsage
+  /** Requests in the last 24 hours, against the daily cap. */
+  daily: WindowUsage
+  /** Set when no request may be sent now; the monthly cap wins when both are hit. */
+  exhausted: 'monthly-cap' | 'daily-cap' | null
+}
+
+export interface LedgerRow {
+  id: number
+  requested_at: string
+  endpoint: string
+  query_key: string
+  outcome: 'pending' | 'ok' | 'error'
+  http_status: number | null
+  result_count: number | null
+  note: string | null
+}
+
+export class RequestLedger {
+  constructor(private readonly storage: Storage, private readonly caps: Caps) {
+    storage.migrate(RENTCAST_NAMESPACE, rentcastMigrations)
+  }
+
+  private countSince(sinceMs: number): number {
+    const row = this.storage.db
+      .prepare('SELECT COUNT(*) AS n FROM rentcast_requests WHERE requested_ms > ?')
+      .get(sinceMs) as { n: number }
+    return Number(row.n)
+  }
+
+  status(now: Date): BudgetStatus {
+    const t = now.getTime()
+    const usage = (used: number, cap: number): WindowUsage => ({ used, cap, remaining: Math.max(0, cap - used) })
+    const monthly = usage(this.countSince(t - MONTH_WINDOW_MS), this.caps.monthlyCap)
+    const daily = usage(this.countSince(t - DAY_WINDOW_MS), this.caps.dailyCap)
+    const exhausted = monthly.remaining === 0 ? 'monthly-cap' : daily.remaining === 0 ? 'daily-cap' : null
+    return { monthly, daily, exhausted }
+  }
+
+  /**
+   * Checks both caps and, if there is room, writes a pending row in the same transaction. Returns
+   * the row id to settle later, or the cap that refused. Call this before every real request.
+   */
+  reserve(now: Date, endpoint: string, queryKey: string): { id: number, status: BudgetStatus } | { id: null, status: BudgetStatus } {
+    return this.storage.transaction(() => {
+      const status = this.status(now)
+      if (status.exhausted) return { id: null, status }
+      const result = this.storage.db.prepare(`INSERT INTO rentcast_requests
+        (requested_at, requested_ms, endpoint, query_key, outcome) VALUES (?, ?, ?, ?, 'pending')`)
+        .run(now.toISOString(), now.getTime(), endpoint, queryKey)
+      return { id: Number(result.lastInsertRowid), status: this.status(now) }
+    })
+  }
+
+  settle(id: number, outcome: 'ok' | 'error', details: { httpStatus?: number, resultCount?: number, note?: string }): void {
+    this.storage.db.prepare(`UPDATE rentcast_requests
+      SET outcome = ?, http_status = ?, result_count = ?, note = ? WHERE id = ?`)
+      .run(outcome, details.httpStatus ?? null, details.resultCount ?? null, details.note?.slice(0, 500) ?? null, id)
+  }
+
+  /** The most recent rows, newest first. */
+  recent(limit = 20): LedgerRow[] {
+    return this.storage.db
+      .prepare(`SELECT id, requested_at, endpoint, query_key, outcome, http_status, result_count, note
+        FROM rentcast_requests ORDER BY id DESC LIMIT ?`)
+      .all(limit) as unknown as LedgerRow[]
+  }
+
+  totalCount(): number {
+    return this.countSince(-1)
+  }
+}

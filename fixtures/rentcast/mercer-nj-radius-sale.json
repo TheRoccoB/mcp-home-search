@@ -1,0 +1,3597 @@
+{
+  "synthetic": true,
+  "name": "mercer-nj-radius-sale",
+  "description": "SYNTHETIC data, not real listings: homes for sale within 10 miles of the middle of Hamilton, Lawrence and Ewing townships, Mercer County, NJ. Every home, address, person, office and MLS number is made up. Replace with scripts/record-fixtures.ts.",
+  "kind": "sale",
+  "query": {
+    "kind": "sale",
+    "location": {
+      "kind": "radius",
+      "latitude": 40.258,
+      "longitude": -74.736,
+      "radiusMiles": 10
+    },
+    "limit": 500
+  },
+  "queryKey": "/v1/listings/sale?latitude=40.258&longitude=-74.736&radius=10&status=Active&limit=500",
+  "recordedAt": "2026-12-11T06:00:00.000Z",
+  "response": {
+    "status": 200,
+    "headers": {
+      "x-limit": "500",
+      "x-offset": "0"
+    },
+    "body": [
+      {
+        "id": "4325-Birch-Dr,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "4325 Birch Dr, Lawrenceville, NJ 08648",
+        "addressLine1": "4325 Birch Dr",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.321348,
+        "longitude": -74.73224,
+        "propertyType": "Multi-Family",
+        "bedrooms": 5,
+        "bathrooms": 5.5,
+        "squareFootage": 2426,
+        "lotSize": 24536,
+        "yearBuilt": 1946,
+        "status": "Active",
+        "price": 340000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-01T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T05:28:23.089Z",
+        "daysOnMarket": 71,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7590823",
+        "listingAgent": {
+          "name": "Riley Vasquez-Lowe",
+          "phone": "6095550101",
+          "email": "riley.vasquezlowe@example.com",
+          "website": "https://example.com/agents/riley-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550146",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-01": {
+            "event": "Sale Listing",
+            "price": 340000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-01T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 71
+          }
+        }
+      },
+      {
+        "id": "4537-Cedar-Ct,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "4537 Cedar Ct, Lawrenceville, NJ 08648",
+        "addressLine1": "4537 Cedar Ct",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.295013,
+        "longitude": -74.710688,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2360,
+        "lotSize": 22109,
+        "yearBuilt": 2010,
+        "status": "Active",
+        "price": 505000,
+        "listingType": "Short Sale",
+        "listedDate": "2026-09-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-02-22T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T05:13:38.889Z",
+        "daysOnMarket": 78,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3620566",
+        "listingAgent": {
+          "name": "Reese Marchetti",
+          "phone": "6095550159",
+          "email": "reese.marchetti@example.com",
+          "website": "https://example.com/agents/reese-marchetti"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550146",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-02-22": {
+            "event": "Sale Listing",
+            "price": 520000,
+            "listingType": "Standard",
+            "listedDate": "2025-02-22T00:00:00.000Z",
+            "removedDate": "2025-04-15T00:00:00.000Z",
+            "daysOnMarket": 52
+          },
+          "2026-09-24": {
+            "event": "Sale Listing",
+            "price": 505000,
+            "listingType": "Short Sale",
+            "listedDate": "2026-09-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 78
+          }
+        }
+      },
+      {
+        "id": "2838-Hawthorn-Ter,-Ewing,-NJ-08618",
+        "formattedAddress": "2838 Hawthorn Ter, Ewing, NJ 08618",
+        "addressLine1": "2838 Hawthorn Ter",
+        "addressLine2": null,
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08618",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.28162,
+        "longitude": -74.818082,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 1665,
+        "lotSize": 8913,
+        "yearBuilt": 2009,
+        "status": "Active",
+        "price": 350000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-11T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-11T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T05:08:33.313Z",
+        "daysOnMarket": 91,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6287261",
+        "listingAgent": {
+          "name": "Emerson Yardley-Moss",
+          "phone": "6095550100",
+          "email": "emerson.yardleymoss@example.com",
+          "website": "https://example.com/agents/emerson-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550192",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-11": {
+            "event": "Sale Listing",
+            "price": 350000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-11T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 91
+          }
+        }
+      },
+      {
+        "id": "2014-Brook-Pl,-Hamilton,-NJ-08691",
+        "formattedAddress": "2014 Brook Pl, Hamilton, NJ 08691",
+        "addressLine1": "2014 Brook Pl",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08691",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.188295,
+        "longitude": -74.665282,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 2106,
+        "lotSize": 10836,
+        "yearBuilt": 1991,
+        "status": "Active",
+        "price": 340000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-25T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T02:47:31.907Z",
+        "daysOnMarket": 139,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5586953",
+        "listingAgent": {
+          "name": "Morgan Quillfeather",
+          "phone": "6095550111",
+          "email": "morgan.quillfeather@example.com",
+          "website": "https://example.com/agents/morgan-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550185",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-25": {
+            "event": "Sale Listing",
+            "price": 340000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 139
+          }
+        }
+      },
+      {
+        "id": "7476-Granite-Ter,-Hamilton,-NJ-08619",
+        "formattedAddress": "7476 Granite Ter, Hamilton, NJ 08619",
+        "addressLine1": "7476 Granite Ter",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08619",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.237121,
+        "longitude": -74.677411,
+        "propertyType": "Townhouse",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1071,
+        "lotSize": 2521,
+        "yearBuilt": 2015,
+        "hoa": {
+          "fee": 253
+        },
+        "status": "Active",
+        "price": 270000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-01T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T01:12:16.692Z",
+        "daysOnMarket": 71,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6814588",
+        "listingAgent": {
+          "name": "Rowan Thornbury",
+          "phone": "6095550137",
+          "email": "rowan.thornbury@example.com",
+          "website": "https://example.com/agents/rowan-thornbury"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550198",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-01": {
+            "event": "Sale Listing",
+            "price": 270000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-01T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 71
+          }
+        }
+      },
+      {
+        "id": "9384-Meadow-Ct,-Unit-313,-Ewing,-NJ-08638",
+        "formattedAddress": "9384 Meadow Ct, Unit 313, Ewing, NJ 08638",
+        "addressLine1": "9384 Meadow Ct",
+        "addressLine2": "Unit 313",
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08638",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.249588,
+        "longitude": -74.772062,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 1.5,
+        "squareFootage": 859,
+        "yearBuilt": 2016,
+        "hoa": {
+          "fee": 713
+        },
+        "status": "Active",
+        "price": 400000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T23:47:58.648Z",
+        "daysOnMarket": 28,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6719909",
+        "listingAgent": {
+          "name": "Casey Dunmore",
+          "phone": "6095550141",
+          "email": "casey.dunmore@example.com",
+          "website": "https://example.com/agents/casey-dunmore"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550137",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-12": {
+            "event": "Sale Listing",
+            "price": 400000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 28
+          }
+        }
+      },
+      {
+        "id": "2755-Ridge-Ter,-Hamilton,-NJ-08691",
+        "formattedAddress": "2755 Ridge Ter, Hamilton, NJ 08691",
+        "addressLine1": "2755 Ridge Ter",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08691",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.219095,
+        "longitude": -74.692719,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 1990,
+        "lotSize": 10863,
+        "yearBuilt": 1956,
+        "status": "Active",
+        "price": 695000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T23:09:39.118Z",
+        "daysOnMarket": 126,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2110541",
+        "listingAgent": {
+          "name": "Blair Dunmore",
+          "phone": "6095550121",
+          "email": "blair.dunmore@example.com",
+          "website": "https://example.com/agents/blair-dunmore"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550194",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-06": {
+            "event": "Sale Listing",
+            "price": 695000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 126
+          }
+        }
+      },
+      {
+        "id": "6786-Prairie-Ter,-Yardley,-PA-19067",
+        "formattedAddress": "6786 Prairie Ter, Yardley, PA 19067",
+        "addressLine1": "6786 Prairie Ter",
+        "addressLine2": null,
+        "city": "Yardley",
+        "state": "PA",
+        "stateFips": "42",
+        "zipCode": "19067",
+        "county": "Bucks",
+        "countyFips": "017",
+        "latitude": 40.232304,
+        "longitude": -74.832861,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 1989,
+        "lotSize": 6885,
+        "yearBuilt": 1955,
+        "status": "Active",
+        "price": 550000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-09T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T20:48:33.383Z",
+        "daysOnMarket": 123,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2312575",
+        "listingAgent": {
+          "name": "Emerson Fairbanks",
+          "phone": "6095550175",
+          "email": "emerson.fairbanks@example.com",
+          "website": "https://example.com/agents/emerson-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550123",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-09": {
+            "event": "Sale Listing",
+            "price": 550000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 123
+          }
+        }
+      },
+      {
+        "id": "7478-Riverbend-Way,-Hamilton,-NJ-08691",
+        "formattedAddress": "7478 Riverbend Way, Hamilton, NJ 08691",
+        "addressLine1": "7478 Riverbend Way",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08691",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.194728,
+        "longitude": -74.667106,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 1824,
+        "lotSize": 20140,
+        "yearBuilt": 1954,
+        "status": "Active",
+        "price": 265000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-15T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-15T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T20:25:05.295Z",
+        "daysOnMarket": 148,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1304470",
+        "listingAgent": {
+          "name": "Parker Vasquez-Lowe",
+          "phone": "6095550108",
+          "email": "parker.vasquezlowe@example.com",
+          "website": "https://example.com/agents/parker-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550192",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-15": {
+            "event": "Sale Listing",
+            "price": 265000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-15T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 148
+          }
+        }
+      },
+      {
+        "id": "5810-Granite-Way,-Ewing,-NJ-08628",
+        "formattedAddress": "5810 Granite Way, Ewing, NJ 08628",
+        "addressLine1": "5810 Granite Way",
+        "addressLine2": null,
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08628",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.281682,
+        "longitude": -74.780392,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2886,
+        "lotSize": 15688,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 870000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-08T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T18:42:03.699Z",
+        "daysOnMarket": 63,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3905851",
+        "listingAgent": {
+          "name": "Drew Abernathy",
+          "phone": "6095550158",
+          "email": "drew.abernathy@example.com",
+          "website": "https://example.com/agents/drew-abernathy"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550109",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-08": {
+            "event": "Sale Listing",
+            "price": 870000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 63
+          }
+        }
+      },
+      {
+        "id": "7717-Elmstead-Ter,-Trenton,-NJ-08628",
+        "formattedAddress": "7717 Elmstead Ter, Trenton, NJ 08628",
+        "addressLine1": "7717 Elmstead Ter",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08628",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.225593,
+        "longitude": -74.721083,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 1693,
+        "lotSize": 2972,
+        "yearBuilt": 2024,
+        "hoa": {
+          "fee": 76
+        },
+        "status": "Active",
+        "price": 360000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-20T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-12-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T18:41:50.210Z",
+        "daysOnMarket": 51,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9374485",
+        "listingAgent": {
+          "name": "Reese Thornbury",
+          "phone": "6095550191",
+          "email": "reese.thornbury@example.com",
+          "website": "https://example.com/agents/reese-thornbury"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550174",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-12-04": {
+            "event": "Sale Listing",
+            "price": 351000,
+            "listingType": "Standard",
+            "listedDate": "2025-12-04T00:00:00.000Z",
+            "removedDate": "2026-01-02T00:00:00.000Z",
+            "daysOnMarket": 29
+          },
+          "2026-10-20": {
+            "event": "Sale Listing",
+            "price": 360000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-20T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 51
+          }
+        }
+      },
+      {
+        "id": "194-Quarry-Ln,-Hamilton,-NJ-08690",
+        "formattedAddress": "194 Quarry Ln, Hamilton, NJ 08690",
+        "addressLine1": "194 Quarry Ln",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08690",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.225843,
+        "longitude": -74.682865,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2858,
+        "lotSize": 2953,
+        "yearBuilt": 2023,
+        "hoa": {
+          "fee": 324
+        },
+        "status": "Active",
+        "price": 510000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T17:53:31.390Z",
+        "daysOnMarket": 28,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1935218",
+        "listingAgent": {
+          "name": "Quinn Rasmussen",
+          "phone": "6095550103",
+          "email": "quinn.rasmussen@example.com",
+          "website": "https://example.com/agents/quinn-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550119",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-12": {
+            "event": "Sale Listing",
+            "price": 510000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 28
+          }
+        }
+      },
+      {
+        "id": "160-Birch-Way,-Trenton,-NJ-08628",
+        "formattedAddress": "160 Birch Way, Trenton, NJ 08628",
+        "addressLine1": "160 Birch Way",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08628",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.235985,
+        "longitude": -74.713345,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 2.5,
+        "squareFootage": 1179,
+        "lotSize": 10337,
+        "yearBuilt": 1924,
+        "status": "Active",
+        "price": 280000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T16:23:03.334Z",
+        "daysOnMarket": 89,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9376088",
+        "listingAgent": {
+          "name": "Parker Dunmore",
+          "phone": "6095550194",
+          "email": "parker.dunmore@example.com",
+          "website": "https://example.com/agents/parker-dunmore"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550113",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-12": {
+            "event": "Sale Listing",
+            "price": 280000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 89
+          }
+        }
+      },
+      {
+        "id": "8140-Prairie-Ln,-Unit-220,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "8140 Prairie Ln, Unit 220, Lawrenceville, NJ 08648",
+        "addressLine1": "8140 Prairie Ln",
+        "addressLine2": "Unit 220",
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.312961,
+        "longitude": -74.729112,
+        "propertyType": "Condo",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 914,
+        "yearBuilt": 1940,
+        "hoa": {
+          "fee": 320
+        },
+        "status": "Active",
+        "price": 190000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-01T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T15:49:07.356Z",
+        "daysOnMarket": 39,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1876439",
+        "listingAgent": {
+          "name": "Kendall Marchetti",
+          "phone": "6095550103",
+          "email": "kendall.marchetti@example.com",
+          "website": "https://example.com/agents/kendall-marchetti"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550153",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-01": {
+            "event": "Sale Listing",
+            "price": 190000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-01T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 39
+          }
+        }
+      },
+      {
+        "id": "9263-Cedar-Rd,-Hamilton,-NJ-08691",
+        "formattedAddress": "9263 Cedar Rd, Hamilton, NJ 08691",
+        "addressLine1": "9263 Cedar Rd",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08691",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.206267,
+        "longitude": -74.667011,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 3,
+        "squareFootage": 1136,
+        "lotSize": 8399,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 470000,
+        "listingType": "New Construction",
+        "listedDate": "2026-09-10T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-10-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T13:37:59.500Z",
+        "daysOnMarket": 91,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9647608",
+        "listingAgent": {
+          "name": "Logan Fairbanks",
+          "phone": "6095550125",
+          "email": "logan.fairbanks@example.com",
+          "website": "https://example.com/agents/logan-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550148",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Demo Commons",
+          "phone": "6095550139",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2024-10-06": {
+            "event": "Sale Listing",
+            "price": 456000,
+            "listingType": "Standard",
+            "listedDate": "2024-10-06T00:00:00.000Z",
+            "removedDate": "2025-01-08T00:00:00.000Z",
+            "daysOnMarket": 94
+          },
+          "2026-09-10": {
+            "event": "Sale Listing",
+            "price": 470000,
+            "listingType": "New Construction",
+            "listedDate": "2026-09-10T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 91
+          }
+        }
+      },
+      {
+        "id": "7707-Elmstead-Ct,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "7707 Elmstead Ct, Lawrenceville, NJ 08648",
+        "addressLine1": "7707 Elmstead Ct",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.296654,
+        "longitude": -74.711576,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1550,
+        "lotSize": 2668,
+        "yearBuilt": 1943,
+        "hoa": {
+          "fee": 221
+        },
+        "status": "Active",
+        "price": 320000,
+        "listingType": "Standard",
+        "listedDate": "2026-12-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T11:46:41.565Z",
+        "daysOnMarket": 4,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5799918",
+        "listingAgent": {
+          "name": "Reese Marchetti",
+          "phone": "6095550148",
+          "email": "reese.marchetti@example.com",
+          "website": "https://example.com/agents/reese-marchetti"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550143",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-06": {
+            "event": "Sale Listing",
+            "price": 320000,
+            "listingType": "Standard",
+            "listedDate": "2026-12-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 4
+          }
+        }
+      },
+      {
+        "id": "4848-Larkspur-Way,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "4848 Larkspur Way, Lawrenceville, NJ 08648",
+        "addressLine1": "4848 Larkspur Way",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.305981,
+        "longitude": -74.722391,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 6,
+        "squareFootage": 2101,
+        "lotSize": 7436,
+        "yearBuilt": 1943,
+        "hoa": {
+          "fee": 46
+        },
+        "status": "Active",
+        "price": 440000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-14T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-06-21T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T05:28:54.187Z",
+        "daysOnMarket": 57,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6886808",
+        "listingAgent": {
+          "name": "Harper Dunmore",
+          "phone": "6095550194",
+          "email": "harper.dunmore@example.com",
+          "website": "https://example.com/agents/harper-dunmore"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550108",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-06-21": {
+            "event": "Sale Listing",
+            "price": 471000,
+            "listingType": "Standard",
+            "listedDate": "2025-06-21T00:00:00.000Z",
+            "removedDate": "2025-09-09T00:00:00.000Z",
+            "daysOnMarket": 80
+          },
+          "2026-10-14": {
+            "event": "Sale Listing",
+            "price": 440000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-14T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 57
+          }
+        }
+      },
+      {
+        "id": "156-Sycamore-Dr,-Trenton,-NJ-08620",
+        "formattedAddress": "156 Sycamore Dr, Trenton, NJ 08620",
+        "addressLine1": "156 Sycamore Dr",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08620",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.242151,
+        "longitude": -74.730321,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1610,
+        "lotSize": 2925,
+        "yearBuilt": 1947,
+        "hoa": {
+          "fee": 212
+        },
+        "status": "Active",
+        "price": 265000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T04:32:15.931Z",
+        "daysOnMarket": 34,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1742143",
+        "listingAgent": {
+          "name": "Morgan Abernathy",
+          "phone": "6095550140",
+          "email": "morgan.abernathy@example.com",
+          "website": "https://example.com/agents/morgan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550161",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-06": {
+            "event": "Sale Listing",
+            "price": 265000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 34
+          }
+        }
+      },
+      {
+        "id": "7804-Copper-St,-Trenton,-NJ-08620",
+        "formattedAddress": "7804 Copper St, Trenton, NJ 08620",
+        "addressLine1": "7804 Copper St",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08620",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.201812,
+        "longitude": -74.71308,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1729,
+        "lotSize": 13869,
+        "yearBuilt": 1936,
+        "status": "Active",
+        "price": 465000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-02-19T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T04:25:43.284Z",
+        "daysOnMarket": 28,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3211450",
+        "listingAgent": {
+          "name": "Jordan Quillfeather",
+          "phone": "6095550171",
+          "email": "jordan.quillfeather@example.com",
+          "website": "https://example.com/agents/jordan-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550164",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-02-19": {
+            "event": "Sale Listing",
+            "price": 460000,
+            "listingType": "Standard",
+            "listedDate": "2026-02-19T00:00:00.000Z",
+            "removedDate": "2026-06-07T00:00:00.000Z",
+            "daysOnMarket": 108
+          },
+          "2026-11-12": {
+            "event": "Sale Listing",
+            "price": 465000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 28
+          }
+        }
+      },
+      {
+        "id": "4789-Harbor-Cir,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "4789 Harbor Cir, Lawrenceville, NJ 08648",
+        "addressLine1": "4789 Harbor Cir",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.30086,
+        "longitude": -74.755839,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 1826,
+        "lotSize": 14320,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 315000,
+        "listingType": "New Construction",
+        "listedDate": "2026-09-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T02:31:25.248Z",
+        "daysOnMarket": 89,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3761402",
+        "listingAgent": {
+          "name": "Emerson Castellane",
+          "phone": "6095550101",
+          "email": "emerson.castellane@example.com",
+          "website": "https://example.com/agents/emerson-castellane"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550160",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "builder": {
+          "name": "Example Builders",
+          "development": "Example Ridge",
+          "phone": "6095550164",
+          "website": "https://example.com/builder"
+        },
+        "history": {
+          "2026-09-12": {
+            "event": "Sale Listing",
+            "price": 315000,
+            "listingType": "New Construction",
+            "listedDate": "2026-09-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 89
+          }
+        }
+      },
+      {
+        "id": "2023-Fenwick-Ln,-Yardley,-PA-19067",
+        "formattedAddress": "2023 Fenwick Ln, Yardley, PA 19067",
+        "addressLine1": "2023 Fenwick Ln",
+        "addressLine2": null,
+        "city": "Yardley",
+        "state": "PA",
+        "stateFips": "42",
+        "zipCode": "19067",
+        "county": "Bucks",
+        "countyFips": "017",
+        "latitude": 40.23978,
+        "longitude": -74.871239,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1280,
+        "lotSize": 13620,
+        "yearBuilt": 1946,
+        "status": "Active",
+        "price": 640000,
+        "listingType": "Short Sale",
+        "listedDate": "2026-10-19T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-19T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T01:34:40.859Z",
+        "daysOnMarket": 52,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7628723",
+        "listingAgent": {
+          "name": "Emerson Whitlock",
+          "phone": "6095550117",
+          "email": "emerson.whitlock@example.com",
+          "website": "https://example.com/agents/emerson-whitlock"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550158",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-19": {
+            "event": "Sale Listing",
+            "price": 640000,
+            "listingType": "Short Sale",
+            "listedDate": "2026-10-19T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 52
+          }
+        }
+      },
+      {
+        "id": "7164-Hillcrest-Ave,-Trenton,-NJ-08638",
+        "formattedAddress": "7164 Hillcrest Ave, Trenton, NJ 08638",
+        "addressLine1": "7164 Hillcrest Ave",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08638",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.211017,
+        "longitude": -74.736676,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 1933,
+        "lotSize": 2599,
+        "yearBuilt": 1978,
+        "hoa": {
+          "fee": 270
+        },
+        "status": "Active",
+        "price": 265000,
+        "listingType": "Standard",
+        "listedDate": "2026-12-02T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-02T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T01:29:09.709Z",
+        "daysOnMarket": 8,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8570918",
+        "listingAgent": {
+          "name": "Morgan Thornbury",
+          "phone": "6095550152",
+          "email": "morgan.thornbury@example.com",
+          "website": "https://example.com/agents/morgan-thornbury"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550148",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-02": {
+            "event": "Sale Listing",
+            "price": 265000,
+            "listingType": "Standard",
+            "listedDate": "2026-12-02T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 8
+          }
+        }
+      },
+      {
+        "id": "6738-Sycamore-Rd,-Trenton,-NJ-08628",
+        "formattedAddress": "6738 Sycamore Rd, Trenton, NJ 08628",
+        "addressLine1": "6738 Sycamore Rd",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08628",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.202796,
+        "longitude": -74.75826,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 2219,
+        "lotSize": 19316,
+        "yearBuilt": 2000,
+        "status": "Active",
+        "price": 710000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T01:11:45.621Z",
+        "daysOnMarket": 136,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5640323",
+        "listingAgent": {
+          "name": "Logan Abernathy",
+          "phone": "6095550157",
+          "email": "logan.abernathy@example.com",
+          "website": "https://example.com/agents/logan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550187",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-27": {
+            "event": "Sale Listing",
+            "price": 710000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 136
+          }
+        }
+      },
+      {
+        "id": "8997-Fenwick-Ave,-Ewing,-NJ-08638",
+        "formattedAddress": "8997 Fenwick Ave, Ewing, NJ 08638",
+        "addressLine1": "8997 Fenwick Ave",
+        "addressLine2": null,
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08638",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.262114,
+        "longitude": -74.807714,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1470,
+        "lotSize": 9371,
+        "yearBuilt": 1948,
+        "status": "Active",
+        "price": 270000,
+        "listingType": "Standard",
+        "listedDate": "2026-12-01T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T00:11:00.968Z",
+        "daysOnMarket": 9,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7981349",
+        "listingAgent": {
+          "name": "Casey Fairbanks",
+          "phone": "6095550158",
+          "email": "casey.fairbanks@example.com",
+          "website": "https://example.com/agents/casey-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550168",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-01": {
+            "event": "Sale Listing",
+            "price": 270000,
+            "listingType": "Standard",
+            "listedDate": "2026-12-01T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 9
+          }
+        }
+      },
+      {
+        "id": "1154-Copper-St,-Yardley,-PA-19067",
+        "formattedAddress": "1154 Copper St, Yardley, PA 19067",
+        "addressLine1": "1154 Copper St",
+        "addressLine2": null,
+        "city": "Yardley",
+        "state": "PA",
+        "stateFips": "42",
+        "zipCode": "19067",
+        "county": "Bucks",
+        "countyFips": "017",
+        "latitude": 40.231701,
+        "longitude": -74.872979,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 2752,
+        "lotSize": 12985,
+        "yearBuilt": 1928,
+        "hoa": {
+          "fee": 60
+        },
+        "status": "Active",
+        "price": 910000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-10T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-10T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T23:19:40.039Z",
+        "daysOnMarket": 29,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6197769",
+        "listingAgent": {
+          "name": "Harper Ellingwood",
+          "phone": "6095550194",
+          "email": "harper.ellingwood@example.com",
+          "website": "https://example.com/agents/harper-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550120",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-10": {
+            "event": "Sale Listing",
+            "price": 910000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-10T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 29
+          }
+        }
+      },
+      {
+        "id": "1724-Sycamore-Ln,-Trenton,-NJ-08620",
+        "formattedAddress": "1724 Sycamore Ln, Trenton, NJ 08620",
+        "addressLine1": "1724 Sycamore Ln",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08620",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.215539,
+        "longitude": -74.750146,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 1177,
+        "lotSize": 10248,
+        "yearBuilt": 1995,
+        "status": "Active",
+        "price": 625000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-17T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-05-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T22:39:54.296Z",
+        "daysOnMarket": 145,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6375932",
+        "listingAgent": {
+          "name": "Sage Dunmore",
+          "phone": "6095550117",
+          "email": "sage.dunmore@example.com",
+          "website": "https://example.com/agents/sage-dunmore"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550140",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-05-01": {
+            "event": "Sale Listing",
+            "price": 646000,
+            "listingType": "Standard",
+            "listedDate": "2026-05-01T00:00:00.000Z",
+            "removedDate": "2026-08-04T00:00:00.000Z",
+            "daysOnMarket": 95
+          },
+          "2026-07-17": {
+            "event": "Sale Listing",
+            "price": 625000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-17T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 145
+          }
+        }
+      },
+      {
+        "id": "544-Aspen-St,-Hamilton,-NJ-08619",
+        "formattedAddress": "544 Aspen St, Hamilton, NJ 08619",
+        "addressLine1": "544 Aspen St",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08619",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.206502,
+        "longitude": -74.634472,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1781,
+        "lotSize": 1554,
+        "yearBuilt": 1955,
+        "hoa": {
+          "fee": 166
+        },
+        "status": "Active",
+        "price": 455000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-23T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-23T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T22:05:40.806Z",
+        "daysOnMarket": 139,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1722082",
+        "listingAgent": {
+          "name": "Morgan Quillfeather",
+          "phone": "6095550102",
+          "email": "morgan.quillfeather@example.com",
+          "website": "https://example.com/agents/morgan-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550118",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-23": {
+            "event": "Sale Listing",
+            "price": 455000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-23T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 139
+          }
+        }
+      },
+      {
+        "id": "3573-Maple-Rd,-Hamilton,-NJ-08690",
+        "formattedAddress": "3573 Maple Rd, Hamilton, NJ 08690",
+        "addressLine1": "3573 Maple Rd",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08690",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.204418,
+        "longitude": -74.690069,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 1411,
+        "lotSize": 6110,
+        "yearBuilt": 1973,
+        "status": "Active",
+        "price": 655000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-07-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T20:26:48.082Z",
+        "daysOnMarket": 123,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4492850",
+        "listingAgent": {
+          "name": "Logan Thornbury",
+          "phone": "6095550148",
+          "email": "logan.thornbury@example.com",
+          "website": "https://example.com/agents/logan-thornbury"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550160",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-07-04": {
+            "event": "Sale Listing",
+            "price": 676000,
+            "listingType": "Standard",
+            "listedDate": "2025-07-04T00:00:00.000Z",
+            "removedDate": "2025-09-23T00:00:00.000Z",
+            "daysOnMarket": 81
+          },
+          "2026-08-08": {
+            "event": "Sale Listing",
+            "price": 655000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 123
+          }
+        }
+      },
+      {
+        "id": "6750-Quarry-Way,-Hamilton,-NJ-08691",
+        "formattedAddress": "6750 Quarry Way, Hamilton, NJ 08691",
+        "addressLine1": "6750 Quarry Way",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08691",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.213427,
+        "longitude": -74.691984,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 3,
+        "squareFootage": 984,
+        "lotSize": 12308,
+        "yearBuilt": 1964,
+        "status": "Active",
+        "price": 270000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-08T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T19:37:04.251Z",
+        "daysOnMarket": 92,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8822450",
+        "listingAgent": {
+          "name": "Sage Holloway",
+          "phone": "6095550103",
+          "email": "sage.holloway@example.com",
+          "website": "https://example.com/agents/sage-holloway"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550168",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-08": {
+            "event": "Sale Listing",
+            "price": 270000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 92
+          }
+        }
+      },
+      {
+        "id": "5645-Thistle-Ter,-Ewing,-NJ-08618",
+        "formattedAddress": "5645 Thistle Ter, Ewing, NJ 08618",
+        "addressLine1": "5645 Thistle Ter",
+        "addressLine2": null,
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08618",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.257328,
+        "longitude": -74.803562,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1480,
+        "lotSize": 19185,
+        "yearBuilt": 1965,
+        "status": "Active",
+        "price": 275000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T18:06:26.359Z",
+        "daysOnMarket": 21,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5816483",
+        "listingAgent": {
+          "name": "Jordan Quillfeather",
+          "phone": "6095550154",
+          "email": "jordan.quillfeather@example.com",
+          "website": "https://example.com/agents/jordan-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550105",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-18": {
+            "event": "Sale Listing",
+            "price": 275000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 21
+          }
+        }
+      },
+      {
+        "id": "1680-Maple-Cir,-Hamilton,-NJ-08691",
+        "formattedAddress": "1680 Maple Cir, Hamilton, NJ 08691",
+        "addressLine1": "1680 Maple Cir",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08691",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.195518,
+        "longitude": -74.675879,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1817,
+        "lotSize": 1973,
+        "yearBuilt": 1995,
+        "hoa": {
+          "fee": 166
+        },
+        "status": "Active",
+        "price": 390000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T16:07:18.691Z",
+        "daysOnMarket": 64,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1685368",
+        "listingAgent": {
+          "name": "Quinn Pemberton",
+          "phone": "6095550153",
+          "email": "quinn.pemberton@example.com",
+          "website": "https://example.com/agents/quinn-pemberton"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550137",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-06": {
+            "event": "Sale Listing",
+            "price": 390000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 64
+          }
+        }
+      },
+      {
+        "id": "6669-Harbor-Rd,-Hamilton,-NJ-08619",
+        "formattedAddress": "6669 Harbor Rd, Hamilton, NJ 08619",
+        "addressLine1": "6669 Harbor Rd",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08619",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.229139,
+        "longitude": -74.661691,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2584,
+        "lotSize": 5808,
+        "yearBuilt": 1973,
+        "status": "Active",
+        "price": 900000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-20T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T13:45:37.292Z",
+        "daysOnMarket": 50,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5201809",
+        "listingAgent": {
+          "name": "Harper Quillfeather",
+          "phone": "6095550122",
+          "email": "harper.quillfeather@example.com",
+          "website": "https://example.com/agents/harper-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550149",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-20": {
+            "event": "Sale Listing",
+            "price": 900000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-20T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 50
+          }
+        }
+      },
+      {
+        "id": "366-Sunset-Rd,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "366 Sunset Rd, Lawrenceville, NJ 08648",
+        "addressLine1": "366 Sunset Rd",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.272443,
+        "longitude": -74.714126,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1257,
+        "lotSize": 14966,
+        "yearBuilt": 2017,
+        "status": "Active",
+        "price": 300000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-01-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T13:38:21.947Z",
+        "daysOnMarket": 94,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4678600",
+        "listingAgent": {
+          "name": "Blair Quillfeather",
+          "phone": "6095550186",
+          "email": "blair.quillfeather@example.com",
+          "website": "https://example.com/agents/blair-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550127",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-01-03": {
+            "event": "Sale Listing",
+            "price": 292000,
+            "listingType": "Standard",
+            "listedDate": "2025-01-03T00:00:00.000Z",
+            "removedDate": "2025-03-31T00:00:00.000Z",
+            "daysOnMarket": 87
+          },
+          "2026-09-06": {
+            "event": "Sale Listing",
+            "price": 300000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 94
+          }
+        }
+      },
+      {
+        "id": "4287-Juniper-Ave,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "4287 Juniper Ave, Lawrenceville, NJ 08648",
+        "addressLine1": "4287 Juniper Ave",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.309067,
+        "longitude": -74.721607,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 2386,
+        "lotSize": 2647,
+        "yearBuilt": 1992,
+        "status": "Active",
+        "price": 530000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-21T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-04-28T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T13:08:00.662Z",
+        "daysOnMarket": 18,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1308849",
+        "listingAgent": {
+          "name": "Parker Thornbury",
+          "phone": "6095550118",
+          "email": "parker.thornbury@example.com",
+          "website": "https://example.com/agents/parker-thornbury"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550166",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-04-28": {
+            "event": "Sale Listing",
+            "price": 534000,
+            "listingType": "Standard",
+            "listedDate": "2025-04-28T00:00:00.000Z",
+            "removedDate": "2025-06-27T00:00:00.000Z",
+            "daysOnMarket": 60
+          },
+          "2026-11-21": {
+            "event": "Sale Listing",
+            "price": 530000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-21T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 18
+          }
+        }
+      },
+      {
+        "id": "7149-Riverbend-St,-Mercerville,-NJ-08619",
+        "formattedAddress": "7149 Riverbend St, Mercerville, NJ 08619",
+        "addressLine1": "7149 Riverbend St",
+        "addressLine2": null,
+        "city": "Mercerville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08619",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.249185,
+        "longitude": -74.715907,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1508,
+        "lotSize": 8894,
+        "yearBuilt": 1930,
+        "hoa": {
+          "fee": 120
+        },
+        "status": "Active",
+        "price": 300000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-29T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-08-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T12:09:40.143Z",
+        "daysOnMarket": 102,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4541159",
+        "listingAgent": {
+          "name": "Harper Yardley-Moss",
+          "phone": "6095550199",
+          "email": "harper.yardleymoss@example.com",
+          "website": "https://example.com/agents/harper-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550140",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-08-26": {
+            "event": "Sale Listing",
+            "price": 311000,
+            "listingType": "Standard",
+            "listedDate": "2024-08-26T00:00:00.000Z",
+            "removedDate": "2024-12-06T00:00:00.000Z",
+            "daysOnMarket": 102
+          },
+          "2026-08-29": {
+            "event": "Sale Listing",
+            "price": 300000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-29T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 102
+          }
+        }
+      },
+      {
+        "id": "2364-Saddle-St,-Hamilton,-NJ-08619",
+        "formattedAddress": "2364 Saddle St, Hamilton, NJ 08619",
+        "addressLine1": "2364 Saddle St",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08619",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.196247,
+        "longitude": -74.686025,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 2.5,
+        "squareFootage": 1046,
+        "lotSize": 14043,
+        "yearBuilt": 1994,
+        "status": "Active",
+        "price": 260000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-20T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-12-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T04:41:42.359Z",
+        "daysOnMarket": 142,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7671199",
+        "listingAgent": {
+          "name": "Casey Okafor",
+          "phone": "6095550162",
+          "email": "casey.okafor@example.com",
+          "website": "https://example.com/agents/casey-okafor"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550136",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-12-03": {
+            "event": "Sale Listing",
+            "price": 278000,
+            "listingType": "Standard",
+            "listedDate": "2025-12-03T00:00:00.000Z",
+            "removedDate": "2026-01-10T00:00:00.000Z",
+            "daysOnMarket": 38
+          },
+          "2026-07-20": {
+            "event": "Sale Listing",
+            "price": 260000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-20T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 142
+          }
+        }
+      },
+      {
+        "id": "9283-Riverbend-Cir,-Trenton,-NJ-08628",
+        "formattedAddress": "9283 Riverbend Cir, Trenton, NJ 08628",
+        "addressLine1": "9283 Riverbend Cir",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08628",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.207882,
+        "longitude": -74.716912,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1912,
+        "lotSize": 23462,
+        "yearBuilt": 1989,
+        "status": "Active",
+        "price": 560000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-26T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T04:27:00.724Z",
+        "daysOnMarket": 44,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6984150",
+        "listingAgent": {
+          "name": "Harper Holloway",
+          "phone": "6095550138",
+          "email": "harper.holloway@example.com",
+          "website": "https://example.com/agents/harper-holloway"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550106",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-26": {
+            "event": "Sale Listing",
+            "price": 560000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-26T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 44
+          }
+        }
+      },
+      {
+        "id": "7069-Larkspur-Cir,-Trenton,-NJ-08618",
+        "formattedAddress": "7069 Larkspur Cir, Trenton, NJ 08618",
+        "addressLine1": "7069 Larkspur Cir",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08618",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.236123,
+        "longitude": -74.733972,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1721,
+        "lotSize": 8998,
+        "yearBuilt": 2017,
+        "status": "Active",
+        "price": 445000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T04:23:42.149Z",
+        "daysOnMarket": 12,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5831921",
+        "listingAgent": {
+          "name": "Morgan Yardley-Moss",
+          "phone": "6095550160",
+          "email": "morgan.yardleymoss@example.com",
+          "website": "https://example.com/agents/morgan-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550166",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-27": {
+            "event": "Sale Listing",
+            "price": 445000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 12
+          }
+        }
+      },
+      {
+        "id": "1269-Oak-Rd,-Ewing,-NJ-08618",
+        "formattedAddress": "1269 Oak Rd, Ewing, NJ 08618",
+        "addressLine1": "1269 Oak Rd",
+        "addressLine2": null,
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08618",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.27465,
+        "longitude": -74.792722,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2918,
+        "lotSize": 19015,
+        "yearBuilt": 1981,
+        "hoa": {
+          "fee": 41
+        },
+        "status": "Active",
+        "price": 930000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-07T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-07T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T04:21:20.996Z",
+        "daysOnMarket": 32,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9641983",
+        "listingAgent": {
+          "name": "Logan Abernathy",
+          "phone": "6095550151",
+          "email": "logan.abernathy@example.com",
+          "website": "https://example.com/agents/logan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550144",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-07": {
+            "event": "Sale Listing",
+            "price": 930000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-07T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 32
+          }
+        }
+      },
+      {
+        "id": "9410-Meadow-Rd,-Apt-115,-Yardley,-PA-19067",
+        "formattedAddress": "9410 Meadow Rd, Apt 115, Yardley, PA 19067",
+        "addressLine1": "9410 Meadow Rd",
+        "addressLine2": "Apt 115",
+        "city": "Yardley",
+        "state": "PA",
+        "stateFips": "42",
+        "zipCode": "19067",
+        "county": "Bucks",
+        "countyFips": "017",
+        "latitude": 40.222101,
+        "longitude": -74.825717,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 2,
+        "squareFootage": 545,
+        "yearBuilt": 2007,
+        "hoa": {
+          "fee": 611
+        },
+        "status": "Active",
+        "price": 200000,
+        "listingType": "Foreclosure",
+        "listedDate": "2026-08-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-06-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T03:38:39.223Z",
+        "daysOnMarket": 106,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7380488",
+        "listingAgent": {
+          "name": "Emerson Whitlock",
+          "phone": "6095550117",
+          "email": "emerson.whitlock@example.com",
+          "website": "https://example.com/agents/emerson-whitlock"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550108",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-06-20": {
+            "event": "Sale Listing",
+            "price": 201000,
+            "listingType": "Standard",
+            "listedDate": "2025-06-20T00:00:00.000Z",
+            "removedDate": "2025-07-10T00:00:00.000Z",
+            "daysOnMarket": 20
+          },
+          "2026-08-25": {
+            "event": "Sale Listing",
+            "price": 200000,
+            "listingType": "Foreclosure",
+            "listedDate": "2026-08-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 106
+          }
+        }
+      },
+      {
+        "id": "4330-Elmstead-Dr,-Ewing,-NJ-08628",
+        "formattedAddress": "4330 Elmstead Dr, Ewing, NJ 08628",
+        "addressLine1": "4330 Elmstead Dr",
+        "addressLine2": null,
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08628",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.263676,
+        "longitude": -74.807239,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 2612,
+        "lotSize": 15242,
+        "yearBuilt": 1940,
+        "hoa": {
+          "fee": 127
+        },
+        "status": "Active",
+        "price": 830000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-08-13T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T02:02:03.487Z",
+        "daysOnMarket": 125,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8053655",
+        "listingAgent": {
+          "name": "Parker Quillfeather",
+          "phone": "6095550167",
+          "email": "parker.quillfeather@example.com",
+          "website": "https://example.com/agents/parker-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550103",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-08-13": {
+            "event": "Sale Listing",
+            "price": 848000,
+            "listingType": "Standard",
+            "listedDate": "2024-08-13T00:00:00.000Z",
+            "removedDate": "2024-11-21T00:00:00.000Z",
+            "daysOnMarket": 100
+          },
+          "2026-08-06": {
+            "event": "Sale Listing",
+            "price": 830000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 125
+          }
+        }
+      },
+      {
+        "id": "2608-Sycamore-Ave,-Ewing,-NJ-08628",
+        "formattedAddress": "2608 Sycamore Ave, Ewing, NJ 08628",
+        "addressLine1": "2608 Sycamore Ave",
+        "addressLine2": null,
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08628",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.283887,
+        "longitude": -74.785662,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 5,
+        "squareFootage": 1748,
+        "lotSize": 22337,
+        "yearBuilt": 1958,
+        "status": "Active",
+        "price": 260000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-15T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-15T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T00:51:13.079Z",
+        "daysOnMarket": 85,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3518249",
+        "listingAgent": {
+          "name": "Logan Dunmore",
+          "phone": "6095550154",
+          "email": "logan.dunmore@example.com",
+          "website": "https://example.com/agents/logan-dunmore"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550128",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-15": {
+            "event": "Sale Listing",
+            "price": 260000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-15T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 85
+          }
+        }
+      },
+      {
+        "id": "9340-Hillcrest-St,-#-312,-Trenton,-NJ-08618",
+        "formattedAddress": "9340 Hillcrest St, # 312, Trenton, NJ 08618",
+        "addressLine1": "9340 Hillcrest St",
+        "addressLine2": "# 312",
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08618",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.240889,
+        "longitude": -74.762774,
+        "propertyType": "Condo",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 658,
+        "yearBuilt": 1959,
+        "hoa": {
+          "fee": 400
+        },
+        "status": "Active",
+        "price": 270000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-10T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-10T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T23:40:57.770Z",
+        "daysOnMarket": 28,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8575691",
+        "listingAgent": {
+          "name": "Parker Okafor",
+          "phone": "6095550138",
+          "email": "parker.okafor@example.com",
+          "website": "https://example.com/agents/parker-okafor"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550115",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-10": {
+            "event": "Sale Listing",
+            "price": 270000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-10T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 28
+          }
+        }
+      },
+      {
+        "id": "3011-Copper-Rd,-Apt-311,-Hamilton,-NJ-08619",
+        "formattedAddress": "3011 Copper Rd, Apt 311, Hamilton, NJ 08619",
+        "addressLine1": "3011 Copper Rd",
+        "addressLine2": "Apt 311",
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08619",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.223617,
+        "longitude": -74.688277,
+        "propertyType": "Condo",
+        "bedrooms": 2,
+        "bathrooms": 2.5,
+        "squareFootage": 831,
+        "yearBuilt": 2004,
+        "hoa": {
+          "fee": 601
+        },
+        "status": "Active",
+        "price": 225000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:58:28.892Z",
+        "daysOnMarket": 45,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5543386",
+        "listingAgent": {
+          "name": "Emerson Yardley-Moss",
+          "phone": "6095550169",
+          "email": "emerson.yardleymoss@example.com",
+          "website": "https://example.com/agents/emerson-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550148",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-24": {
+            "event": "Sale Listing",
+            "price": 225000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 45
+          }
+        }
+      },
+      {
+        "id": "4850-Harbor-Ln,-Trenton,-NJ-08628",
+        "formattedAddress": "4850 Harbor Ln, Trenton, NJ 08628",
+        "addressLine1": "4850 Harbor Ln",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08628",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.222133,
+        "longitude": -74.725603,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1637,
+        "lotSize": 12268,
+        "yearBuilt": 1988,
+        "status": "Active",
+        "price": 315000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-16T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-16T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:48:54.633Z",
+        "daysOnMarket": 145,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8644633",
+        "listingAgent": {
+          "name": "Quinn Dunmore",
+          "phone": "6095550140",
+          "email": "quinn.dunmore@example.com",
+          "website": "https://example.com/agents/quinn-dunmore"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550154",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-16": {
+            "event": "Sale Listing",
+            "price": 315000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-16T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 145
+          }
+        }
+      },
+      {
+        "id": "8045-Elmstead-Ave,-Trenton,-NJ-08628",
+        "formattedAddress": "8045 Elmstead Ave, Trenton, NJ 08628",
+        "addressLine1": "8045 Elmstead Ave",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08628",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.214719,
+        "longitude": -74.708803,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1248,
+        "lotSize": 1574,
+        "yearBuilt": 2010,
+        "hoa": {
+          "fee": 127
+        },
+        "status": "Active",
+        "price": 295000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-13T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-13T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:08:45.514Z",
+        "daysOnMarket": 25,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8751933",
+        "listingAgent": {
+          "name": "Quinn Abernathy",
+          "phone": "6095550172",
+          "email": "quinn.abernathy@example.com",
+          "website": "https://example.com/agents/quinn-abernathy"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550133",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-13": {
+            "event": "Sale Listing",
+            "price": 295000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-13T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 25
+          }
+        }
+      },
+      {
+        "id": "1859-Ridge-Ln,-Yardley,-PA-19067",
+        "formattedAddress": "1859 Ridge Ln, Yardley, PA 19067",
+        "addressLine1": "1859 Ridge Ln",
+        "addressLine2": null,
+        "city": "Yardley",
+        "state": "PA",
+        "stateFips": "42",
+        "zipCode": "19067",
+        "county": "Bucks",
+        "countyFips": "017",
+        "latitude": 40.254531,
+        "longitude": -74.822528,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 1542,
+        "lotSize": 20895,
+        "yearBuilt": 1979,
+        "status": "Active",
+        "price": 285000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-09T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:05:34.340Z",
+        "daysOnMarket": 90,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9833557",
+        "listingAgent": {
+          "name": "Rowan Castellane",
+          "phone": "6095550163",
+          "email": "rowan.castellane@example.com",
+          "website": "https://example.com/agents/rowan-castellane"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550154",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-09": {
+            "event": "Sale Listing",
+            "price": 285000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 90
+          }
+        }
+      },
+      {
+        "id": "897-Ridge-Pl,-Ewing,-NJ-08618",
+        "formattedAddress": "897 Ridge Pl, Ewing, NJ 08618",
+        "addressLine1": "897 Ridge Pl",
+        "addressLine2": null,
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08618",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.272911,
+        "longitude": -74.804045,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 1631,
+        "lotSize": 19015,
+        "yearBuilt": 1952,
+        "status": "Active",
+        "price": 330000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-01-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T20:43:43.394Z",
+        "daysOnMarket": 11,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7555057",
+        "listingAgent": {
+          "name": "Riley Thornbury",
+          "phone": "6095550196",
+          "email": "riley.thornbury@example.com",
+          "website": "https://example.com/agents/riley-thornbury"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550141",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-01-20": {
+            "event": "Sale Listing",
+            "price": 348000,
+            "listingType": "Standard",
+            "listedDate": "2026-01-20T00:00:00.000Z",
+            "removedDate": "2026-03-08T00:00:00.000Z",
+            "daysOnMarket": 47
+          },
+          "2026-11-27": {
+            "event": "Sale Listing",
+            "price": 330000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 11
+          }
+        }
+      },
+      {
+        "id": "739-Cedar-St,-Hamilton,-NJ-08619",
+        "formattedAddress": "739 Cedar St, Hamilton, NJ 08619",
+        "addressLine1": "739 Cedar St",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08619",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.209864,
+        "longitude": -74.667525,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1345,
+        "lotSize": 25241,
+        "yearBuilt": 2023,
+        "status": "Active",
+        "price": 330000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-22T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-22T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T20:28:24.356Z",
+        "daysOnMarket": 16,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8997351",
+        "listingAgent": {
+          "name": "Blair Castellane",
+          "phone": "6095550182",
+          "email": "blair.castellane@example.com",
+          "website": "https://example.com/agents/blair-castellane"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550182",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-22": {
+            "event": "Sale Listing",
+            "price": 330000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-22T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 16
+          }
+        }
+      },
+      {
+        "id": "388-Orchard-Ct,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "388 Orchard Ct, Lawrenceville, NJ 08648",
+        "addressLine1": "388 Orchard Ct",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.3207,
+        "longitude": -74.737859,
+        "propertyType": "Multi-Family",
+        "bedrooms": 6,
+        "bathrooms": 6.5,
+        "squareFootage": 3186,
+        "lotSize": 5717,
+        "yearBuilt": 2019,
+        "status": "Active",
+        "price": 415000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-30T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-30T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T19:39:00.564Z",
+        "daysOnMarket": 100,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6461304",
+        "listingAgent": {
+          "name": "Jordan Lindqvist",
+          "phone": "6095550184",
+          "email": "jordan.lindqvist@example.com",
+          "website": "https://example.com/agents/jordan-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550133",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-30": {
+            "event": "Sale Listing",
+            "price": 415000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-30T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 100
+          }
+        }
+      },
+      {
+        "id": "4527-Birch-Dr,-Yardley,-PA-19067",
+        "formattedAddress": "4527 Birch Dr, Yardley, PA 19067",
+        "addressLine1": "4527 Birch Dr",
+        "addressLine2": null,
+        "city": "Yardley",
+        "state": "PA",
+        "stateFips": "42",
+        "zipCode": "19067",
+        "county": "Bucks",
+        "countyFips": "017",
+        "latitude": 40.221638,
+        "longitude": -74.863198,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 4,
+        "squareFootage": 2717,
+        "lotSize": 11995,
+        "yearBuilt": 1939,
+        "hoa": {
+          "fee": 129
+        },
+        "status": "Active",
+        "price": 380000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-02-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T19:32:03.317Z",
+        "daysOnMarket": 44,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6499737",
+        "listingAgent": {
+          "name": "Sage Abernathy",
+          "phone": "6095550169",
+          "email": "sage.abernathy@example.com",
+          "website": "https://example.com/agents/sage-abernathy"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550145",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-02-20": {
+            "event": "Sale Listing",
+            "price": 381000,
+            "listingType": "Standard",
+            "listedDate": "2026-02-20T00:00:00.000Z",
+            "removedDate": "2026-06-06T00:00:00.000Z",
+            "daysOnMarket": 106
+          },
+          "2026-10-25": {
+            "event": "Sale Listing",
+            "price": 380000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 44
+          }
+        }
+      },
+      {
+        "id": "8240-Copper-St,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "8240 Copper St, Lawrenceville, NJ 08648",
+        "addressLine1": "8240 Copper St",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.299176,
+        "longitude": -74.757965,
+        "propertyType": "Townhouse",
+        "bedrooms": 5,
+        "bathrooms": 5.5,
+        "squareFootage": 3271,
+        "lotSize": 2539,
+        "yearBuilt": 2006,
+        "hoa": {
+          "fee": 79
+        },
+        "status": "Active",
+        "price": 450000,
+        "listingType": "Standard",
+        "listedDate": "2026-07-15T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-15T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T19:17:51.808Z",
+        "daysOnMarket": 146,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1748431",
+        "listingAgent": {
+          "name": "Harper Castellane",
+          "phone": "6095550123",
+          "email": "harper.castellane@example.com",
+          "website": "https://example.com/agents/harper-castellane"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550122",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-15": {
+            "event": "Sale Listing",
+            "price": 450000,
+            "listingType": "Standard",
+            "listedDate": "2026-07-15T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 146
+          }
+        }
+      },
+      {
+        "id": "2230-Elmstead-Cir,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "2230 Elmstead Cir, Lawrenceville, NJ 08648",
+        "addressLine1": "2230 Elmstead Cir",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.277872,
+        "longitude": -74.702877,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 1551,
+        "lotSize": 24731,
+        "yearBuilt": 1983,
+        "status": "Active",
+        "price": 280000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T19:08:33.832Z",
+        "daysOnMarket": 65,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9980789",
+        "listingAgent": {
+          "name": "Logan Holloway",
+          "phone": "6095550142",
+          "email": "logan.holloway@example.com",
+          "website": "https://example.com/agents/logan-holloway"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550139",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-04": {
+            "event": "Sale Listing",
+            "price": 280000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 65
+          }
+        }
+      },
+      {
+        "id": "3439-Fenwick-Ave,-Ewing,-NJ-08628",
+        "formattedAddress": "3439 Fenwick Ave, Ewing, NJ 08628",
+        "addressLine1": "3439 Fenwick Ave",
+        "addressLine2": null,
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08628",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.267471,
+        "longitude": -74.792923,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1641,
+        "lotSize": 17055,
+        "yearBuilt": 1996,
+        "status": "Active",
+        "price": 275000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-13T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-13T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T18:34:49.281Z",
+        "daysOnMarket": 56,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3068669",
+        "listingAgent": {
+          "name": "Morgan Ellingwood",
+          "phone": "6095550104",
+          "email": "morgan.ellingwood@example.com",
+          "website": "https://example.com/agents/morgan-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550100",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-13": {
+            "event": "Sale Listing",
+            "price": 275000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-13T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 56
+          }
+        }
+      },
+      {
+        "id": "6031-Pinecrest-Rd,-Trenton,-NJ-08620",
+        "formattedAddress": "6031 Pinecrest Rd, Trenton, NJ 08620",
+        "addressLine1": "6031 Pinecrest Rd",
+        "addressLine2": null,
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08620",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.234268,
+        "longitude": -74.7088,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 1853,
+        "lotSize": 1310,
+        "yearBuilt": 1961,
+        "hoa": {
+          "fee": 240
+        },
+        "status": "Active",
+        "price": 260000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-03-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T18:30:53.137Z",
+        "daysOnMarket": 11,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8585851",
+        "listingAgent": {
+          "name": "Rowan Vasquez-Lowe",
+          "phone": "6095550107",
+          "email": "rowan.vasquezlowe@example.com",
+          "website": "https://example.com/agents/rowan-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550111",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-03-01": {
+            "event": "Sale Listing",
+            "price": 267000,
+            "listingType": "Standard",
+            "listedDate": "2025-03-01T00:00:00.000Z",
+            "removedDate": "2025-04-09T00:00:00.000Z",
+            "daysOnMarket": 39
+          },
+          "2026-11-27": {
+            "event": "Sale Listing",
+            "price": 260000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 11
+          }
+        }
+      },
+      {
+        "id": "8042-Maple-St,-Apt-408,-Trenton,-NJ-08620",
+        "formattedAddress": "8042 Maple St, Apt 408, Trenton, NJ 08620",
+        "addressLine1": "8042 Maple St",
+        "addressLine2": "Apt 408",
+        "city": "Trenton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08620",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.212503,
+        "longitude": -74.756604,
+        "propertyType": "Condo",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1661,
+        "yearBuilt": 1932,
+        "hoa": {
+          "fee": 352
+        },
+        "status": "Active",
+        "price": 375000,
+        "listingType": "Standard",
+        "listedDate": "2026-12-01T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-12-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T18:09:17.435Z",
+        "daysOnMarket": 7,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2192472",
+        "listingAgent": {
+          "name": "Jordan Vasquez-Lowe",
+          "phone": "6095550142",
+          "email": "jordan.vasquezlowe@example.com",
+          "website": "https://example.com/agents/jordan-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550137",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-12-20": {
+            "event": "Sale Listing",
+            "price": 394000,
+            "listingType": "Standard",
+            "listedDate": "2025-12-20T00:00:00.000Z",
+            "removedDate": "2026-01-22T00:00:00.000Z",
+            "daysOnMarket": 33
+          },
+          "2026-12-01": {
+            "event": "Sale Listing",
+            "price": 375000,
+            "listingType": "Standard",
+            "listedDate": "2026-12-01T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 7
+          }
+        }
+      },
+      {
+        "id": "3636-Birch-Cir,-Pennington,-NJ-08534",
+        "formattedAddress": "3636 Birch Cir, Pennington, NJ 08534",
+        "addressLine1": "3636 Birch Cir",
+        "addressLine2": null,
+        "city": "Pennington",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08534",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.330792,
+        "longitude": -74.784092,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 3046,
+        "lotSize": 9355,
+        "yearBuilt": 1974,
+        "status": "Active",
+        "price": 935000,
+        "listingType": "Short Sale",
+        "listedDate": "2026-08-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T15:25:00.655Z",
+        "daysOnMarket": 106,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1805033",
+        "listingAgent": {
+          "name": "Harper Quillfeather",
+          "phone": "6095550146",
+          "email": "harper.quillfeather@example.com",
+          "website": "https://example.com/agents/harper-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550117",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-24": {
+            "event": "Sale Listing",
+            "price": 935000,
+            "listingType": "Short Sale",
+            "listedDate": "2026-08-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 106
+          }
+        }
+      },
+      {
+        "id": "2653-Ridge-Pl,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "2653 Ridge Pl, Lawrenceville, NJ 08648",
+        "addressLine1": "2653 Ridge Pl",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.289493,
+        "longitude": -74.752676,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1656,
+        "lotSize": 18296,
+        "yearBuilt": 2018,
+        "hoa": {
+          "fee": 80
+        },
+        "status": "Active",
+        "price": 625000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-19T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-19T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T14:53:08.444Z",
+        "daysOnMarket": 80,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5866172",
+        "listingAgent": {
+          "name": "Reese Dunmore",
+          "phone": "6095550141",
+          "email": "reese.dunmore@example.com",
+          "website": "https://example.com/agents/reese-dunmore"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "6095550158",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-19": {
+            "event": "Sale Listing",
+            "price": 625000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-19T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 80
+          }
+        }
+      },
+      {
+        "id": "3107-Maple-Cir,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "3107 Maple Cir, Lawrenceville, NJ 08648",
+        "addressLine1": "3107 Maple Cir",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.312841,
+        "longitude": -74.760324,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2406,
+        "lotSize": 25582,
+        "yearBuilt": 2015,
+        "status": "Active",
+        "price": 495000,
+        "listingType": "Standard",
+        "listedDate": "2026-09-15T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-15T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T13:38:09.692Z",
+        "daysOnMarket": 84,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6563668",
+        "listingAgent": {
+          "name": "Logan Holloway",
+          "phone": "6095550106",
+          "email": "logan.holloway@example.com",
+          "website": "https://example.com/agents/logan-holloway"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550166",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-15": {
+            "event": "Sale Listing",
+            "price": 495000,
+            "listingType": "Standard",
+            "listedDate": "2026-09-15T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 84
+          }
+        }
+      },
+      {
+        "id": "2661-Meadow-Dr,-Hamilton,-NJ-08619",
+        "formattedAddress": "2661 Meadow Dr, Hamilton, NJ 08619",
+        "addressLine1": "2661 Meadow Dr",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08619",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.217361,
+        "longitude": -74.66991,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3,
+        "squareFootage": 1712,
+        "lotSize": 13718,
+        "yearBuilt": 1983,
+        "status": "Active",
+        "price": 385000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-30T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-30T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T13:03:56.896Z",
+        "daysOnMarket": 100,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1348509",
+        "listingAgent": {
+          "name": "Jordan Vasquez-Lowe",
+          "phone": "6095550126",
+          "email": "jordan.vasquezlowe@example.com",
+          "website": "https://example.com/agents/jordan-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550128",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-30": {
+            "event": "Sale Listing",
+            "price": 385000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-30T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 100
+          }
+        }
+      },
+      {
+        "id": "3106-Juniper-Ter,-Hamilton,-NJ-08691",
+        "formattedAddress": "3106 Juniper Ter, Hamilton, NJ 08691",
+        "addressLine1": "3106 Juniper Ter",
+        "addressLine2": null,
+        "city": "Hamilton",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08691",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.230256,
+        "longitude": -74.652508,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3.5,
+        "squareFootage": 1991,
+        "lotSize": 14222,
+        "yearBuilt": 1990,
+        "hoa": {
+          "fee": 51
+        },
+        "status": "Active",
+        "price": 260000,
+        "listingType": "Standard",
+        "listedDate": "2026-08-10T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-10T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T12:30:38.017Z",
+        "daysOnMarket": 120,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2035776",
+        "listingAgent": {
+          "name": "Emerson Rasmussen",
+          "phone": "6095550114",
+          "email": "emerson.rasmussen@example.com",
+          "website": "https://example.com/agents/emerson-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "6095550164",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-10": {
+            "event": "Sale Listing",
+            "price": 260000,
+            "listingType": "Standard",
+            "listedDate": "2026-08-10T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 120
+          }
+        }
+      },
+      {
+        "id": "3843-Sunset-Ln,-Lawrenceville,-NJ-08648",
+        "formattedAddress": "3843 Sunset Ln, Lawrenceville, NJ 08648",
+        "addressLine1": "3843 Sunset Ln",
+        "addressLine2": null,
+        "city": "Lawrenceville",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08648",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.308773,
+        "longitude": -74.754607,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2241,
+        "lotSize": 16732,
+        "yearBuilt": 2024,
+        "hoa": {
+          "fee": 104
+        },
+        "status": "Active",
+        "price": 395000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-29T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-06-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T11:58:28.984Z",
+        "daysOnMarket": 9,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1800260",
+        "listingAgent": {
+          "name": "Morgan Rasmussen",
+          "phone": "6095550176",
+          "email": "morgan.rasmussen@example.com",
+          "website": "https://example.com/agents/morgan-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550113",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-06-05": {
+            "event": "Sale Listing",
+            "price": 408000,
+            "listingType": "Standard",
+            "listedDate": "2026-06-05T00:00:00.000Z",
+            "removedDate": "2026-07-27T00:00:00.000Z",
+            "daysOnMarket": 52
+          },
+          "2026-11-29": {
+            "event": "Sale Listing",
+            "price": 395000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-29T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 9
+          }
+        }
+      },
+      {
+        "id": "9339-Aspen-Ter,-Pennington,-NJ-08534",
+        "formattedAddress": "9339 Aspen Ter, Pennington, NJ 08534",
+        "addressLine1": "9339 Aspen Ter",
+        "addressLine2": null,
+        "city": "Pennington",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08534",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.312409,
+        "longitude": -74.817391,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2650,
+        "lotSize": 2871,
+        "yearBuilt": 2013,
+        "hoa": {
+          "fee": 231
+        },
+        "status": "Active",
+        "price": 430000,
+        "listingType": "Standard",
+        "listedDate": "2026-10-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T10:52:51.983Z",
+        "daysOnMarket": 64,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2483883",
+        "listingAgent": {
+          "name": "Kendall Fairbanks",
+          "phone": "6095550105",
+          "email": "kendall.fairbanks@example.com",
+          "website": "https://example.com/agents/kendall-fairbanks"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "6095550107",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-05": {
+            "event": "Sale Listing",
+            "price": 430000,
+            "listingType": "Standard",
+            "listedDate": "2026-10-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 64
+          }
+        }
+      },
+      {
+        "id": "5373-Juniper-Ct,-Ewing,-NJ-08638",
+        "formattedAddress": "5373 Juniper Ct, Ewing, NJ 08638",
+        "addressLine1": "5373 Juniper Ct",
+        "addressLine2": null,
+        "city": "Ewing",
+        "state": "NJ",
+        "stateFips": "34",
+        "zipCode": "08638",
+        "county": "Mercer",
+        "countyFips": "021",
+        "latitude": 40.274092,
+        "longitude": -74.834042,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1682,
+        "lotSize": 17725,
+        "yearBuilt": 1971,
+        "hoa": {
+          "fee": 101
+        },
+        "status": "Active",
+        "price": 380000,
+        "listingType": "Standard",
+        "listedDate": "2026-11-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-07-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T10:44:32.412Z",
+        "daysOnMarket": 32,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7948565",
+        "listingAgent": {
+          "name": "Morgan Okafor",
+          "phone": "6095550129",
+          "email": "morgan.okafor@example.com",
+          "website": "https://example.com/agents/morgan-okafor"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "6095550166",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-07-05": {
+            "event": "Sale Listing",
+            "price": 368000,
+            "listingType": "Standard",
+            "listedDate": "2024-07-05T00:00:00.000Z",
+            "removedDate": "2024-09-28T00:00:00.000Z",
+            "daysOnMarket": 85
+          },
+          "2026-11-06": {
+            "event": "Sale Listing",
+            "price": 380000,
+            "listingType": "Standard",
+            "listedDate": "2026-11-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 32
+          }
+        }
+      }
+    ]
+  }
+}
