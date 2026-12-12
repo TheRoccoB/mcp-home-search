@@ -110,6 +110,14 @@ export class RequestLedger {
     return rows.map(r => ({ day: r.day, total: Number(r.total), ok: Number(r.ok), error: Number(r.error), pending: Number(r.pending) }))
   }
 
+  /** Requests with `fromMs <= requested_ms < toMs`: all attempts, and those that got an HTTP 200. */
+  countBetween(fromMs: number, toMs: number): { total: number, http200: number } {
+    const row = this.storage.db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(http_status = 200), 0) AS http200
+        FROM rentcast_requests WHERE requested_ms >= ? AND requested_ms < ?`)
+      .get(fromMs, toMs) as { total: number, http200: number }
+    return { total: Number(row.total), http200: Number(row.http200) }
+  }
+
   totalCount(): number {
     return this.countSince(-1)
   }

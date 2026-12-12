@@ -15,7 +15,8 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "evals": "tsx evals/run.ts",
     "fixtures:synthetic": "tsx scripts/generate-synthetic-fixtures.ts",
-    "record-fixtures": "tsx scripts/record-fixtures.ts"
+    "record-fixtures": "tsx scripts/record-fixtures.ts",
+    "usage": "tsx scripts/usage.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
