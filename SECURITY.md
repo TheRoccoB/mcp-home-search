@@ -9,8 +9,9 @@ You should get a reply within a few days.
 
 ## How this server is meant to run
 
-- The app listens on `127.0.0.1` only and is reached through a tunnel; it never binds a public
-  interface.
+- The app is reachable on the host's `127.0.0.1` only and through a tunnel; it never binds a public
+  interface. In production it runs in a container (`compose.prod.yml`) as an unprivileged user,
+  with a read-only filesystem, no Linux capabilities, and only its data directory writable.
 - Requests with a `Host` header outside `ALLOWED_HOSTS` are refused (DNS rebinding protection).
 - The MCP endpoint is stateless: no search state is kept between calls.
 - Paid APIs are off by default and sit behind a response cache and hard daily and monthly caps.

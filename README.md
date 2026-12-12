@@ -362,6 +362,25 @@ pnpm evals --model  # also asks a real model through the Codex CLI (capped, neve
 The latest pass rates are in [evals/RESULTS.md](evals/RESULTS.md). How the evals work is in
 [evals/README.md](evals/README.md).
 
+## Deploy
+
+Production runs as a container on a small server behind a Cloudflare Tunnel. The pieces:
+
+- `Dockerfile`: multi-stage build, runs as a non-root user, health check on `/healthz`.
+- `compose.prod.yml`: the app on the host's `127.0.0.1:8787` only, SQLite data in a bind-mounted
+  directory, restart policy, log size limits, a read-only filesystem. Its environment comes from
+  an env file written at deploy time, never from this repo.
+- `scripts/deploy.sh`: run by the maintainer from a laptop. It deploys only a commit on `main`
+  whose CI passed, builds the image from that commit, ships it over ssh, and runs
+  `scripts/deploy-box.sh` on the server, which backs up the database, starts the new release,
+  health-checks it and puts the previous release back if it is unhealthy. `--plan`, `--status`
+  and `--rollback` are there too; `scripts/deploy.sh --help` has the details.
+- `scripts/backup-sqlite.sh`: an online SQLite backup (`sqlite3 .backup`), checked with
+  `PRAGMA integrity_check`, with rotation.
+
+`tests/deploy/run.sh` exercises all of it against the local Docker with a fake ssh (no server):
+first deploy, a broken release that must roll back, a good one, and `--rollback`. CI runs it.
+
 ## License
 
 [MIT](LICENSE), © 2026 Rocco Balsamo.

@@ -1,0 +1,20 @@
+# Only what the image build needs goes into the build context. deploy.sh builds from `git archive`
+# of a commit, so this mostly matters for local builds from a working tree.
+.git
+.github
+.claude
+node_modules
+dist
+coverage
+data
+research
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore
+compose*.yml
