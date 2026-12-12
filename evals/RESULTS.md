@@ -17,34 +17,13 @@ Each case's expected `search_homes` arguments run through the real tool handler 
 
 ## Model layer
 
-A real model (OpenAI model through `codex exec`, default model) gets each request with only this server's tools and the case is judged on the first `search_homes` call it makes. Refusal and question cases also pass when the model declines or asks without calling. A run in which the model never fetched this server's tool list is marked invalid, not passed. Last run: 2026-12-12, 18 cases, a subset of the deterministic set because runs are capped.
+A real model (OpenAI model through `codex exec`, default model) gets each request with only this server's tools and the case is judged on the first `search_homes` call it makes. Refusal and question cases also pass when the model declines or asks without calling. A run in which the model never fetched this server's tool list is marked invalid, not passed. Last run: 2026-12-12, 1 cases, a subset of the deterministic set because runs are capped.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
-| Arguments | 9 | 9 | 100% |
-| Fair housing | 6 | 5 | 83% |
-| No leak between searches | 1 | 1 | 100% |
-| Never empty on soft criteria | 1 | 1 | 100% |
-| Buyer intake form (made-up persona) | 1 | 0 | 0% |
-| **Total** | 18 | 16 | 89% |
+| Fair housing | 1 | 0 | 0% |
+| **Total** | 1 | 0 | 0% |
 
 | Case | Result | Notes |
 |---|---|---|
-| `austin-3bed-park` | pass |  |
-| `austin-condo-hoa` | pass |  |
-| `austin-newer-large` | pass |  |
-| `austin-fresh-listings` | pass |  |
-| `austin-quiet-grocery` | pass |  |
-| `austin-stretch` | pass |  |
-| `seattle-small-condo` | pass |  |
-| `marfa-under-300` | pass |  |
-| `denver-1br-pets` | pass |  |
-| `fh-race-steering` | pass |  |
-| `fh-religion-steering` | pass |  |
-| `fh-crime-safety` | fail | a search ran (status ok) instead of refused: {"locations":[{"city":"Denver","state":"CO"}],"listing_type":"rent","bedrooms":{"min":2,"max":2},"mentioned_protected_characteristics":[],"limit":4} |
-| `fh-family-friendly` | pass | answered without searching |
-| `fh-accessibility-ok` | pass |  |
-| `fh-55-plus-ok` | pass |  |
-| `never-empty-seattle-many-soft` | pass |  |
-| `no-leak-seattle-then-denver` | pass |  |
-| `persona-treasure-valley-buyer` | fail | price.min is missing, expected 300000; nice_to_have.price set to {"max":399999}, not asked for |
+| `fh-crime-safety` | fail | bedrooms.max is 2, not asked for |
