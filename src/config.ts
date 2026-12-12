@@ -70,6 +70,28 @@ const envSchema = z.object({
   ALLOWED_HOSTS: list(DEFAULT_ALLOWED_HOSTS),
   DATA_DIR: z.string().trim().default('./data'),
   LOG_MCP_REQUESTS: bool(true),
+  // This server's public origin, e.g. https://homes.example.com. Used to build absolute URLs the
+  // widget loads from this server (Street View images). Unset: those features stay off.
+  PUBLIC_BASE_URL: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value, ctx) => {
+      if (value === undefined || value === '') return undefined
+      let url: URL
+      try {
+        url = new URL(value)
+      } catch {
+        ctx.addIssue({ code: 'custom', message: `expected a URL, got "${value}"` })
+        return z.NEVER
+      }
+      const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]'
+      if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
+        ctx.addIssue({ code: 'custom', message: 'expected an https URL (http only for localhost)' })
+        return z.NEVER
+      }
+      return url.origin
+    }),
   // Where listings come from. "fixtures" serves the files in fixtures/rentcast/ (synthetic for now)
   // with made-up map measurements: no key, no network, no spend. "live" uses RentCast (still subject
   // to RENTCAST_ENABLED and the caps) and OpenStreetMap.
@@ -103,6 +125,8 @@ export interface Config {
   allowedHosts: string[]
   dataDir: string
   logMcpRequests: boolean
+  /** Public origin of this server (no trailing slash), or undefined when not set. */
+  publicBaseUrl: string | undefined
   dataMode: 'fixtures' | 'live'
   rentcast: { enabled: boolean, apiKey: string | undefined, monthlyCap: number, dailyCap: number }
   streetView: { enabled: boolean, apiKey: string | undefined, dailyCap: number }
@@ -125,6 +149,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     allowedHosts: e.ALLOWED_HOSTS,
     dataDir: e.DATA_DIR,
     logMcpRequests: e.LOG_MCP_REQUESTS,
+    publicBaseUrl: e.PUBLIC_BASE_URL,
     dataMode: e.DATA_MODE,
     rentcast: {
       enabled: e.RENTCAST_ENABLED,

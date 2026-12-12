@@ -3,16 +3,17 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import type { Config } from './config.js'
 import { hostGuard } from './hostCheck.js'
+import { registerImageRoutes } from './images.js'
 import { createServices, type AppServices } from './search/index.js'
 import { registerTools } from './tools/index.js'
 import { SERVER_NAME, SERVER_VERSION } from './version.js'
-import { registerWidget } from './widget.js'
+import { registerWidget, widgetCsp } from './widget.js'
 
 // A fresh MCP server per request: the server is stateless, so nothing from one call can leak
 // into the next. `services` (listing source, caches, spend ledger) is built once per process.
 export function buildMcpServer(services: AppServices): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION })
-  registerWidget(server)
+  registerWidget(server, widgetCsp({ imageOrigin: services.imageBaseUrl }))
   registerTools(server, services)
   return server
 }
@@ -40,6 +41,7 @@ export function createApp(config: Config, services: AppServices = createServices
   })
 
   app.use(hostGuard(config.allowedHosts))
+  registerImageRoutes(app, config)
   app.use(express.json({ limit: '1mb' }))
 
   app.post('/mcp', async (req: Request, res: Response) => {

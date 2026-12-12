@@ -1,0 +1,9 @@
+{
+  // Node scripts that also run functions inside a browser page (Playwright): Node and DOM types.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": ["scripts/check-widget.ts"],
+  "exclude": []
+}

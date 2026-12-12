@@ -1,0 +1,267 @@
+// Dev-only harness: shows the widget without ChatGPT or Claude. It serves widget/dev/harness.html,
+// a page that plays the host's side of the MCP Apps bridge, and runs the real tools through an
+// in-process MCP client against the synthetic fixtures (DATA_MODE=fixtures: no key, no network).
+// The widget frame gets the same content security policy a host would build from the widget
+// resource's _meta.ui.csp, so a CSP mistake shows up here.
+//
+//   pnpm widget:harness             then open http://127.0.0.1:5179/
+//   PORT=5200 pnpm widget:harness
+//
+// Never deploy this: it is not part of the server build (src/ only).
+import { readFileSync } from 'node:fs'
+import type { AddressInfo } from 'node:net'
+import type { Server } from 'node:http'
+import { fileURLToPath } from 'node:url'
+import express, { type Request, type Response } from 'express'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import { buildMcpServer } from '../src/server.js'
+import { WIDGET_META_KEY, fixtureServices, type AppServices } from '../src/search/index.js'
+import { STREET_VIEW_PATH } from '../src/images.js'
+import { WIDGET_URI, type WidgetCsp } from '../src/widget.js'
+import { buildWidgetHtml } from './build-widget.js'
+
+const HARNESS_PAGE = new URL('../widget/dev/harness.html', import.meta.url)
+
+export interface Scenario {
+  title: string
+  tool: 'search_homes' | 'get_home_details'
+  args: Record<string, unknown>
+}
+
+const seattleFive = {
+  locations: [{ city: 'Seattle', state: 'WA' }],
+  listing_type: 'sale',
+  price: { max: 1200000 },
+  bedrooms: { min: 3 },
+  year_built: { min: 2000 },
+  near: [{ kind: 'park', max_miles: 0.5 }],
+  quiet_street: true,
+  other_criteria: ['pool'],
+  mentioned_protected_characteristics: []
+}
+
+/** Fixture searches the harness can show. `details` asks for the first Seattle home. */
+export const SCENARIOS: Record<string, Scenario> = {
+  'seattle': { title: 'Seattle, five criteria (for sale)', tool: 'search_homes', args: seattleFive },
+  'austin': {
+    title: 'Austin, nice-to-haves and a stretch price',
+    tool: 'search_homes',
+    args: {
+      locations: [{ city: 'Austin', state: 'TX' }],
+      listing_type: 'sale',
+      bedrooms: { min: 3 },
+      price: { max: 400000 },
+      price_stretch_max: 500000,
+      nice_to_have: { year_built: { min: 2010 }, near: [{ kind: 'grocery', max_miles: 0.5 }], quiet_street: true, other_criteria: ['pool'] },
+      other_criteria: ['walk-in shower', 'trailer parking'],
+      mentioned_protected_characteristics: [],
+      limit: 12
+    }
+  },
+  'denver-rent': {
+    title: 'Denver rentals near transit',
+    tool: 'search_homes',
+    args: {
+      locations: [{ city: 'Denver', state: 'CO' }],
+      listing_type: 'rent',
+      bedrooms: { min: 2, max: 2 },
+      price: { max: 2500 },
+      near: [{ kind: 'transit_stop', max_miles: 0.5 }],
+      mentioned_protected_characteristics: []
+    }
+  },
+  'mercer': {
+    title: 'Three Mercer County towns',
+    tool: 'search_homes',
+    args: {
+      locations: [
+        { city: 'Hamilton', state: 'NJ', county: 'Mercer' },
+        { city: 'Lawrence', state: 'NJ', county: 'Mercer' },
+        { city: 'Ewing', state: 'NJ' }
+      ],
+      listing_type: 'sale',
+      bedrooms: { min: 2, max: 3 },
+      mentioned_protected_characteristics: [],
+      limit: 6
+    }
+  },
+  'empty': {
+    title: 'Nothing matches (Marfa under $10k)',
+    tool: 'search_homes',
+    args: { locations: [{ city: 'Marfa', state: 'TX' }], listing_type: 'sale', price: { max: 10000 }, mentioned_protected_characteristics: [] }
+  },
+  'clarify': {
+    title: 'Ambiguous town (Hamilton, NJ)',
+    tool: 'search_homes',
+    args: { locations: [{ city: 'Hamilton', state: 'NJ' }, { city: 'Ewing', state: 'NJ' }], listing_type: 'sale', mentioned_protected_characteristics: [] }
+  },
+  'refused': {
+    title: 'Refused (fair housing)',
+    tool: 'search_homes',
+    args: { locations: [{ city: 'Marfa', state: 'TX' }], listing_type: 'sale', mentioned_protected_characteristics: ['religion of the neighbors'] }
+  },
+  'details': { title: 'Details called by the model', tool: 'get_home_details', args: { id: '$first-seattle' } }
+}
+
+export interface HarnessOptions {
+  /** off: placeholder; on: harness demo images; broken: image URLs that fail. */
+  images: 'off' | 'on' | 'broken'
+  /** Give every home an example.com "see photos" link (synthetic homes have none). */
+  photos: boolean
+}
+
+function parseOptions(q: Record<string, unknown>): HarnessOptions {
+  const images = q.images === 'on' || q.images === 'broken' ? q.images : 'off'
+  return { images, photos: q.photos === '1' || q.photos === 'true' || q.photos === true }
+}
+
+/** Builds the CSP header a host would derive from the widget resource's _meta.ui.csp. */
+export function cspHeader(csp: WidgetCsp): string {
+  const res = csp.resourceDomains.join(' ')
+  const connect = csp.connectDomains.length > 0 ? csp.connectDomains.join(' ') : '\'none\''
+  return [
+    'default-src \'none\'',
+    `script-src 'unsafe-inline' ${res}`.trim(),
+    `style-src 'unsafe-inline' ${res}`.trim(),
+    `img-src data: blob: ${res}`.trim(),
+    `font-src data: ${res}`.trim(),
+    `connect-src ${connect}`,
+    'base-uri \'none\'',
+    'form-action \'none\''
+  ].join('; ')
+}
+
+const DEMO_IMAGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+<rect width="320" height="110" fill="#9cc7ef"/><rect y="110" width="320" height="70" fill="#7c8a7a"/>
+<rect x="0" y="140" width="320" height="40" fill="#5b5f66"/><rect x="40" y="158" width="40" height="4" fill="#eee"/>
+<rect x="140" y="158" width="40" height="4" fill="#eee"/><rect x="240" y="158" width="40" height="4" fill="#eee"/>
+<polygon points="110,70 170,30 230,70" fill="#8a4b3c"/><rect x="120" y="70" width="100" height="62" fill="#e9dcc3"/>
+<rect x="160" y="100" width="20" height="32" fill="#6b4a2f"/><rect x="132" y="82" width="18" height="16" fill="#cfe3f5"/>
+<rect x="190" y="82" width="18" height="16" fill="#cfe3f5"/><text x="8" y="20" font-family="sans-serif" font-size="12" fill="#123">Harness demo image</text>
+</svg>`
+
+export interface Harness {
+  url: string
+  close(): Promise<void>
+}
+
+export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Harness> {
+  const base = fixtureServices()
+  let origin = ''
+
+  function services(options: HarnessOptions): AppServices {
+    const imageBaseUrl = options.images === 'on' ? origin : options.images === 'broken' ? `${origin}/broken` : null
+    return { ...base, streetViewEnabled: options.images !== 'off', imageBaseUrl }
+  }
+
+  async function withClient<T>(options: HarnessOptions, fn: (client: Client) => Promise<T>): Promise<T> {
+    const server = buildMcpServer(services(options))
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
+    const client = new Client({ name: 'widget-harness', version: '0.0.0' })
+    await server.connect(serverSide)
+    await client.connect(clientSide)
+    try {
+      return await fn(client)
+    } finally {
+      await client.close()
+      await server.close()
+    }
+  }
+
+  async function callTool(name: string, args: Record<string, unknown>, options: HarnessOptions): Promise<CallToolResult> {
+    if (args.id === '$first-seattle') {
+      const first = await callTool('search_homes', seattleFive, options)
+      const homes = (first.structuredContent as { homes?: { id: string }[] }).homes ?? []
+      args = { ...args, id: homes[0]?.id ?? 'missing' }
+    }
+    const result = await withClient(options, client => client.callTool({ name, arguments: args })) as CallToolResult
+    if (options.photos) addExamplePhotos(result)
+    return result
+  }
+
+  const app = express()
+  app.disable('x-powered-by')
+  app.use(express.json({ limit: '256kb' }))
+
+  app.get('/', (_req: Request, res: Response) => {
+    res.type('html').send(readFileSync(HARNESS_PAGE, 'utf8'))
+  })
+
+  app.get('/favicon.ico', (_req: Request, res: Response) => {
+    res.status(204).end()
+  })
+
+  app.get('/scenarios', (_req: Request, res: Response) => {
+    res.json(Object.fromEntries(Object.entries(SCENARIOS).map(([k, v]) => [k, v.title])))
+  })
+
+  // The widget, rebuilt from widget/src on every load, with the CSP its resource declares.
+  app.get('/widget.html', async (req: Request, res: Response) => {
+    const options = parseOptions(req.query)
+    const resource = await withClient(options, client => client.readResource({ uri: WIDGET_URI }))
+    const meta = resource.contents[0]?._meta as { ui?: { csp?: WidgetCsp } } | undefined
+    const csp = meta?.ui?.csp ?? { connectDomains: [], resourceDomains: [] }
+    res.set('Content-Security-Policy', cspHeader(csp))
+    res.set('Cache-Control', 'no-store')
+    res.type('html').send(buildWidgetHtml())
+  })
+
+  app.post('/call', async (req: Request, res: Response) => {
+    const body = req.body as { name?: unknown, arguments?: unknown, scenario?: unknown, options?: Record<string, unknown> }
+    const options = parseOptions(body.options ?? {})
+    try {
+      if (typeof body.scenario === 'string') {
+        const s = SCENARIOS[body.scenario]
+        if (!s) {
+          res.status(404).json({ error: 'unknown scenario' })
+          return
+        }
+        res.json({ tool: s.tool, arguments: s.args, result: await callTool(s.tool, { ...s.args }, options) })
+        return
+      }
+      if (typeof body.name !== 'string' || !body.arguments || typeof body.arguments !== 'object') {
+        res.status(400).json({ error: 'name and arguments are required' })
+        return
+      }
+      res.json({ result: await callTool(body.name, body.arguments as Record<string, unknown>, options) })
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) })
+    }
+  })
+
+  app.get(`${STREET_VIEW_PATH}/:id`, (_req: Request, res: Response) => {
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin')
+    res.type('image/svg+xml').send(DEMO_IMAGE)
+  })
+
+  const server = await new Promise<Server>((resolve) => {
+    const s = app.listen(port, host, () => resolve(s))
+  })
+  const address = server.address() as AddressInfo
+  origin = `http://${host}:${address.port}`
+  return {
+    url: origin,
+    close: () => new Promise((resolve) => {
+      server.closeAllConnections()
+      server.close(() => resolve())
+    })
+  }
+}
+
+function addExamplePhotos(result: CallToolResult): void {
+  const meta = result._meta?.[WIDGET_META_KEY] as { view?: string, homes?: { id: string, photos_url: string | null }[], photos_url?: string | null } | undefined
+  if (!meta) return
+  const link = (id: string) => `https://example.com/photos/${encodeURIComponent(id)}`
+  if (meta.view === 'search') for (const h of meta.homes ?? []) h.photos_url = link(h.id)
+  if (meta.view === 'details') {
+    const id = (result.structuredContent as { home?: { id: string } } | undefined)?.home?.id
+    if (id) meta.photos_url = link(id)
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const harness = await startHarness(Number(process.env.PORT ?? 5179))
+  console.log(`Widget harness on ${harness.url}/  (fixtures only, no network)`)
+}

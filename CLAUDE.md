@@ -20,7 +20,9 @@ This repo is **public**. Every push is visible at once.
 - `src/tools/` registers MCP tools (descriptions in `src/tools/descriptions.ts`); `src/core/`,
   `src/rentcast/`, `src/places/`, `src/enrich/` and `src/auth/` hold the search logic, the
   listings client, town lookup, enrichment and login.
-- `widget/` is the widget HTML; `evals/`, `fixtures/`, `scripts/` and `tests/` as named.
+- `widget/` is the widget (sources in `widget/src/`, built file `widget/widget.html`, dev harness in
+  `widget/dev/`); `src/images.ts` is the Street View image route (a 404 stub while the flag is
+  off); `evals/`, `fixtures/`, `scripts/` and `tests/` as named.
 - `assets/gazetteer/places.tsv.gz` is the bundled US town list (Census data, public domain), read at
   run time by `src/places/`. Rebuild it only with `scripts/build-gazetteer.ts`; see its README.
 
@@ -60,5 +62,13 @@ This repo is **public**. Every push is visible at once.
 
 ## Widget
 
-- Hosts cache the widget by URI: bump the version in `WIDGET_URI` (`src/widget.ts`) on every change
-  to `widget/widget.html`.
+- Edit the sources in `widget/src/` (`widget.html`, `widget.css`, `widget.js`), never
+  `widget/widget.html`. `pnpm widget:build` inlines them into `widget/widget.html` and bumps the
+  version in `widget/version.json`, which is part of `WIDGET_URI` (hosts cache the widget by URI).
+  A unit test fails when the built file or its version is stale.
+- The widget loads nothing from the network. Its CSP is declared on the resource (`_meta.ui.csp`
+  and `openai/widgetCSP`, built by `widgetCsp()` in `src/widget.ts`); add an origin there only with
+  the feature that needs it.
+- `pnpm widget:harness` serves a dev-only page that plays the host and feeds the widget fixture
+  results; `pnpm widget:check` walks it headlessly (light and dark, narrow and wide) and must pass
+  before a widget change is handed over.

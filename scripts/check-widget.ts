@@ -1,0 +1,311 @@
+// Headless browser walk-through of the widget in the dev harness (scripts/widget-harness.ts), in
+// light and dark at a narrow and a wide width. For every scenario it checks: the result renders,
+// no console errors or CSP violations, no sideways scrolling, the host theme is applied, text has
+// enough contrast, and the frame reports its height. It also clicks through the details view, the
+// "see photos" link, back to results, the image slot (on, broken, off), a town choice, a live theme
+// switch and the no-host fallback. Screenshots go to --out (default: a temp directory).
+//
+//   pnpm widget:check [--out <dir>] [--chromium <path>]
+//
+// Uses playwright-core with an existing Chromium: --chromium, $CHROMIUM_PATH, Playwright's own
+// download if present, or /usr/bin/chromium. Everything runs on 127.0.0.1; fixtures only.
+import { existsSync, mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium, type Browser, type Frame, type Page } from 'playwright-core'
+import { checkWidgetBuild } from './build-widget.js'
+import { SCENARIOS, startHarness } from './widget-harness.js'
+
+const THEMES = ['light', 'dark'] as const
+const WIDTHS = [360, 760] as const
+
+function arg(name: string): string | undefined {
+  const i = process.argv.indexOf(name)
+  return i >= 0 ? process.argv[i + 1] : undefined
+}
+
+function findChromium(): string {
+  const candidates = [arg('--chromium'), process.env.CHROMIUM_PATH]
+  try {
+    candidates.push(chromium.executablePath())
+  } catch {
+    // No Playwright-managed browser.
+  }
+  candidates.push('/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome')
+  const found = candidates.find((c): c is string => typeof c === 'string' && c !== '' && existsSync(c))
+  if (!found) throw new Error('No Chromium found. Pass --chromium <path> or set CHROMIUM_PATH.')
+  return found
+}
+
+interface Problem { where: string, what: string }
+const problems: Problem[] = []
+const passed: string[] = []
+
+function fail(where: string, what: string): void {
+  problems.push({ where, what })
+  console.log(`  FAIL ${where}: ${what}`)
+}
+
+function ok(where: string, what: string): void {
+  passed.push(`${where}: ${what}`)
+}
+
+async function open(browser: Browser, base: string, query: Record<string, string>, width: number, errors: string[]): Promise<{ page: Page, frame: Frame }> {
+  const page = await browser.newPage({ viewport: { width: width + 80, height: 6000 } })
+  // tsx keeps function names with a __name helper that does not exist inside the page.
+  await page.addInitScript('globalThis.__name = function (f) { return f }')
+  page.on('console', (m) => {
+    if (m.type() === 'error' || /Content Security Policy/i.test(m.text())) errors.push(m.text())
+  })
+  page.on('pageerror', e => errors.push(`page error: ${e.message}`))
+  await page.goto(`${base}/?${new URLSearchParams({ width: String(width), ...query }).toString()}`)
+  const handle = await page.waitForSelector('#widget')
+  const frame = await handle.contentFrame()
+  if (!frame) throw new Error('widget frame missing')
+  await frame.waitForLoadState()
+  return { page, frame }
+}
+
+async function waitRendered(frame: Frame): Promise<void> {
+  await frame.waitForFunction(() => {
+    const app = document.getElementById('app')
+    return app !== null && app.getAttribute('aria-busy') === 'false' && !/Waiting for search results|Searching for homes/.test(app.textContent ?? '')
+  }, null, { timeout: 15000 })
+}
+
+/** Checks that apply to every rendered state. */
+async function commonChecks(where: string, page: Page, frame: Frame, theme: string, errors: string[]): Promise<void> {
+  const layout = await frame.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+    theme: document.documentElement.getAttribute('data-theme'),
+    bodyHeight: Math.ceil(document.body.getBoundingClientRect().height)
+  }))
+  if (layout.scrollWidth > layout.clientWidth + 1) fail(where, `scrolls sideways (${layout.scrollWidth}px content in ${layout.clientWidth}px)`)
+  else ok(where, 'no sideways scrolling')
+  if (layout.theme !== theme) fail(where, `data-theme is ${layout.theme}, expected ${theme}`)
+  else ok(where, `theme ${theme} applied`)
+  const reported = await page.evaluate(() => (window as unknown as { harness: { height: number } }).harness.height)
+  if (Math.abs(reported - layout.bodyHeight) > 2) fail(where, `reported height ${reported}, content is ${layout.bodyHeight}`)
+  else ok(where, 'reports its height to the host')
+
+  const pageBg = theme === 'dark' ? [33, 33, 33] : [255, 255, 255]
+  const low = await frame.evaluate((hostBg) => {
+    function parse(c: string): number[] | null {
+      const m = /rgba?\(([^)]+)\)/.exec(c)
+      if (!m || !m[1]) return null
+      const parts = m[1].split(/[ ,/]+/).filter(Boolean).map(Number)
+      return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts[3] === undefined ? 1 : parts[3]]
+    }
+    function lum(rgb: number[]): number {
+      const [r, g, b] = rgb.map((v) => {
+        const s = v / 255
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+      }) as [number, number, number]
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    function blend(top: number[], bottom: number[]): number[] {
+      const a = top[3] ?? 1
+      return [0, 1, 2].map(i => (top[i] ?? 0) * a + (bottom[i] ?? 0) * (1 - a))
+    }
+    function background(el: Element | null): number[] {
+      const layers: number[][] = []
+      for (let e = el; e; e = e.parentElement) {
+        const c = parse(getComputedStyle(e).backgroundColor)
+        if (c && (c[3] ?? 0) > 0) {
+          layers.push(c)
+          if ((c[3] ?? 0) >= 1) break
+        }
+      }
+      let bg = hostBg
+      for (let i = layers.length - 1; i >= 0; i--) bg = blend(layers[i] ?? [0, 0, 0, 0], bg)
+      return bg
+    }
+    const out: string[] = []
+    const walker = document.createTreeWalker(document.getElementById('app') ?? document.body, NodeFilter.SHOW_TEXT)
+    const seen = new Set<Element>()
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement
+      if (!el || seen.has(el) || !(n.textContent ?? '').trim()) continue
+      seen.add(el)
+      if (el.closest('.sr-only') || el.getClientRects().length === 0) continue
+      const style = getComputedStyle(el)
+      const fg = parse(style.color)
+      if (!fg) continue
+      const bg = background(el)
+      const opacity = Number(style.opacity)
+      const fgOnBg = blend([fg[0] ?? 0, fg[1] ?? 0, fg[2] ?? 0, (fg[3] ?? 1) * opacity], bg)
+      const l1 = lum(fgOnBg)
+      const l2 = lum(bg)
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+      const size = parseFloat(style.fontSize)
+      const bold = Number(style.fontWeight) >= 700
+      const needed = size >= 24 || (size >= 18.66 && bold) ? 3 : 4.5
+      if (ratio < needed) out.push(`"${(n.textContent ?? '').trim().slice(0, 40)}" ${ratio.toFixed(2)}:1 (needs ${needed})`)
+    }
+    return out
+  }, pageBg)
+  if (low.length > 0) fail(where, `low contrast: ${low.slice(0, 5).join('; ')}`)
+  else ok(where, 'text contrast at least 4.5:1')
+
+  if (errors.length > 0) fail(where, `console errors: ${errors.join(' | ').slice(0, 400)}`)
+  else ok(where, 'no console errors or CSP violations')
+}
+
+async function shot(page: Page, out: string, name: string): Promise<void> {
+  const el = await page.$('.frame-wrap')
+  await el?.screenshot({ path: join(out, `${name}.png`) })
+}
+
+async function main(): Promise<void> {
+  const stale = checkWidgetBuild()
+  if (stale.length > 0) {
+    for (const p of stale) console.error(p)
+    process.exit(1)
+  }
+  const out = arg('--out') ?? join(tmpdir(), 'widget-check')
+  mkdirSync(out, { recursive: true })
+  const harness = await startHarness(0)
+  const browser = await chromium.launch({ executablePath: findChromium(), headless: true })
+  console.log(`harness ${harness.url}, screenshots in ${out}`)
+  try {
+    for (const theme of THEMES) {
+      for (const width of WIDTHS) {
+        // Every scenario renders cleanly.
+        for (const scenario of Object.keys(SCENARIOS)) {
+          const where = `${scenario} ${theme} ${width}px`
+          const errors: string[] = []
+          const { page, frame } = await open(browser, harness.url, { scenario, theme, photos: '1' }, width, errors)
+          try {
+            await waitRendered(frame)
+            await frame.waitForTimeout(150)
+            await commonChecks(where, page, frame, theme, errors)
+            await shot(page, out, `${scenario}-${theme}-${width}`)
+          } catch (error) {
+            fail(where, error instanceof Error ? error.message : String(error))
+          } finally {
+            await page.close()
+          }
+        }
+
+        // Details flow from a card, the photos link, and back.
+        {
+          const where = `details-flow ${theme} ${width}px`
+          const errors: string[] = []
+          const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', theme, photos: '1', images: 'on' }, width, errors)
+          try {
+            await waitRendered(frame)
+            const firstImg = await frame.waitForSelector('.card img')
+            const natural = await firstImg.evaluate(img => (img as HTMLImageElement).complete ? (img as HTMLImageElement).naturalWidth : -1)
+            await frame.waitForFunction(() => {
+              const img = document.querySelector('.card img') as HTMLImageElement | null
+              return img !== null && img.complete && img.naturalWidth > 0
+            }, null, { timeout: 5000 }).then(() => ok(where, 'Street View slot loads an image from the server route when on'), () => fail(where, `image did not load (naturalWidth ${natural})`))
+            await shot(page, out, `images-on-${theme}-${width}`)
+            const firstAddress = await frame.$eval('.card .address', el => el.textContent)
+            await frame.click('.card button.primary')
+            await frame.waitForSelector('.details h1.price', { timeout: 10000 })
+            const detailsAddress = await frame.$eval('.details .address', el => el.textContent)
+            if (detailsAddress !== firstAddress) fail(where, `details show ${detailsAddress}, clicked ${firstAddress}`)
+            else ok(where, 'Details calls get_home_details for the clicked home')
+            await frame.waitForTimeout(150)
+            await commonChecks(`${where} (details)`, page, frame, theme, errors)
+            await shot(page, out, `details-${theme}-${width}`)
+            await frame.click('.details .link-btn')
+            await page.waitForFunction(() => (window as unknown as { harness: { links: string[] } }).harness.links.length > 0, null, { timeout: 5000 })
+            const links = await page.evaluate(() => (window as unknown as { harness: { links: string[] } }).harness.links)
+            if (!links[0]?.startsWith('https://example.com/photos/')) fail(where, `see photos opened ${links[0]}`)
+            else ok(where, '"See photos" goes through the host\'s open-link')
+            await frame.click('button.plain')
+            await frame.waitForSelector('.cards')
+            const focused = await frame.evaluate(() => document.activeElement?.closest('[data-home-id]')?.querySelector('.address')?.textContent ?? null)
+            if (focused !== firstAddress) fail(where, `after Back, focus is on ${focused}`)
+            else ok(where, 'Back returns to the results with focus on the same card')
+          } catch (error) {
+            fail(where, error instanceof Error ? error.message : String(error))
+          } finally {
+            await page.close()
+          }
+        }
+      }
+    }
+
+    // Broken images fall back to the placeholder.
+    {
+      const where = 'images-broken'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', images: 'broken' }, 760, errors)
+      try {
+        await waitRendered(frame)
+        // Images load lazily, so only the first card's has been requested.
+        await frame.waitForFunction(() => document.querySelector('.card .media')?.querySelector('.ph') != null, null, { timeout: 5000 })
+        const first = await frame.$eval('.card .media', el => el.querySelector('.ph') !== null && el.querySelector('img') === null)
+        if (!first) fail(where, 'first card still shows a broken image')
+        else ok(where, 'a failing image URL falls back to the placeholder')
+        await shot(page, out, 'images-broken')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // Picking a town sends a follow-up message through the host.
+    {
+      const where = 'clarify-choice'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'clarify' }, 420, errors)
+      try {
+        await waitRendered(frame)
+        await frame.click('.candidates button')
+        await page.waitForFunction(() => (window as unknown as { harness: { messages: unknown[] } }).harness.messages.length === 1, null, { timeout: 5000 })
+        ok(where, 'choosing a town sends ui/message')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // The theme follows the host live.
+    {
+      const where = 'theme-switch'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', theme: 'light' }, 420, errors)
+      try {
+        await waitRendered(frame)
+        await page.selectOption('#theme', 'dark')
+        await frame.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark', null, { timeout: 3000 })
+        await commonChecks(where, page, frame, 'dark', errors)
+        ok(where, 'host-context-changed switches the theme without a reload')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // No host: a clear message instead of a blank frame.
+    {
+      const where = 'no-host'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', bridge: 'none' }, 420, errors)
+      try {
+        await frame.waitForFunction(() => /No host connected/.test(document.getElementById('app')?.textContent ?? ''), null, { timeout: 6000 })
+        ok(where, 'shows a message when no host answers')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+  } finally {
+    await browser.close()
+    await harness.close()
+  }
+
+  console.log(`\n${passed.length} checks passed, ${problems.length} failed. Screenshots: ${out}`)
+  if (problems.length > 0) process.exit(1)
+}
+
+await main()
