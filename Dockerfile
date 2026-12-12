@@ -50,6 +50,8 @@ COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/widget ./widget
 COPY --from=build /app/assets ./assets
+# The synthetic listings served in DATA_MODE=fixtures (the default), read from FIXTURES_DIR's default.
+COPY --from=build /app/fixtures/rentcast ./fixtures/rentcast
 RUN install -d -m 0700 -o node -g node /data
 # The image's own non-root user (uid 1000). compose.prod.yml runs it as the box's app user instead.
 USER node
