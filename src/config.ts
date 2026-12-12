@@ -9,6 +9,25 @@ import { z } from 'zod'
 /** The fixtures bundled with this repo (synthetic). Same path from src/ and from dist/. */
 export const BUNDLED_FIXTURES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/rentcast')
 
+export const DEFAULT_MAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+
+/** Why a map tile URL template is unusable, or null when it is fine. */
+export function mapTileUrlProblem(template: string): string | null {
+  for (const part of ['{z}', '{x}', '{y}']) {
+    if (!template.includes(part)) return `expected a tile URL template with {z}, {x} and {y}, got "${template}"`
+  }
+  if (/^[a-z]+:\/\/[^/]*[{}]/i.test(template)) return 'the host of a tile URL cannot contain {z}, {x} or {y}'
+  let url: URL
+  try {
+    url = new URL(template.replace('{z}', '1').replace('{x}', '1').replace('{y}', '1'))
+  } catch {
+    return `expected a URL, got "${template}"`
+  }
+  const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]'
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) return 'expected an https URL (http only for localhost)'
+  return null
+}
+
 const DEFAULT_ALLOWED_HOSTS = [
   'localhost',
   '127.0.0.1',
@@ -96,6 +115,22 @@ const envSchema = z.object({
         return z.NEVER
       }
       return url.origin
+    }),
+  // Map tiles for the widget's map, as a {z}/{x}/{y} URL template. The viewer's browser loads the
+  // tiles; this server never does. Default: OpenStreetMap's public tile server (free, no key, credit
+  // shown on the map). Empty turns the map off.
+  MAP_TILE_URL: z
+    .string()
+    .trim()
+    .default(DEFAULT_MAP_TILE_URL)
+    .transform((value, ctx) => {
+      if (value === '') return null
+      const problem = mapTileUrlProblem(value)
+      if (problem) {
+        ctx.addIssue({ code: 'custom', message: problem })
+        return z.NEVER
+      }
+      return value
     }),
   // Where listings come from. "fixtures" serves the files in fixtures/rentcast/ (synthetic for now)
   // with made-up map measurements: no key, no network, no spend. "live" uses RentCast (still subject
@@ -219,6 +254,8 @@ export interface Config {
   logMcpRequests: boolean
   /** Public origin of this server (no trailing slash), or undefined when not set. */
   publicBaseUrl: string | undefined
+  /** Tile URL template for the widget's map; null turns the map off. */
+  mapTileUrl: string | null
   dataMode: 'fixtures' | 'live'
   /** Absolute path of the RentCast fixtures directory. */
   fixturesDir: string
@@ -268,6 +305,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dataDir: e.DATA_DIR,
     logMcpRequests: e.LOG_MCP_REQUESTS,
     publicBaseUrl: e.PUBLIC_BASE_URL,
+    mapTileUrl: e.MAP_TILE_URL,
     dataMode: e.DATA_MODE,
     fixturesDir: e.FIXTURES_DIR ? path.resolve(e.FIXTURES_DIR) : BUNDLED_FIXTURES_DIR,
     rentcast: {

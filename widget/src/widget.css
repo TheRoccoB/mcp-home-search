@@ -351,3 +351,92 @@ th.num { text-align: right; }
 
 .credit { margin-top: 6px; }
 .credit a { color: inherit; text-decoration: underline; }
+
+/* ---- map ---- */
+.map-frame {
+  position: relative;
+  height: 280px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--ph-bg);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  /* A finger scrolls the chat up and down as usual; sideways it pans the map. */
+  touch-action: pan-y;
+}
+.map-frame.dragging { cursor: grabbing; }
+.map-tiles, .map-pins { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.map-tiles img { position: absolute; left: 0; top: 0; width: 256px; height: 256px; max-width: none; pointer-events: none; }
+.map-pins { pointer-events: none; }
+.map-pins li { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.map-pin {
+  min-height: 0;
+  gap: 0;
+  position: absolute;
+  left: -13px;
+  bottom: 6px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #0b57d0;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.map-pin span { display: block; transform: rotate(45deg); }
+.map-pin:hover, .map-pin:focus-visible { background: #083d94; z-index: 2; }
+.map-zoom { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; }
+.map-zoom button {
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  background: #ffffff;
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.map-zoom button:disabled { opacity: 0.5; cursor: default; }
+.map-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 1px 6px;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #1a3f8f;
+  border-top-left-radius: 6px;
+}
+.map p { margin: 4px 0 0; }
+.pin-num {
+  display: inline-block;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #0b57d0;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.card-focus { outline: 3px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 480px) { .map-frame { height: 220px; } }

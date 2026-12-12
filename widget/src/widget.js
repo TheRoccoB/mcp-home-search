@@ -1,7 +1,7 @@
 // Home search widget: renders search_homes and get_home_details results inside the host (ChatGPT
-// or Claude). Vanilla JS, no network access of its own: data arrives from the host, and the
-// details view calls get_home_details back through the host (MCP Apps bridge, or window.openai in
-// ChatGPT). Every string from a result is set with textContent, never as HTML.
+// or Claude). Vanilla JS. Data arrives from the host, and the details view calls get_home_details
+// back through the host (MCP Apps bridge, or window.openai in ChatGPT). The only thing the widget
+// loads itself is map tile images, from the tile server the result names, when the map is on. Every string from a result is set with textContent, never as HTML.
 (function () {
   'use strict'
 
@@ -537,6 +537,236 @@
     return ids.some(id => /^(?:nice:)?(?:near:|quiet_street$)/.test(id))
   }
 
+  // ---- map ----
+  // A small slippy map: tile images from the server-named tile URL, numbered pins for the homes on
+  // show, drag to pan, buttons to zoom. No library, so the widget stays one self-contained file.
+
+  const TILE = 256
+  const MAP_ZOOM = { min: 3, max: 18, single: 14 }
+  // Survives a re-render (details and back) while the same homes are shown.
+  const mapView = { key: null, zoom: 0, cx: 0, cy: 0 }
+
+  function tileTemplate(map) {
+    const url = map && typeof map.tile_url === 'string' ? map.tile_url : ''
+    if (!/^https:\/\/|^http:\/\/(?:localhost|127\.0\.0\.1)[:/]/.test(url)) return null
+    return url.includes('{z}') && url.includes('{x}') && url.includes('{y}') ? url : null
+  }
+
+  function worldX(lon, zoom) {
+    return (lon + 180) / 360 * TILE * Math.pow(2, zoom)
+  }
+
+  function worldY(lat, zoom) {
+    const r = Math.max(-85.05, Math.min(85.05, lat)) * Math.PI / 180
+    return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * TILE * Math.pow(2, zoom)
+  }
+
+  function mapPoints(homes, metaById) {
+    const points = []
+    homes.forEach(function (home, i) {
+      const m = metaById[home.id] || {}
+      const lat = isNum(home.latitude) ? home.latitude : m.latitude
+      const lon = isNum(home.longitude) ? home.longitude : m.longitude
+      if (isNum(lat) && isNum(lon) && Math.abs(lat) <= 85 && Math.abs(lon) <= 180) points.push({ n: i + 1, home: home, lat: lat, lon: lon })
+    })
+    return points
+  }
+
+  // The closest zoom at which every pin fits inside the frame with room for the pin itself.
+  function fitView(points, width, height) {
+    const lats = points.map(p => p.lat)
+    const lons = points.map(p => p.lon)
+    const box = { n: Math.max.apply(null, lats), s: Math.min.apply(null, lats), e: Math.max.apply(null, lons), w: Math.min.apply(null, lons) }
+    let zoom = MAP_ZOOM.single
+    if (box.n !== box.s || box.e !== box.w) {
+      zoom = MAP_ZOOM.max
+      while (zoom > MAP_ZOOM.min) {
+        const w = worldX(box.e, zoom) - worldX(box.w, zoom)
+        const hgt = worldY(box.s, zoom) - worldY(box.n, zoom)
+        if (w <= Math.max(40, width - 72) && hgt <= Math.max(40, height - 96)) break
+        zoom--
+      }
+    }
+    return {
+      zoom: zoom,
+      cx: (worldX(box.w, zoom) + worldX(box.e, zoom)) / 2,
+      // A little above centre, because a pin stands above its point.
+      cy: (worldY(box.n, zoom) + worldY(box.s, zoom)) / 2 - 12
+    }
+  }
+
+  function focusCard(id) {
+    const card = document.querySelector('.card[data-home-id="' + CSS.escape(id) + '"]')
+    if (!card) return
+    card.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    card.classList.add('card-focus')
+    setTimeout(function () {
+      card.classList.remove('card-focus')
+    }, 2200)
+    const btn = card.querySelector('button')
+    if (btn) btn.focus({ preventScroll: true })
+  }
+
+  function renderMap(points, map, rent) {
+    const template = tileTemplate(map)
+    if (!template || points.length === 0) return null
+
+    const tilesEl = h('div', { 'class': 'map-tiles', 'aria-hidden': 'true' })
+    const pinsEl = h('ul', { class: 'map-pins' })
+    const tiles = new Map()
+    const key = points.map(p => p.home.id).join('|')
+    let width = 0
+    let height = 0
+
+    const pins = points.map(function (p) {
+      const label = 'Home ' + p.n + ': ' + fmtPrice(p.home.price, rent) + ', ' + p.home.address
+      const btn = h('button', {
+        'type': 'button',
+        'class': 'map-pin',
+        'aria-label': label,
+        'title': label,
+        'onclick': function () {
+          if (!dragged) focusCard(p.home.id)
+        }
+      }, h('span', { text: String(p.n) }))
+      const li = h('li', null, btn)
+      pinsEl.appendChild(li)
+      return { p: p, el: li }
+    })
+
+    function draw() {
+      if (width === 0) return
+      const zoom = mapView.zoom
+      const count = Math.pow(2, zoom)
+      const left = mapView.cx - width / 2
+      const top = mapView.cy - height / 2
+      const wanted = new Set()
+      for (let ty = Math.floor(top / TILE); ty <= Math.floor((top + height) / TILE); ty++) {
+        if (ty < 0 || ty >= count) continue
+        for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + width) / TILE); tx++) {
+          const id = zoom + '/' + tx + '/' + ty
+          wanted.add(id)
+          let img = tiles.get(id)
+          if (!img) {
+            img = h('img', { alt: '', draggable: 'false', decoding: 'async' })
+            img.onerror = function () {
+              img.style.visibility = 'hidden'
+            }
+            img.src = template.replace('{z}', String(zoom)).replace('{x}', String(((tx % count) + count) % count)).replace('{y}', String(ty))
+            tiles.set(id, img)
+            tilesEl.appendChild(img)
+          }
+          img.style.transform = 'translate(' + Math.round(tx * TILE - left) + 'px,' + Math.round(ty * TILE - top) + 'px)'
+        }
+      }
+      tiles.forEach(function (img, id) {
+        if (!wanted.has(id)) {
+          img.remove()
+          tiles.delete(id)
+        }
+      })
+      for (const pin of pins) {
+        const x = worldX(pin.p.lon, zoom) - left
+        const y = worldY(pin.p.lat, zoom) - top
+        pin.el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'
+        pin.el.hidden = x < -20 || y < -4 || x > width + 20 || y > height + 40
+      }
+      zoomIn.disabled = zoom >= MAP_ZOOM.max
+      zoomOut.disabled = zoom <= MAP_ZOOM.min
+    }
+
+    function setZoom(next) {
+      const zoom = Math.max(MAP_ZOOM.min, Math.min(MAP_ZOOM.max, next))
+      if (zoom === mapView.zoom) return
+      const scale = Math.pow(2, zoom - mapView.zoom)
+      mapView.cx *= scale
+      mapView.cy *= scale
+      mapView.zoom = zoom
+      draw()
+    }
+
+    const zoomIn = h('button', { 'type': 'button', 'aria-label': 'Zoom in', 'text': '+', 'onclick': () => setZoom(mapView.zoom + 1) })
+    const zoomOut = h('button', { 'type': 'button', 'aria-label': 'Zoom out', 'text': '−', 'onclick': () => setZoom(mapView.zoom - 1) })
+    const creditUrl = safeUrl(map.credit_url) || OSM_COPYRIGHT
+    const credit = h('a', {
+      class: 'map-credit',
+      href: creditUrl,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      onclick: function (event) {
+        event.preventDefault()
+        openLink(creditUrl)
+      }
+    }, typeof map.credit === 'string' && map.credit ? map.credit : '© OpenStreetMap contributors')
+
+    const frame = h('div', { class: 'map-frame' }, [tilesEl, pinsEl, h('div', { class: 'map-zoom' }, [zoomIn, zoomOut]), credit])
+
+    // Drag to pan. A drag that moved must not also count as a click on the pin it started on.
+    let drag = null
+    let dragged = false
+    frame.addEventListener('pointerdown', function (event) {
+      if (event.button !== 0 || event.target.closest('.map-zoom, .map-credit')) return
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, cx: mapView.cx, cy: mapView.cy }
+      dragged = false
+    })
+    frame.addEventListener('pointermove', function (event) {
+      if (!drag || event.pointerId !== drag.id) return
+      const dx = event.clientX - drag.x
+      const dy = event.clientY - drag.y
+      if (!dragged && Math.abs(dx) + Math.abs(dy) < 5) return
+      if (!dragged) {
+        dragged = true
+        frame.classList.add('dragging')
+        try {
+          frame.setPointerCapture(drag.id)
+        } catch {
+          // The pointer is already gone; the drag ends on the next event.
+        }
+      }
+      mapView.cx = drag.cx - dx
+      mapView.cy = drag.cy - dy
+      draw()
+    })
+    function endDrag(event) {
+      if (!drag || event.pointerId !== drag.id) return
+      drag = null
+      frame.classList.remove('dragging')
+      // Let the click that follows this pointerup see `dragged`, then clear it.
+      setTimeout(function () {
+        dragged = false
+      }, 0)
+    }
+    frame.addEventListener('pointerup', endDrag)
+    frame.addEventListener('pointercancel', endDrag)
+    frame.addEventListener('dblclick', function (event) {
+      if (!event.target.closest('button, a')) setZoom(mapView.zoom + 1)
+    })
+
+    function measure() {
+      const rect = frame.getBoundingClientRect()
+      if (rect.width === 0 || (rect.width === width && rect.height === height)) return
+      const first = width === 0
+      width = rect.width
+      height = rect.height
+      if (first && mapView.key !== key) {
+        const view = fitView(points, width, height)
+        mapView.key = key
+        mapView.zoom = view.zoom
+        mapView.cx = view.cx
+        mapView.cy = view.cy
+      }
+      draw()
+    }
+    if (typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(frame)
+    else setTimeout(measure, 0)
+
+    return h('section', { 'class': 'map', 'aria-label': 'Map of the homes' }, [
+      h('h2', { class: 'sr-only', text: 'Map' }),
+      frame,
+      h('p', { class: 'muted small', text: plural(pins.length, 'home', 'homes') + ' on the map. Select a pin to jump to its card.' })
+    ])
+  }
+
   // ---- search view ----
 
   function renderSearch(sc, meta) {
@@ -558,11 +788,22 @@
     if (report.applied.length + report.scored.length + report.unverified.length > 0) root.appendChild(renderCriteria(report, sc.funnel))
     if (sc.funnel) root.appendChild(renderFunnel(sc.funnel, homes.length === 0))
     if (homes.length === 0) {
-      root.appendChild(messageBox('No homes passed every filter', 'The steps above show which filter removed the most homes. Loosening that one is the quickest way to see results.'))
+      if (sc.funnel && sc.funnel.fetched === 0) {
+        root.appendChild(messageBox('No listings came back', 'The listings source had nothing for this area and price range, so no filter here removed anything. A wider area or a different price is the quickest way to see results.'))
+      } else {
+        root.appendChild(messageBox('No homes passed every filter', 'The steps above show which filter removed the most homes. Loosening that one is the quickest way to see results.'))
+      }
     } else {
+      const points = mapPoints(homes, metaById)
+      const mapEl = renderMap(points, meta && meta.map, rent)
+      const numbers = {}
+      if (mapEl) {
+        root.appendChild(mapEl)
+        for (const p of points) numbers[p.home.id] = p.n
+      }
       root.appendChild(h('section', { 'aria-label': 'Homes' }, [
         h('h2', { class: 'sr-only', text: 'Homes' }),
-        h('ul', { class: 'cards' }, homes.map(home => renderCard(home, metaById[home.id], report, rent)))
+        h('ul', { class: 'cards' }, homes.map(home => renderCard(home, metaById[home.id], report, rent, numbers[home.id])))
       ]))
     }
     if (homes.length > 0 && report.scored.length > 0 && usesMapData(report)) {
@@ -747,7 +988,7 @@
     ])
   }
 
-  function renderCard(home, meta, report, rent) {
+  function renderCard(home, meta, report, rent, pinNumber) {
     const chips = report.scored.map(c => homeCriterionChip(home, c.id, c.label)).filter(Boolean)
     const facts = factsLine(home)
     const type = typeLine(home)
@@ -755,6 +996,7 @@
       imageSlot(meta && meta.image, home.address),
       h('div', { class: 'card-body' }, [
         h('div', { class: 'price-line' }, [
+          pinNumber ? h('span', { class: 'pin-num', title: 'Pin ' + pinNumber + ' on the map' }, [h('span', { class: 'sr-only', text: 'Map pin ' }), String(pinNumber)]) : null,
           h('span', { class: 'price', text: fmtPrice(home.price, rent) }),
           home.stretch_price ? h('span', { class: 'badge', text: 'Stretch price', title: 'Above your maximum, within your stretch ceiling' }) : null
         ]),

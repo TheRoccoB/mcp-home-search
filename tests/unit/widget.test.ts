@@ -69,6 +69,16 @@ describe('widget resource CSP', () => {
     expect(meta.ui.csp).toEqual({ connectDomains: [], resourceDomains: ['https://homes.example.com'] })
     expect(widgetCsp({ imageOrigin: null })).toEqual({ connectDomains: [], resourceDomains: [] })
   })
+
+  it('allows the map tile server as an image source only when the map is on', async () => {
+    const services = { ...fixtureServices(), mapTileUrl: 'https://tile.example.com/{z}/{x}/{y}.png' }
+    const read = await withClient(services, c => c.readResource({ uri: WIDGET_URI }))
+    const meta = read.contents[0]?._meta as Record<string, unknown>
+    expect(meta.ui).toEqual({ prefersBorder: true, csp: { connectDomains: [], resourceDomains: ['https://tile.example.com'] } })
+    expect(meta['openai/widgetCSP']).toEqual({ connect_domains: [], resource_domains: ['https://tile.example.com'] })
+    expect(widgetCsp({ imageOrigin: 'https://tile.example.com', mapTileUrl: 'https://tile.example.com/{z}/{x}/{y}.png' }).resourceDomains).toEqual(['https://tile.example.com'])
+    expect(widgetCsp({ imageOrigin: null, mapTileUrl: null })).toEqual({ connectDomains: [], resourceDomains: [] })
+  })
 })
 
 describe('home images', () => {
@@ -103,6 +113,22 @@ describe('home images', () => {
     const meta = result._meta?.[WIDGET_META_KEY] as SearchWidgetMeta
     expect(meta.homes.length).toBe(2)
     expect(meta.homes.every(h => h.image.kind === 'placeholder' && h.image.url === null)).toBe(true)
+    expect(meta.map).toBeNull()
+  })
+
+  it('search results name the map tile server and give each home its coordinates when the map is on', async () => {
+    const services = { ...fixtureServices(), mapTileUrl: 'https://tile.example.com/{z}/{x}/{y}.png' }
+    const result = await withClient(services, c => c.callTool({
+      name: 'search_homes',
+      arguments: { locations: [{ city: 'Seattle', state: 'WA' }], listing_type: 'sale', mentioned_protected_characteristics: [], limit: 2 }
+    }))
+    const meta = result._meta?.[WIDGET_META_KEY] as SearchWidgetMeta
+    expect(meta.map).toEqual({
+      tile_url: 'https://tile.example.com/{z}/{x}/{y}.png',
+      credit: '© OpenStreetMap contributors',
+      credit_url: 'https://www.openstreetmap.org/copyright'
+    })
+    expect(meta.homes.every(h => typeof h.latitude === 'number' && typeof h.longitude === 'number')).toBe(true)
   })
 })
 

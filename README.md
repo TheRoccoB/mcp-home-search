@@ -45,9 +45,11 @@ full set of filters, and nothing from one search reaches the next):
 | `get_home_details` | Every field of one home from the results, its price history, listing agent and office, and what is nearby. Reads only data the server already holds, so it never spends a listing request. |
 | `estimate_payment` | Monthly cost of buying: principal and interest, property tax, home insurance, mortgage insurance under 20% down, and HOA. Pure arithmetic with rough defaults the user can override. |
 
-The tools also carry a widget for hosts that render MCP Apps widgets: result cards, criteria chips,
-the funnel, a details view, and a town picker when a place is ambiguous. It loads nothing from the
-network, follows the host's light or dark theme, and credits OpenStreetMap wherever real map data
+The tools also carry a widget for hosts that render MCP Apps widgets: a map with a numbered pin for
+each home, result cards, criteria chips, the funnel, a details view, and a town picker when a place
+is ambiguous. The only thing it loads from the network is the map's tile images (OpenStreetMap's
+public tiles by default; `MAP_TILE_URL` changes the server or, when empty, removes the map). It
+follows the host's light or dark theme, and credits OpenStreetMap wherever real map data
 (distances, place names, quiet-street verdicts) is shown. Home images are placeholders for now
 (Street View is off; see below).
 
@@ -381,7 +383,7 @@ all with their defaults. Every paid feature and every optional page is off by de
 
 | Group | Settings |
 |---|---|
-| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS`, `PUBLIC_BASE_URL` (image origin for the widget) |
+| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS`, `PUBLIC_BASE_URL` (image origin for the widget), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
 | Data | `DATA_MODE` (`fixtures` or `live`), `FIXTURES_DIR` |
 | RentCast | `RENTCAST_ENABLED` (false), `RENTCAST_MONTHLY_CAP` (50), `RENTCAST_DAILY_CAP` (15), `RENTCAST_BILLING_DAY` (11, read by `pnpm usage` only) |
 | Street View | `STREET_VIEW_ENABLED` (false), `STREET_VIEW_DAILY_CAP` (300) |

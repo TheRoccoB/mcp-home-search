@@ -5,6 +5,16 @@ import { BUNDLED_FIXTURES_DIR, ConfigError, describeConfig, loadConfig } from '.
 import { FIXTURES_DIR, loadFixtures } from '../../src/rentcast/index.js'
 
 describe('loadConfig', () => {
+  it('reads the map tile template: OpenStreetMap by default, empty for no map, and rejects a bad one', () => {
+    expect(loadConfig({}).mapTileUrl).toBe('https://tile.openstreetmap.org/{z}/{x}/{y}.png')
+    expect(loadConfig({ MAP_TILE_URL: '' }).mapTileUrl).toBeNull()
+    expect(loadConfig({ MAP_TILE_URL: 'https://tiles.example.com/v1/{z}/{x}/{y}.png' }).mapTileUrl).toBe('https://tiles.example.com/v1/{z}/{x}/{y}.png')
+    expect(loadConfig({ MAP_TILE_URL: 'http://127.0.0.1:9000/{z}/{x}/{y}.png' }).mapTileUrl).toContain('127.0.0.1')
+    for (const bad of ['https://tiles.example.com/map.png', 'http://tiles.example.com/{z}/{x}/{y}.png', 'https://{z}.example.com/{x}/{y}.png', 'tiles/{z}/{x}/{y}']) {
+      expect(() => loadConfig({ MAP_TILE_URL: bad }), bad).toThrow(ConfigError)
+    }
+  })
+
   it('has safe defaults: every paid feature off, caps at the free allowance', () => {
     const config = loadConfig({})
     expect(config.port).toBe(3000)

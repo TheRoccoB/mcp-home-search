@@ -47,16 +47,23 @@ export interface WidgetCsp {
 export interface WidgetCspOptions {
   /** This server's origin while Street View images are on, else null. */
   imageOrigin: string | null
+  /** Tile URL template of the widget's map, else null or unset. Its origin becomes an image source. */
+  mapTileUrl?: string | null
 }
 
 /**
  * The widget's content security policy. By default it loads nothing from the network: the HTML is
  * self-contained and the image slot shows an inline placeholder. Only when Street View is switched
- * on does this server's own origin (its image route) become an allowed image source.
+ * on does this server's own origin (its image route) become an allowed image source, and only
+ * when the map is on does the tile server's origin.
  */
 export function widgetCsp(options: WidgetCspOptions = { imageOrigin: null }): WidgetCsp {
   const resourceDomains: string[] = []
   if (options.imageOrigin) resourceDomains.push(new URL(options.imageOrigin).origin)
+  if (options.mapTileUrl) {
+    const origin = new URL(options.mapTileUrl.replace('{z}', '1').replace('{x}', '1').replace('{y}', '1')).origin
+    if (!resourceDomains.includes(origin)) resourceDomains.push(origin)
+  }
   return { connectDomains: [], resourceDomains }
 }
 
@@ -77,7 +84,7 @@ export function widgetResourceMeta(csp: WidgetCsp): Record<string, unknown> {
     'ui': { prefersBorder: true, csp: { connectDomains: [...csp.connectDomains], resourceDomains: [...csp.resourceDomains] } },
     'openai/widgetPrefersBorder': true,
     'openai/widgetCSP': { connect_domains: [...csp.connectDomains], resource_domains: [...csp.resourceDomains] },
-    'openai/widgetDescription': 'Shows home search results as cards, with the criteria applied, scored and not verified, and how many homes each criterion left.'
+    'openai/widgetDescription': 'Shows home search results on a map and as cards, with the criteria applied, scored and not verified, and how many homes each criterion left.'
   }
 }
 

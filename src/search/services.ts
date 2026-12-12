@@ -46,6 +46,8 @@ export interface AppServices {
    * when Street View is on and PUBLIC_BASE_URL is known; null means every home shows a placeholder.
    */
   imageBaseUrl: string | null
+  /** Tile URL template for the widget's map ({z}/{x}/{y}); null or unset means no map. */
+  mapTileUrl?: string | null
   /** Daily usage totals for /stats (no personal data). Optional so hand-built services can skip it. */
   usage?: UsageLog
   /** The RentCast request ledger, in live mode only. */
@@ -61,6 +63,7 @@ export function imageBaseUrlFor(config: Pick<Config, 'streetView' | 'publicBaseU
 export interface MediaOptions {
   streetViewEnabled: boolean
   imageBaseUrl: string | null
+  mapTileUrl?: string | null
 }
 
 const MEDIA_OFF: MediaOptions = { streetViewEnabled: false, imageBaseUrl: null }
@@ -97,6 +100,7 @@ export function fixtureServices(fixtures: FixtureFile[] = loadFixtures(), media:
     coverage: fixtures.map(fixtureCoverage),
     streetViewEnabled: media.streetViewEnabled,
     imageBaseUrl: media.imageBaseUrl,
+    mapTileUrl: media.mapTileUrl ?? null,
     close: () => usageStorage.close()
   }
 }
@@ -131,6 +135,7 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
     coverage: [],
     streetViewEnabled: config.streetView.enabled,
     imageBaseUrl: imageBaseUrlFor(config),
+    mapTileUrl: config.mapTileUrl,
     close: () => {
       if (!options.storage) storage.close()
     }
@@ -143,6 +148,7 @@ export function createServices(config: Config): AppServices {
     ? liveServices(config)
     : fixtureServices(loadFixtures(config.fixturesDir), {
         streetViewEnabled: config.streetView.enabled,
-        imageBaseUrl: imageBaseUrlFor(config)
+        imageBaseUrl: imageBaseUrlFor(config),
+        mapTileUrl: config.mapTileUrl
       })
 }
