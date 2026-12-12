@@ -53,7 +53,7 @@ export HOMES_LOG="$T/deploy.log" HOMES_APP_USER HOMES_PROJECT=homes-test HOMES_H
 export HOMES_HEALTH_TIMEOUT=40 HOMES_BOX=testbox
 platform=linux/$(docker version -f '{{.Server.Arch}}')
 export HOMES_PLATFORM=$platform
-unset RENTCAST_API_KEY SMTP_PASSWORD STREET_VIEW_API_KEY HOMES_SETTINGS
+unset AUTH_SECRET RENTCAST_API_KEY SMTP_PASSWORD STREET_VIEW_API_KEY HOMES_SETTINGS
 
 # A scratch clone, so test commits never touch the real repo. Its "main" is the local branch main.
 git clone -q --no-local "$repo" "$T/repo"
@@ -83,11 +83,15 @@ printf 'ALLOWED_HOSTS=localhost,127.0.0.1\n' >"$settings" && chmod 644 "$setting
 if HOMES_SETTINGS=$settings deploy "$A" --plan >"$T/out" 2>&1; then fail "took a world-readable settings file"; fi
 grep -q "chmod 600" "$T/out" && ok "refuses a settings file others can read" || fail "refuses a settings file others can read"
 chmod 600 "$settings"
-for bad in 'RENTCAST_API_KEY=abc' 'PORT=1' 'NOT_A_SETTING=1' 'RENTCAST_ENABLED=true' 'just text'; do
+for bad in 'RENTCAST_API_KEY=abc' 'AUTH_SECRET=abc' 'SMTP_PASSWORD=abc' 'PORT=1' 'NOT_A_SETTING=1' 'RENTCAST_ENABLED=true' 'AUTH_REQUIRED=true' 'just text'; do
   printf '%s\n' "$bad" >"$settings"
   if HOMES_SETTINGS=$settings deploy "$A" --plan >"$T/out" 2>&1; then fail "took settings line: $bad"; fi
 done
 ok "refuses secrets, fixed keys, unknown keys, a paid feature without its key, and junk in settings"
+# Optional settings that .env.example shows commented out are accepted, as are the newer limits.
+printf 'FIXTURES_DIR=/data/fixtures\nRENTCAST_BILLING_DAY=11\nOVERPASS_HOURLY_CAP=150\nOVERPASS_DAILY_CAP=1000\nOVERPASS_MAX_REQUESTS_PER_SEARCH=10\nOVERPASS_SEARCH_TIMEOUT_MS=12000\nACCESS_TEAM_DOMAIN=example.cloudflareaccess.com\nACCESS_AUD=example-aud-tag\nPUBLIC_URL=https://homes.example.com\nPUBLIC_BASE_URL=https://homes.example.com\n' >"$settings"
+HOMES_SETTINGS=$settings deploy "$A" --plan >"$T/out" 2>&1 || { cat "$T/out"; fail "optional and limit settings refused"; }
+ok "accepts the optional settings and the Overpass, billing-day and Access settings"
 printf '# comment\n\nALLOWED_HOSTS=localhost,127.0.0.1\nLOG_MCP_REQUESTS=false\n' >"$settings"
 HOMES_SETTINGS=$settings deploy "$A" --plan >"$T/out" 2>&1 || { cat "$T/out"; fail "plan failed"; }
 if SMTP_PASSWORD="it's" deploy "$A" --plan >"$T/out" 2>&1; then fail "took a secret with a quote"; fi
@@ -97,11 +101,12 @@ grep -q "single quote" "$T/out" && ok "refuses a secret an env file can't carry"
 # --- first deploy -------------------------------------------------------------------------------------
 # A secret with characters an env file could mangle must reach the app unchanged.
 secret='fake-$HOME-not-a-real-secret #1'
-SMTP_PASSWORD=$secret HOMES_SETTINGS=$settings deploy "$A" --yes >"$T/out" 2>&1 || { cat "$T/out"; fail "first deploy failed"; }
+AUTH_SECRET=$secret-auth SMTP_PASSWORD=$secret HOMES_SETTINGS=$settings deploy "$A" --yes >"$T/out" 2>&1 || { cat "$T/out"; fail "first deploy failed"; }
 [ "$(current)" = "$A" ] && grep -q '"ok":true' <<<"$(health)" && ok "first deploy is live and healthy on 127.0.0.1" || fail "first deploy is live and healthy on 127.0.0.1"
 grep -q "nothing to back up" "$T/out" && ok "first deploy has no database to back up" || fail "first deploy has no database to back up"
 cid=$(cd "$T/root/current" && docker compose ps -q app)
-[ "$(docker exec "$cid" printenv SMTP_PASSWORD)" = "$secret" ] && ok "secrets reach the app unchanged" || fail "secrets reach the app unchanged"
+[ "$(docker exec "$cid" printenv SMTP_PASSWORD)" = "$secret" ] && [ "$(docker exec "$cid" printenv AUTH_SECRET)" = "$secret-auth" ] \
+  && ok "secrets (SMTP_PASSWORD, AUTH_SECRET) reach the app unchanged" || fail "secrets reach the app unchanged"
 [ "$(docker exec "$cid" printenv LOG_MCP_REQUESTS)" = "'false'" ] && fail "quotes leaked into a setting"
 [ "$(docker exec "$cid" printenv LOG_MCP_REQUESTS)" = false ] && ok "settings reach the app" || fail "settings reach the app"
 [ "$(docker exec "$cid" printenv PORT)" = 8787 ] && [ "$(docker exec "$cid" printenv DATA_DIR)" = /data ] && ok "fixed keys set by compose" || fail "fixed keys set by compose"

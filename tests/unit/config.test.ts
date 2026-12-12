@@ -81,7 +81,7 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...on, AUTH_SECRET: 'short' })).toThrow(/AUTH_SECRET/)
     expect(() => loadConfig({ ...on, ALLOWED_EMAILS: '' })).toThrow(/ALLOWED_EMAILS/)
     expect(() => loadConfig({ MAIL_MODE: 'smtp' })).toThrow(/SMTP_HOST/)
-    const smtp = loadConfig({ MAIL_MODE: 'smtp', SMTP_HOST: 'smtp.example.com', MAIL_FROM: 'noreply@example.com', SMTP_PASS: 'pw' })
+    const smtp = loadConfig({ MAIL_MODE: 'smtp', SMTP_HOST: 'smtp.example.com', MAIL_FROM: 'noreply@example.com', SMTP_PASSWORD: 'pw' })
     expect(smtp.auth.smtp).toEqual({ host: 'smtp.example.com', port: 587, user: undefined, pass: 'pw', from: 'noreply@example.com' })
   })
 
@@ -95,7 +95,7 @@ describe('loadConfig', () => {
       SMTP_HOST: 'smtp.example.com',
       MAIL_FROM: 'noreply@example.com',
       SMTP_USER: 'smtp-user-name',
-      SMTP_PASS: 'smtp-secret'
+      SMTP_PASSWORD: 'smtp-secret'
     })
     const text = JSON.stringify(describeConfig(config))
     expect(text).not.toContain('rc-secret')

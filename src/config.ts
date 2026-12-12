@@ -183,7 +183,7 @@ const envSchema = z.object({
   SMTP_HOST: z.string().trim().optional(),
   SMTP_PORT: int(587, 1, 65535),
   SMTP_USER: z.string().trim().optional(),
-  SMTP_PASS: secret,
+  SMTP_PASSWORD: secret,
   MAIL_FROM: z.string().trim().optional(),
   // Caps on login-code mail, per UTC day: anyone can ask for a code, so without caps one script
   // could flood an inbox or burn the sender's reputation.
@@ -315,7 +315,7 @@ function authConfig(e: z.infer<typeof envSchema>): AuthConfig {
     if (!e.SMTP_HOST) problems.push('SMTP_HOST: required when MAIL_MODE=smtp')
     if (!e.MAIL_FROM) problems.push('MAIL_FROM: required when MAIL_MODE=smtp')
     if (e.SMTP_HOST && e.MAIL_FROM) {
-      smtp = { host: e.SMTP_HOST, port: e.SMTP_PORT, user: e.SMTP_USER || undefined, pass: e.SMTP_PASS, from: e.MAIL_FROM }
+      smtp = { host: e.SMTP_HOST, port: e.SMTP_PORT, user: e.SMTP_USER || undefined, pass: e.SMTP_PASSWORD, from: e.MAIL_FROM }
     }
   }
   if (e.AUTH_REQUIRED) {

@@ -12,9 +12,10 @@
 #
 #   op run --env-file=<ops repo>/ops/env/homes-app.env.tpl -- scripts/deploy.sh <sha>
 #
-# Secret names read: RENTCAST_API_KEY, SMTP_PASSWORD, STREET_VIEW_API_KEY (each optional; a feature
-# that needs one and is turned on without it is refused). Every other app setting comes from the
-# private settings file HOMES_SETTINGS (KEY=VALUE lines, names from .env.example), if given; without
+# Secret names read: AUTH_SECRET, RENTCAST_API_KEY, SMTP_PASSWORD, STREET_VIEW_API_KEY (each
+# optional; a feature that needs one and is turned on without it is refused). Every other app
+# setting comes from the private settings file HOMES_SETTINGS (KEY=VALUE lines, names from
+# .env.example, including the optional ones it shows commented out as `# KEY=`), if given; without
 # one the app runs on its safe defaults (paid features off, login off). This script never changes a
 # setting, raises a cap or turns a feature on by itself.
 #
@@ -45,7 +46,7 @@ PUBLIC_URL=${HOMES_PUBLIC_URL:-https://homes.roccobalsamo.com/healthz}
 MAIN_REF=origin/main
 IMAGE_REPO=homes-app
 PLATFORM=linux/amd64
-SECRET_KEYS=(RENTCAST_API_KEY SMTP_PASSWORD STREET_VIEW_API_KEY)
+SECRET_KEYS=(AUTH_SECRET RENTCAST_API_KEY SMTP_PASSWORD STREET_VIEW_API_KEY)
 # Set inside the container by compose.prod.yml; a settings file may not change them.
 FIXED_KEYS=(PORT BIND_HOST DATA_DIR)
 
@@ -123,7 +124,8 @@ for f in Dockerfile compose.prod.yml scripts/deploy-box.sh scripts/backup-sqlite
 done
 
 # 2. The app's environment: the settings file, then secrets from this process's environment.
-mapfile -t known < <(git show "$sha:.env.example" | sed -nE 's/^([A-Z][A-Z0-9_]*)=.*/\1/p')
+# Every KEY= line, and every optional one shown commented out as "# KEY=" (secrets are refused above).
+mapfile -t known < <(git show "$sha:.env.example" | sed -nE 's/^(# ?)?([A-Z][A-Z0-9_]*)=.*/\2/p')
 is_in() { local x=$1; shift; local y; for y in "$@"; do [ "$x" = "$y" ] && return 0; done; return 1; }
 add_env() { # add_env KEY VALUE: one line of compose's env_file, single-quoted so nothing is interpolated
   [[ $2 != *"'"* && $2 != *$'\n'* && $2 != *$'\r'* ]] || die "$1 holds a single quote or a line break, which an env file can't carry safely"
@@ -171,6 +173,7 @@ needs() { # needs <feature setting> <on value> <secret>
 needs RENTCAST_ENABLED true RENTCAST_API_KEY
 needs STREET_VIEW_ENABLED true STREET_VIEW_API_KEY
 needs MAIL_MODE smtp SMTP_PASSWORD
+needs AUTH_REQUIRED true AUTH_SECRET
 envtext+="GIT_SHA=$sha"$'\n'
 
 # What the box runs now (read-only).
