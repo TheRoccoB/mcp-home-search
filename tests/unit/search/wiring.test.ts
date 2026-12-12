@@ -26,7 +26,7 @@ import { WIDGET_META_KEY } from '../../../src/search/index.js'
 import { buildMcpServer } from '../../../src/server.js'
 import { testClient } from '../../helpers/overpassReplay.js'
 
-const base = { listing_type: 'sale', mentioned_protected_characteristics: [] } as const
+const base = { listing_type: 'sale' as const, mentioned_protected_characteristics: [] as string[] }
 
 /** Fixture services whose listings source counts searches, to prove nothing was fetched. */
 function countingServices(): { services: AppServices, searches: () => number } {
@@ -92,7 +92,7 @@ describe('one town on its own goes through the town list before any request', ()
 /** Records what the search hands the enrichment provider, and answers like OpenStreetMap would. */
 class RecordingProvider implements EnrichmentProvider {
   readonly synthetic = false
-  calls: Array<{ ids: string[], prices: Array<number | undefined>, options: MeasureOptions | undefined }> = []
+  calls: Array<{ ids: string[], prices: Array<number | null | undefined>, options: MeasureOptions | undefined }> = []
   constructor(private readonly answer: (listings: readonly Listing[]) => EnrichmentData) {}
   async measure(listings: readonly Listing[], _request: EnrichmentRequest, options?: MeasureOptions): Promise<EnrichmentData> {
     this.calls.push({ ids: listings.map(l => l.id), prices: listings.map(l => l.price), options })
