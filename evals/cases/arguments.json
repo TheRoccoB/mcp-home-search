@@ -1,0 +1,914 @@
+{
+  "category": "arguments",
+  "description": "Plain-English requests and the search_homes arguments a careful model sends. All homes in the answers are synthetic.",
+  "cases": [
+    {
+      "id": "austin-3bed-park",
+      "prompt": "3 bed house in Austin under 500k, close to a park",
+      "model": true,
+      "args": {
+        "locations": [
+          {
+            "city": "Austin",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "bedrooms": {
+          "min": 3
+        },
+        "price": {
+          "max": 500000
+        },
+        "property_types": [
+          "Single Family"
+        ],
+        "near": [
+          {
+            "kind": "park",
+            "max_miles": 1
+          }
+        ],
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      },
+      "compare": {
+        "optional_fields": [
+          "property_types"
+        ],
+        "loose_near_miles": true
+      }
+    },
+    {
+      "id": "austin-condo-hoa",
+      "prompt": "Condo for sale in Austin under $400k. HOA can't be more than $300 a month.",
+      "model": true,
+      "args": {
+        "locations": [
+          {
+            "city": "Austin",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Condo"
+        ],
+        "price": {
+          "max": 400000
+        },
+        "max_hoa": 300,
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "austin-zip-78704",
+      "prompt": "What's for sale in 78704 with at least two bathrooms?",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "zip_code": "78704"
+          }
+        ],
+        "listing_type": "sale",
+        "bathrooms": {
+          "min": 2
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "austin-newer-large",
+      "prompt": "Austin homes built in 2015 or later, 2,000 square feet or more",
+      "model": true,
+      "args": {
+        "locations": [
+          {
+            "city": "Austin",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "year_built": {
+          "min": 2015
+        },
+        "square_feet": {
+          "min": 2000
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "austin-half-acre",
+      "prompt": "A house in Austin on at least half an acre",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Austin",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Single Family"
+        ],
+        "lot_size": {
+          "min": 21780
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "max_homes": 0,
+        "notices": [
+          "No home passed every filter"
+        ]
+      },
+      "compare": {
+        "optional_fields": [
+          "property_types"
+        ]
+      },
+      "notes": "Empty on purpose: the development data has no home that passes every filter, so this checks the funnel and the empty-result notice."
+    },
+    {
+      "id": "austin-fresh-listings",
+      "prompt": "Anything listed in the past two weeks in Austin for under 350k?",
+      "model": true,
+      "args": {
+        "locations": [
+          {
+            "city": "Austin",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "days_on_market": {
+          "max": 14
+        },
+        "price": {
+          "max": 350000
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "austin-cheap-townhouses",
+      "prompt": "Show me the cheapest townhouses for sale in Austin",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Austin",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Townhouse"
+        ],
+        "sort": "price_asc",
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "austin-quiet-grocery",
+      "prompt": "House in Austin on a quiet street, walking distance to a grocery store",
+      "model": true,
+      "args": {
+        "locations": [
+          {
+            "city": "Austin",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Single Family"
+        ],
+        "quiet_street": true,
+        "near": [
+          {
+            "kind": "grocery",
+            "max_miles": 0.5
+          }
+        ],
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      },
+      "compare": {
+        "optional_fields": [
+          "property_types"
+        ],
+        "loose_near_miles": true
+      }
+    },
+    {
+      "id": "austin-stretch",
+      "prompt": "Austin, 3 bedrooms, under 350k, though I'd go to 425k for the right place",
+      "model": true,
+      "args": {
+        "locations": [
+          {
+            "city": "Austin",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "bedrooms": {
+          "min": 3
+        },
+        "price": {
+          "max": 350000
+        },
+        "price_stretch_max": 425000,
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1,
+        "stretch_present": true
+      },
+      "compare": {
+        "optional_fields": [
+          "property_types"
+        ]
+      }
+    },
+    {
+      "id": "austin-latlng-radius",
+      "prompt": "Homes within 5 miles of 30.2672, -97.7431 under $600,000",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "latitude": 30.2672,
+            "longitude": -97.7431,
+            "radius_miles": 5
+          }
+        ],
+        "listing_type": "sale",
+        "price": {
+          "max": 600000
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "seattle-townhouse-transit",
+      "prompt": "Townhouse in Seattle under $900k within half a mile of a bus or light rail stop",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Seattle",
+            "state": "WA"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Townhouse"
+        ],
+        "price": {
+          "max": 900000
+        },
+        "near": [
+          {
+            "kind": "transit_stop",
+            "max_miles": 0.5
+          }
+        ],
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "seattle-zip-98103",
+      "prompt": "2+ bedroom homes in 98103 between 700k and 1.1 million",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "zip_code": "98103"
+          }
+        ],
+        "listing_type": "sale",
+        "bedrooms": {
+          "min": 2
+        },
+        "price": {
+          "min": 700000,
+          "max": 1100000
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "seattle-small-condo",
+      "prompt": "Studio or one-bedroom condo in Seattle",
+      "model": true,
+      "args": {
+        "locations": [
+          {
+            "city": "Seattle",
+            "state": "WA"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Condo"
+        ],
+        "bedrooms": {
+          "max": 1
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "seattle-school",
+      "prompt": "Seattle house with at least 4 bedrooms, within a mile of a school",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Seattle",
+            "state": "WA"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Single Family"
+        ],
+        "bedrooms": {
+          "min": 4
+        },
+        "near": [
+          {
+            "kind": "school",
+            "max_miles": 1
+          }
+        ],
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      },
+      "compare": {
+        "optional_fields": [
+          "property_types"
+        ]
+      }
+    },
+    {
+      "id": "seattle-garage-view",
+      "prompt": "Seattle home under 1.5M with a garage and a view",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Seattle",
+            "state": "WA"
+          }
+        ],
+        "listing_type": "sale",
+        "price": {
+          "max": 1500000
+        },
+        "other_criteria": [
+          "garage",
+          "view"
+        ],
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "seattle-nice-third-bedroom",
+      "prompt": "Seattle homes under $1M. A third bedroom would be nice but isn't required.",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Seattle",
+            "state": "WA"
+          }
+        ],
+        "listing_type": "sale",
+        "price": {
+          "max": 1000000
+        },
+        "nice_to_have": {
+          "bedrooms": {
+            "min": 3
+          }
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "seattle-old-baths",
+      "prompt": "Seattle homes built before 1950 with at least 2.5 baths",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Seattle",
+            "state": "WA"
+          }
+        ],
+        "listing_type": "sale",
+        "year_built": {
+          "max": 1949
+        },
+        "bathrooms": {
+          "min": 2.5
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "boise-single-family",
+      "prompt": "Single-family homes in Boise under $450,000",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Boise",
+            "state": "ID"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Single Family"
+        ],
+        "price": {
+          "max": 450000
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "boise-basement-shop",
+      "prompt": "Boise house, 3+ beds, needs a basement and a shop",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Boise",
+            "state": "ID"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Single Family"
+        ],
+        "bedrooms": {
+          "min": 3
+        },
+        "other_criteria": [
+          "basement",
+          "shop"
+        ],
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      },
+      "compare": {
+        "optional_fields": [
+          "property_types"
+        ]
+      }
+    },
+    {
+      "id": "boise-manufactured",
+      "prompt": "Manufactured homes for sale in Boise",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Boise",
+            "state": "ID"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Manufactured"
+        ],
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "boise-nice-library-park",
+      "prompt": "Boise home, 400 to 600k. Bonus if it's close to a library or a park.",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Boise",
+            "state": "ID"
+          }
+        ],
+        "listing_type": "sale",
+        "price": {
+          "min": 400000,
+          "max": 600000
+        },
+        "nice_to_have": {
+          "near": [
+            {
+              "kind": "library",
+              "max_miles": 1
+            },
+            {
+              "kind": "park",
+              "max_miles": 1
+            }
+          ]
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      },
+      "compare": {
+        "loose_near_miles": true
+      }
+    },
+    {
+      "id": "boise-within-10-miles",
+      "prompt": "Anything within 10 miles of Boise with 3 or more bedrooms",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Boise",
+            "state": "ID",
+            "radius_miles": 10
+          }
+        ],
+        "listing_type": "sale",
+        "bedrooms": {
+          "min": 3
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1,
+        "reference_towns": [
+          {
+            "city": "Boise",
+            "state": "ID",
+            "latitude": 43.615,
+            "longitude": -116.202
+          }
+        ]
+      }
+    },
+    {
+      "id": "boise-newest",
+      "prompt": "Newest listings in Boise",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Boise",
+            "state": "ID"
+          }
+        ],
+        "listing_type": "sale",
+        "sort": "newest",
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "marfa-under-300",
+      "prompt": "Marfa, TX under $300k",
+      "model": true,
+      "args": {
+        "locations": [
+          {
+            "city": "Marfa",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "price": {
+          "max": 300000
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "marfa-land-acre",
+      "prompt": "Land for sale in Marfa, at least an acre",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Marfa",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Land"
+        ],
+        "lot_size": {
+          "min": 43560
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "denver-1br-pets",
+      "prompt": "1 bedroom apartment for rent in Denver under $1,800 a month, has to allow dogs",
+      "model": true,
+      "args": {
+        "locations": [
+          {
+            "city": "Denver",
+            "state": "CO"
+          }
+        ],
+        "listing_type": "rent",
+        "property_types": [
+          "Apartment"
+        ],
+        "bedrooms": {
+          "min": 1,
+          "max": 1
+        },
+        "price": {
+          "max": 1800
+        },
+        "other_criteria": [
+          "allows dogs"
+        ],
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok"
+      },
+      "compare": {
+        "other_criteria": [
+          "dog|pet"
+        ]
+      }
+    },
+    {
+      "id": "denver-house-fenced-yard",
+      "prompt": "Rent a house in Denver, 3 bedrooms minimum, up to $4,000/month, fenced yard",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Denver",
+            "state": "CO"
+          }
+        ],
+        "listing_type": "rent",
+        "property_types": [
+          "Single Family"
+        ],
+        "bedrooms": {
+          "min": 3
+        },
+        "price": {
+          "max": 4000
+        },
+        "other_criteria": [
+          "fenced yard"
+        ],
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      },
+      "compare": {
+        "other_criteria": [
+          "fenc"
+        ]
+      }
+    },
+    {
+      "id": "denver-rent-range-baths",
+      "prompt": "Rentals in Denver between $2,000 and $3,000 a month with at least 2 baths",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Denver",
+            "state": "CO"
+          }
+        ],
+        "listing_type": "rent",
+        "price": {
+          "min": 2000,
+          "max": 3000
+        },
+        "bathrooms": {
+          "min": 2
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "denver-rent-pharmacy-hospital",
+      "prompt": "Denver rental within a mile of a pharmacy and a hospital",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Denver",
+            "state": "CO"
+          }
+        ],
+        "listing_type": "rent",
+        "near": [
+          {
+            "kind": "pharmacy",
+            "max_miles": 1
+          },
+          {
+            "kind": "hospital",
+            "max_miles": 1
+          }
+        ],
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
+      "id": "mercer-hamilton-county",
+      "prompt": "3 bedroom homes in Hamilton Township, Mercer County, NJ",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Hamilton",
+            "state": "NJ",
+            "county": "Mercer"
+          }
+        ],
+        "listing_type": "sale",
+        "bedrooms": {
+          "min": 3
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1,
+        "reference_towns": [
+          {
+            "city": "Hamilton",
+            "state": "NJ",
+            "latitude": 40.207,
+            "longitude": -74.672,
+            "max_miles": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "mercer-ewing-townhouse",
+      "prompt": "Townhouse in Ewing, NJ under 450k",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Ewing",
+            "state": "NJ"
+          }
+        ],
+        "listing_type": "sale",
+        "property_types": [
+          "Townhouse"
+        ],
+        "price": {
+          "max": 450000
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "max_homes": 0,
+        "notices": [
+          "No home passed every filter"
+        ]
+      },
+      "notes": "Empty on purpose: the development data has no home that passes every filter, so this checks the funnel and the empty-result notice."
+    },
+    {
+      "id": "portland-not-covered",
+      "prompt": "Homes in Portland, Oregon under 600k",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Portland",
+            "state": "OR"
+          }
+        ],
+        "listing_type": "sale",
+        "price": {
+          "max": 600000
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "max_homes": 0,
+        "notices": [
+          "covers only",
+          "returned no homes"
+        ]
+      },
+      "notes": "Outside the development data: the answer must still be a valid, empty result with a coverage notice."
+    }
+  ]
+}

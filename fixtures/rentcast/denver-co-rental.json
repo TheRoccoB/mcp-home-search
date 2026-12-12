@@ -1,0 +1,3387 @@
+{
+  "synthetic": true,
+  "name": "denver-co-rental",
+  "description": "SYNTHETIC data, not real listings: long-term rentals in Denver, CO. Every home, address, person, office and MLS number is made up. Replace with scripts/record-fixtures.ts.",
+  "kind": "rental",
+  "query": {
+    "kind": "rental",
+    "location": {
+      "kind": "city",
+      "city": "Denver",
+      "state": "CO"
+    },
+    "status": "Active",
+    "limit": 500
+  },
+  "queryKey": "/v1/listings/rental/long-term?city=Denver&state=CO&status=Active&limit=500",
+  "recordedAt": "2026-12-11T06:00:00.000Z",
+  "response": {
+    "status": 200,
+    "headers": {
+      "x-limit": "500",
+      "x-offset": "0"
+    },
+    "body": [
+      {
+        "id": "7535-Copper-Pl,-#-103,-Denver,-CO-80219",
+        "formattedAddress": "7535 Copper Pl, # 103, Denver, CO 80219",
+        "addressLine1": "7535 Copper Pl",
+        "addressLine2": "# 103",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80219",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.72742,
+        "longitude": -104.977859,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 2,
+        "squareFootage": 693,
+        "yearBuilt": 1982,
+        "status": "Active",
+        "price": 2725,
+        "listingType": "Standard",
+        "listedDate": "2026-09-30T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-30T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T05:43:57.680Z",
+        "daysOnMarket": 72,
+        "listingAgent": {
+          "name": "Kendall Ellingwood",
+          "phone": "3035550113",
+          "email": "kendall.ellingwood@example.com",
+          "website": "https://example.com/agents/kendall-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Example Property Management",
+          "phone": "3035550139",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-30": {
+            "event": "Rental Listing",
+            "price": 2725,
+            "listingType": "Standard",
+            "listedDate": "2026-09-30T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 72
+          }
+        }
+      },
+      {
+        "id": "6228-Sunset-Way,-#-210,-Denver,-CO-80210",
+        "formattedAddress": "6228 Sunset Way, # 210, Denver, CO 80210",
+        "addressLine1": "6228 Sunset Way",
+        "addressLine2": "# 210",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80210",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.734074,
+        "longitude": -104.985378,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1.5,
+        "squareFootage": 714,
+        "yearBuilt": 1962,
+        "status": "Active",
+        "price": 2250,
+        "listingType": "Standard",
+        "listedDate": "2026-10-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T05:29:58.168Z",
+        "daysOnMarket": 60,
+        "listingAgent": {
+          "name": "Morgan Okafor",
+          "phone": "3035550168",
+          "email": "morgan.okafor@example.com",
+          "website": "https://example.com/agents/morgan-okafor"
+        },
+        "listingOffice": {
+          "name": "Placeholder Leasing",
+          "phone": "3035550197",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-12": {
+            "event": "Rental Listing",
+            "price": 2250,
+            "listingType": "Standard",
+            "listedDate": "2026-10-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 60
+          }
+        }
+      },
+      {
+        "id": "5696-Hawthorn-Pl,-Denver,-CO-80202",
+        "formattedAddress": "5696 Hawthorn Pl, Denver, CO 80202",
+        "addressLine1": "5696 Hawthorn Pl",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80202",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.797227,
+        "longitude": -105.06606,
+        "propertyType": "Townhouse",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1149,
+        "lotSize": 1431,
+        "yearBuilt": 2010,
+        "status": "Active",
+        "price": 2775,
+        "listingType": "Standard",
+        "listedDate": "2026-10-21T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-21T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T05:07:26.988Z",
+        "daysOnMarket": 51,
+        "listingAgent": {
+          "name": "Parker Ellingwood",
+          "phone": "3035550172",
+          "email": "parker.ellingwood@example.com",
+          "website": "https://example.com/agents/parker-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Placeholder Leasing",
+          "phone": "3035550134",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-21": {
+            "event": "Rental Listing",
+            "price": 2775,
+            "listingType": "Standard",
+            "listedDate": "2026-10-21T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 51
+          }
+        }
+      },
+      {
+        "id": "9086-Elmstead-Way,-Denver,-CO-80203",
+        "formattedAddress": "9086 Elmstead Way, Denver, CO 80203",
+        "addressLine1": "9086 Elmstead Way",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80203",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.800748,
+        "longitude": -104.936251,
+        "propertyType": "Multi-Family",
+        "bedrooms": 5,
+        "bathrooms": 5,
+        "squareFootage": 2029,
+        "lotSize": 7392,
+        "yearBuilt": 2000,
+        "status": "Active",
+        "price": 1650,
+        "listingType": "Standard",
+        "listedDate": "2026-10-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T04:43:43.409Z",
+        "daysOnMarket": 67,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2207672",
+        "listingAgent": {
+          "name": "Rowan Yardley-Moss",
+          "phone": "3035550184",
+          "email": "rowan.yardleymoss@example.com",
+          "website": "https://example.com/agents/rowan-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550122",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-05": {
+            "event": "Rental Listing",
+            "price": 1650,
+            "listingType": "Standard",
+            "listedDate": "2026-10-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 67
+          }
+        }
+      },
+      {
+        "id": "2919-Driftwood-Ave,-Denver,-CO-80206",
+        "formattedAddress": "2919 Driftwood Ave, Denver, CO 80206",
+        "addressLine1": "2919 Driftwood Ave",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80206",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.764616,
+        "longitude": -105.021059,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 5.5,
+        "squareFootage": 2499,
+        "lotSize": 3326,
+        "yearBuilt": 2000,
+        "status": "Active",
+        "price": 2650,
+        "listingType": "Standard",
+        "listedDate": "2026-11-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T04:19:25.909Z",
+        "daysOnMarket": 38,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9486992",
+        "listingAgent": {
+          "name": "Logan Dunmore",
+          "phone": "3035550159",
+          "email": "logan.dunmore@example.com",
+          "website": "https://example.com/agents/logan-dunmore"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "3035550137",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-03": {
+            "event": "Rental Listing",
+            "price": 2650,
+            "listingType": "Standard",
+            "listedDate": "2026-11-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 38
+          }
+        }
+      },
+      {
+        "id": "1013-Riverbend-Ln,-#-221,-Denver,-CO-80211",
+        "formattedAddress": "1013 Riverbend Ln, # 221, Denver, CO 80211",
+        "addressLine1": "1013 Riverbend Ln",
+        "addressLine2": "# 221",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80211",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.736916,
+        "longitude": -104.959012,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 2,
+        "squareFootage": 560,
+        "yearBuilt": 2018,
+        "status": "Active",
+        "price": 1350,
+        "listingType": "Standard",
+        "listedDate": "2026-10-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-11T02:18:01.343Z",
+        "daysOnMarket": 48,
+        "listingAgent": {
+          "name": "Harper Ellingwood",
+          "phone": "3035550161",
+          "email": "harper.ellingwood@example.com",
+          "website": "https://example.com/agents/harper-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Sample Rentals Co",
+          "phone": "3035550143",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-24": {
+            "event": "Rental Listing",
+            "price": 1350,
+            "listingType": "Standard",
+            "listedDate": "2026-10-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 48
+          }
+        }
+      },
+      {
+        "id": "6218-Wren-Pl,-Denver,-CO-80203",
+        "formattedAddress": "6218 Wren Pl, Denver, CO 80203",
+        "addressLine1": "6218 Wren Pl",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80203",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.715272,
+        "longitude": -104.906833,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1812,
+        "lotSize": 5836,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 3325,
+        "listingType": "Standard",
+        "listedDate": "2026-10-31T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-31T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T23:11:06.368Z",
+        "daysOnMarket": 40,
+        "listingAgent": {
+          "name": "Harper Whitlock",
+          "phone": "3035550161",
+          "email": "harper.whitlock@example.com",
+          "website": "https://example.com/agents/harper-whitlock"
+        },
+        "listingOffice": {
+          "name": "Sample Rentals Co",
+          "phone": "3035550155",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-31": {
+            "event": "Rental Listing",
+            "price": 3325,
+            "listingType": "Standard",
+            "listedDate": "2026-10-31T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 40
+          }
+        }
+      },
+      {
+        "id": "7260-Copper-Ave,-Denver,-CO-80210",
+        "formattedAddress": "7260 Copper Ave, Denver, CO 80210",
+        "addressLine1": "7260 Copper Ave",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80210",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.681697,
+        "longitude": -104.918407,
+        "propertyType": "Multi-Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2194,
+        "lotSize": 3344,
+        "yearBuilt": 1938,
+        "status": "Active",
+        "price": 1700,
+        "listingType": "Standard",
+        "listedDate": "2026-11-14T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-14T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T22:33:00.050Z",
+        "daysOnMarket": 26,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5528431",
+        "listingAgent": {
+          "name": "Parker Castellane",
+          "phone": "3035550103",
+          "email": "parker.castellane@example.com",
+          "website": "https://example.com/agents/parker-castellane"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550192",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-14": {
+            "event": "Rental Listing",
+            "price": 1700,
+            "listingType": "Standard",
+            "listedDate": "2026-11-14T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 26
+          }
+        }
+      },
+      {
+        "id": "2566-Aspen-Rd,-Unit-416,-Denver,-CO-80211",
+        "formattedAddress": "2566 Aspen Rd, Unit 416, Denver, CO 80211",
+        "addressLine1": "2566 Aspen Rd",
+        "addressLine2": "Unit 416",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80211",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.692704,
+        "longitude": -104.994724,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 592,
+        "yearBuilt": 1997,
+        "status": "Active",
+        "price": 1875,
+        "listingType": "Standard",
+        "listedDate": "2026-12-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-05T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T21:20:33.300Z",
+        "daysOnMarket": 5,
+        "listingAgent": {
+          "name": "Logan Rasmussen",
+          "phone": "3035550161",
+          "email": "logan.rasmussen@example.com",
+          "website": "https://example.com/agents/logan-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Placeholder Leasing",
+          "phone": "3035550124",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-05": {
+            "event": "Rental Listing",
+            "price": 1875,
+            "listingType": "Standard",
+            "listedDate": "2026-12-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 5
+          }
+        }
+      },
+      {
+        "id": "9540-Granite-Way,-#-414,-Denver,-CO-80218",
+        "formattedAddress": "9540 Granite Way, # 414, Denver, CO 80218",
+        "addressLine1": "9540 Granite Way",
+        "addressLine2": "# 414",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80218",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.779694,
+        "longitude": -104.986806,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 643,
+        "yearBuilt": 1950,
+        "status": "Active",
+        "price": 2275,
+        "listingType": "Standard",
+        "listedDate": "2026-11-01T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T20:31:24.843Z",
+        "daysOnMarket": 39,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9230884",
+        "listingAgent": {
+          "name": "Drew Holloway",
+          "phone": "3035550164",
+          "email": "drew.holloway@example.com",
+          "website": "https://example.com/agents/drew-holloway"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550103",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-01": {
+            "event": "Rental Listing",
+            "price": 2275,
+            "listingType": "Standard",
+            "listedDate": "2026-11-01T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 39
+          }
+        }
+      },
+      {
+        "id": "2472-Cedar-Pl,-Denver,-CO-80220",
+        "formattedAddress": "2472 Cedar Pl, Denver, CO 80220",
+        "addressLine1": "2472 Cedar Pl",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80220",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.742671,
+        "longitude": -104.903397,
+        "propertyType": "Multi-Family",
+        "bedrooms": 7,
+        "bathrooms": 7,
+        "squareFootage": 2500,
+        "lotSize": 8663,
+        "yearBuilt": 1972,
+        "status": "Active",
+        "price": 1475,
+        "listingType": "Standard",
+        "listedDate": "2026-11-30T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-30T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T19:07:50.701Z",
+        "daysOnMarket": 10,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1542167",
+        "listingAgent": {
+          "name": "Rowan Whitlock",
+          "phone": "3035550120",
+          "email": "rowan.whitlock@example.com",
+          "website": "https://example.com/agents/rowan-whitlock"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "3035550167",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-30": {
+            "event": "Rental Listing",
+            "price": 1475,
+            "listingType": "Standard",
+            "listedDate": "2026-11-30T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 10
+          }
+        }
+      },
+      {
+        "id": "1597-Thistle-Cir,-Denver,-CO-80237",
+        "formattedAddress": "1597 Thistle Cir, Denver, CO 80237",
+        "addressLine1": "1597 Thistle Cir",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80237",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.764416,
+        "longitude": -105.057364,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 3055,
+        "lotSize": 1397,
+        "yearBuilt": 2015,
+        "status": "Active",
+        "price": 3675,
+        "listingType": "Standard",
+        "listedDate": "2026-12-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T18:49:29.648Z",
+        "daysOnMarket": 6,
+        "listingAgent": {
+          "name": "Avery Pemberton",
+          "phone": "3035550134",
+          "email": "avery.pemberton@example.com",
+          "website": "https://example.com/agents/avery-pemberton"
+        },
+        "listingOffice": {
+          "name": "Example Property Management",
+          "phone": "3035550185",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-04": {
+            "event": "Rental Listing",
+            "price": 3675,
+            "listingType": "Standard",
+            "listedDate": "2026-12-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 6
+          }
+        }
+      },
+      {
+        "id": "8690-Ridge-St,-Denver,-CO-80202",
+        "formattedAddress": "8690 Ridge St, Denver, CO 80202",
+        "addressLine1": "8690 Ridge St",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80202",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.785399,
+        "longitude": -105.071757,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2491,
+        "lotSize": 6805,
+        "yearBuilt": 1966,
+        "status": "Active",
+        "price": 3825,
+        "listingType": "Standard",
+        "listedDate": "2026-10-07T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-07-07T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T18:43:14.842Z",
+        "daysOnMarket": 64,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3548849",
+        "listingAgent": {
+          "name": "Blair Abernathy",
+          "phone": "3035550105",
+          "email": "blair.abernathy@example.com",
+          "website": "https://example.com/agents/blair-abernathy"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550142",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-07-07": {
+            "event": "Rental Listing",
+            "price": 3825,
+            "listingType": "Standard",
+            "listedDate": "2025-07-07T00:00:00.000Z",
+            "removedDate": "2025-09-01T00:00:00.000Z",
+            "daysOnMarket": 56
+          },
+          "2026-10-07": {
+            "event": "Rental Listing",
+            "price": 3825,
+            "listingType": "Standard",
+            "listedDate": "2026-10-07T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 64
+          }
+        }
+      },
+      {
+        "id": "6976-Maple-Dr,-Apt-110,-Denver,-CO-80218",
+        "formattedAddress": "6976 Maple Dr, Apt 110, Denver, CO 80218",
+        "addressLine1": "6976 Maple Dr",
+        "addressLine2": "Apt 110",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80218",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.812802,
+        "longitude": -105.012089,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 774,
+        "yearBuilt": 1957,
+        "status": "Active",
+        "price": 2975,
+        "listingType": "Standard",
+        "listedDate": "2026-12-07T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-07T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T17:19:21.499Z",
+        "daysOnMarket": 3,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6103801",
+        "listingAgent": {
+          "name": "Reese Pemberton",
+          "phone": "3035550130",
+          "email": "reese.pemberton@example.com",
+          "website": "https://example.com/agents/reese-pemberton"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550146",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-07": {
+            "event": "Rental Listing",
+            "price": 2975,
+            "listingType": "Standard",
+            "listedDate": "2026-12-07T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 3
+          }
+        }
+      },
+      {
+        "id": "3534-Meadow-Rd,-#-212,-Denver,-CO-80209",
+        "formattedAddress": "3534 Meadow Rd, # 212, Denver, CO 80209",
+        "addressLine1": "3534 Meadow Rd",
+        "addressLine2": "# 212",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80209",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.720858,
+        "longitude": -105.061841,
+        "propertyType": "Apartment",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 1138,
+        "yearBuilt": 1972,
+        "status": "Active",
+        "price": 2425,
+        "listingType": "Standard",
+        "listedDate": "2026-10-12T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-06-12T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T17:14:51.695Z",
+        "daysOnMarket": 59,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1199647",
+        "listingAgent": {
+          "name": "Jordan Pemberton",
+          "phone": "3035550199",
+          "email": "jordan.pemberton@example.com",
+          "website": "https://example.com/agents/jordan-pemberton"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550198",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-06-12": {
+            "event": "Rental Listing",
+            "price": 2425,
+            "listingType": "Standard",
+            "listedDate": "2025-06-12T00:00:00.000Z",
+            "removedDate": "2025-07-16T00:00:00.000Z",
+            "daysOnMarket": 34
+          },
+          "2026-10-12": {
+            "event": "Rental Listing",
+            "price": 2425,
+            "listingType": "Standard",
+            "listedDate": "2026-10-12T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 59
+          }
+        }
+      },
+      {
+        "id": "1878-Pinecrest-St,-Denver,-CO-80211",
+        "formattedAddress": "1878 Pinecrest St, Denver, CO 80211",
+        "addressLine1": "1878 Pinecrest St",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80211",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.785341,
+        "longitude": -104.920453,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2528,
+        "lotSize": 4757,
+        "yearBuilt": 1927,
+        "status": "Active",
+        "price": 4425,
+        "listingType": "Standard",
+        "listedDate": "2026-10-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T17:12:15.618Z",
+        "daysOnMarket": 44,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2953693",
+        "listingAgent": {
+          "name": "Quinn Whitlock",
+          "phone": "3035550191",
+          "email": "quinn.whitlock@example.com",
+          "website": "https://example.com/agents/quinn-whitlock"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550194",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-27": {
+            "event": "Rental Listing",
+            "price": 4425,
+            "listingType": "Standard",
+            "listedDate": "2026-10-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 44
+          }
+        }
+      },
+      {
+        "id": "2871-Driftwood-Pl,-Denver,-CO-80237",
+        "formattedAddress": "2871 Driftwood Pl, Denver, CO 80237",
+        "addressLine1": "2871 Driftwood Pl",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80237",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.74495,
+        "longitude": -105.017198,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 6,
+        "squareFootage": 2970,
+        "lotSize": 3417,
+        "yearBuilt": 1996,
+        "status": "Active",
+        "price": 3250,
+        "listingType": "Standard",
+        "listedDate": "2026-11-08T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-02-10T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T16:28:26.726Z",
+        "daysOnMarket": 32,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2334002",
+        "listingAgent": {
+          "name": "Rowan Abernathy",
+          "phone": "3035550109",
+          "email": "rowan.abernathy@example.com",
+          "website": "https://example.com/agents/rowan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "3035550106",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-02-10": {
+            "event": "Rental Listing",
+            "price": 3200,
+            "listingType": "Standard",
+            "listedDate": "2025-02-10T00:00:00.000Z",
+            "removedDate": "2025-03-19T00:00:00.000Z",
+            "daysOnMarket": 37
+          },
+          "2026-11-08": {
+            "event": "Rental Listing",
+            "price": 3250,
+            "listingType": "Standard",
+            "listedDate": "2026-11-08T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 32
+          }
+        }
+      },
+      {
+        "id": "8381-Elmstead-Pl,-Denver,-CO-80218",
+        "formattedAddress": "8381 Elmstead Pl, Denver, CO 80218",
+        "addressLine1": "8381 Elmstead Pl",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80218",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.72183,
+        "longitude": -104.907315,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 1277,
+        "lotSize": 6693,
+        "yearBuilt": 1952,
+        "status": "Active",
+        "price": 2800,
+        "listingType": "Standard",
+        "listedDate": "2026-11-30T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-09-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T15:30:20.687Z",
+        "daysOnMarket": 10,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3975830",
+        "listingAgent": {
+          "name": "Reese Thornbury",
+          "phone": "3035550180",
+          "email": "reese.thornbury@example.com",
+          "website": "https://example.com/agents/reese-thornbury"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550174",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-09-27": {
+            "event": "Rental Listing",
+            "price": 2950,
+            "listingType": "Standard",
+            "listedDate": "2025-09-27T00:00:00.000Z",
+            "removedDate": "2025-12-16T00:00:00.000Z",
+            "daysOnMarket": 80
+          },
+          "2026-11-30": {
+            "event": "Rental Listing",
+            "price": 2800,
+            "listingType": "Standard",
+            "listedDate": "2026-11-30T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 10
+          }
+        }
+      },
+      {
+        "id": "8675-Lantern-Dr,-Denver,-CO-80206",
+        "formattedAddress": "8675 Lantern Dr, Denver, CO 80206",
+        "addressLine1": "8675 Lantern Dr",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80206",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.681029,
+        "longitude": -104.940976,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2579,
+        "lotSize": 4312,
+        "yearBuilt": 1938,
+        "status": "Active",
+        "price": 3800,
+        "listingType": "Standard",
+        "listedDate": "2026-11-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-25T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T14:01:20.429Z",
+        "daysOnMarket": 15,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1417413",
+        "listingAgent": {
+          "name": "Casey Quillfeather",
+          "phone": "3035550188",
+          "email": "casey.quillfeather@example.com",
+          "website": "https://example.com/agents/casey-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "3035550172",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-25": {
+            "event": "Rental Listing",
+            "price": 3800,
+            "listingType": "Standard",
+            "listedDate": "2026-11-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 15
+          }
+        }
+      },
+      {
+        "id": "2327-Quarry-Dr,-Denver,-CO-80209",
+        "formattedAddress": "2327 Quarry Dr, Denver, CO 80209",
+        "addressLine1": "2327 Quarry Dr",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80209",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.775313,
+        "longitude": -104.910029,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4.5,
+        "squareFootage": 2249,
+        "lotSize": 5847,
+        "yearBuilt": 2025,
+        "status": "Active",
+        "price": 4575,
+        "listingType": "Standard",
+        "listedDate": "2026-11-26T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-26T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T13:16:36.338Z",
+        "daysOnMarket": 14,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6698611",
+        "listingAgent": {
+          "name": "Emerson Pemberton",
+          "phone": "3035550132",
+          "email": "emerson.pemberton@example.com",
+          "website": "https://example.com/agents/emerson-pemberton"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "3035550143",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-26": {
+            "event": "Rental Listing",
+            "price": 4575,
+            "listingType": "Standard",
+            "listedDate": "2026-11-26T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 14
+          }
+        }
+      },
+      {
+        "id": "451-Orchard-Way,-Denver,-CO-80202",
+        "formattedAddress": "451 Orchard Way, Denver, CO 80202",
+        "addressLine1": "451 Orchard Way",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80202",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.767376,
+        "longitude": -105.068088,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 2426,
+        "lotSize": 3052,
+        "yearBuilt": 2004,
+        "status": "Active",
+        "price": 3475,
+        "listingType": "Standard",
+        "listedDate": "2026-11-19T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-08-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T04:57:01.793Z",
+        "daysOnMarket": 21,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5798323",
+        "listingAgent": {
+          "name": "Jordan Thornbury",
+          "phone": "3035550176",
+          "email": "jordan.thornbury@example.com",
+          "website": "https://example.com/agents/jordan-thornbury"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "3035550112",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-08-03": {
+            "event": "Rental Listing",
+            "price": 3450,
+            "listingType": "Standard",
+            "listedDate": "2026-08-03T00:00:00.000Z",
+            "removedDate": "2026-09-14T00:00:00.000Z",
+            "daysOnMarket": 42
+          },
+          "2026-11-19": {
+            "event": "Rental Listing",
+            "price": 3475,
+            "listingType": "Standard",
+            "listedDate": "2026-11-19T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 21
+          }
+        }
+      },
+      {
+        "id": "4925-Ridge-Rd,-#-413,-Denver,-CO-80209",
+        "formattedAddress": "4925 Ridge Rd, # 413, Denver, CO 80209",
+        "addressLine1": "4925 Ridge Rd",
+        "addressLine2": "# 413",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80209",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.809922,
+        "longitude": -105.036287,
+        "propertyType": "Apartment",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1309,
+        "yearBuilt": 1949,
+        "status": "Active",
+        "price": 3150,
+        "listingType": "Standard",
+        "listedDate": "2026-11-17T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-17T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T02:16:38.464Z",
+        "daysOnMarket": 23,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "4927234",
+        "listingAgent": {
+          "name": "Parker Dunmore",
+          "phone": "3035550127",
+          "email": "parker.dunmore@example.com",
+          "website": "https://example.com/agents/parker-dunmore"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "3035550142",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-17": {
+            "event": "Rental Listing",
+            "price": 3150,
+            "listingType": "Standard",
+            "listedDate": "2026-11-17T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 23
+          }
+        }
+      },
+      {
+        "id": "5894-Brook-Ln,-Denver,-CO-80202",
+        "formattedAddress": "5894 Brook Ln, Denver, CO 80202",
+        "addressLine1": "5894 Brook Ln",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80202",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.709471,
+        "longitude": -104.94242,
+        "propertyType": "Multi-Family",
+        "bedrooms": 6,
+        "bathrooms": 6,
+        "squareFootage": 4283,
+        "lotSize": 3147,
+        "yearBuilt": 1922,
+        "status": "Active",
+        "price": 2575,
+        "listingType": "Standard",
+        "listedDate": "2026-12-07T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-07T00:00:00.000Z",
+        "lastSeenDate": "2026-12-10T00:33:25.479Z",
+        "daysOnMarket": 3,
+        "listingAgent": {
+          "name": "Quinn Ellingwood",
+          "phone": "3035550127",
+          "email": "quinn.ellingwood@example.com",
+          "website": "https://example.com/agents/quinn-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Sample Rentals Co",
+          "phone": "3035550158",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-07": {
+            "event": "Rental Listing",
+            "price": 2575,
+            "listingType": "Standard",
+            "listedDate": "2026-12-07T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 3
+          }
+        }
+      },
+      {
+        "id": "1645-Cedar-Ter,-Apt-221,-Denver,-CO-80210",
+        "formattedAddress": "1645 Cedar Ter, Apt 221, Denver, CO 80210",
+        "addressLine1": "1645 Cedar Ter",
+        "addressLine2": "Apt 221",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80210",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.739199,
+        "longitude": -105.011199,
+        "propertyType": "Apartment",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 808,
+        "yearBuilt": 1930,
+        "status": "Active",
+        "price": 1475,
+        "listingType": "Standard",
+        "listedDate": "2026-12-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T22:13:02.071Z",
+        "daysOnMarket": 6,
+        "listingAgent": {
+          "name": "Morgan Castellane",
+          "phone": "3035550141",
+          "email": "morgan.castellane@example.com",
+          "website": "https://example.com/agents/morgan-castellane"
+        },
+        "listingOffice": {
+          "name": "Example Property Management",
+          "phone": "3035550163",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-03": {
+            "event": "Rental Listing",
+            "price": 1475,
+            "listingType": "Standard",
+            "listedDate": "2026-12-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 6
+          }
+        }
+      },
+      {
+        "id": "443-Elmstead-Rd,-Denver,-CO-80211",
+        "formattedAddress": "443 Elmstead Rd, Denver, CO 80211",
+        "addressLine1": "443 Elmstead Rd",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80211",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.725172,
+        "longitude": -104.878991,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 5,
+        "squareFootage": 2132,
+        "lotSize": 9007,
+        "yearBuilt": 2012,
+        "status": "Active",
+        "price": 3050,
+        "listingType": "Standard",
+        "listedDate": "2026-12-03T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-03T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T21:38:30.195Z",
+        "daysOnMarket": 6,
+        "listingAgent": {
+          "name": "Morgan Marchetti",
+          "phone": "3035550113",
+          "email": "morgan.marchetti@example.com",
+          "website": "https://example.com/agents/morgan-marchetti"
+        },
+        "listingOffice": {
+          "name": "Sample Rentals Co",
+          "phone": "3035550108",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-03": {
+            "event": "Rental Listing",
+            "price": 3050,
+            "listingType": "Standard",
+            "listedDate": "2026-12-03T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 6
+          }
+        }
+      },
+      {
+        "id": "7214-Elmstead-Ter,-Unit-304,-Denver,-CO-80211",
+        "formattedAddress": "7214 Elmstead Ter, Unit 304, Denver, CO 80211",
+        "addressLine1": "7214 Elmstead Ter",
+        "addressLine2": "Unit 304",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80211",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.689044,
+        "longitude": -104.982066,
+        "propertyType": "Apartment",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1288,
+        "yearBuilt": 1948,
+        "status": "Active",
+        "price": 3125,
+        "listingType": "Standard",
+        "listedDate": "2026-11-11T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-05-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T21:28:38.883Z",
+        "daysOnMarket": 28,
+        "listingAgent": {
+          "name": "Morgan Abernathy",
+          "phone": "3035550181",
+          "email": "morgan.abernathy@example.com",
+          "website": "https://example.com/agents/morgan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Sample Rentals Co",
+          "phone": "3035550144",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-05-18": {
+            "event": "Rental Listing",
+            "price": 3200,
+            "listingType": "Standard",
+            "listedDate": "2025-05-18T00:00:00.000Z",
+            "removedDate": "2025-07-23T00:00:00.000Z",
+            "daysOnMarket": 66
+          },
+          "2026-11-11": {
+            "event": "Rental Listing",
+            "price": 3125,
+            "listingType": "Standard",
+            "listedDate": "2026-11-11T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 28
+          }
+        }
+      },
+      {
+        "id": "4484-Prairie-Ct,-Denver,-CO-80202",
+        "formattedAddress": "4484 Prairie Ct, Denver, CO 80202",
+        "addressLine1": "4484 Prairie Ct",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80202",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.730373,
+        "longitude": -104.973355,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 1584,
+        "lotSize": 2916,
+        "yearBuilt": 1939,
+        "status": "Active",
+        "price": 1925,
+        "listingType": "Standard",
+        "listedDate": "2026-11-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-25T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T21:28:23.293Z",
+        "daysOnMarket": 14,
+        "listingAgent": {
+          "name": "Logan Vasquez-Lowe",
+          "phone": "3035550187",
+          "email": "logan.vasquezlowe@example.com",
+          "website": "https://example.com/agents/logan-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Sample Rentals Co",
+          "phone": "3035550169",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-25": {
+            "event": "Rental Listing",
+            "price": 1925,
+            "listingType": "Standard",
+            "listedDate": "2026-11-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 14
+          }
+        }
+      },
+      {
+        "id": "8369-Larkspur-St,-Apt-307,-Denver,-CO-80210",
+        "formattedAddress": "8369 Larkspur St, Apt 307, Denver, CO 80210",
+        "addressLine1": "8369 Larkspur St",
+        "addressLine2": "Apt 307",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80210",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.687529,
+        "longitude": -104.972896,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1.5,
+        "squareFootage": 735,
+        "yearBuilt": 1964,
+        "status": "Active",
+        "price": 2900,
+        "listingType": "Standard",
+        "listedDate": "2026-11-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T20:48:59.400Z",
+        "daysOnMarket": 15,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3710827",
+        "listingAgent": {
+          "name": "Casey Rasmussen",
+          "phone": "3035550181",
+          "email": "casey.rasmussen@example.com",
+          "website": "https://example.com/agents/casey-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550176",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-24": {
+            "event": "Rental Listing",
+            "price": 2900,
+            "listingType": "Standard",
+            "listedDate": "2026-11-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 15
+          }
+        }
+      },
+      {
+        "id": "3343-Orchard-Way,-Denver,-CO-80219",
+        "formattedAddress": "3343 Orchard Way, Denver, CO 80219",
+        "addressLine1": "3343 Orchard Way",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80219",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.73576,
+        "longitude": -105.030476,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1684,
+        "lotSize": 2533,
+        "yearBuilt": 1964,
+        "status": "Active",
+        "price": 2225,
+        "listingType": "Standard",
+        "listedDate": "2026-11-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T19:24:50.166Z",
+        "daysOnMarket": 21,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6046603",
+        "listingAgent": {
+          "name": "Jordan Abernathy",
+          "phone": "3035550110",
+          "email": "jordan.abernathy@example.com",
+          "website": "https://example.com/agents/jordan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "3035550112",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-18": {
+            "event": "Rental Listing",
+            "price": 2225,
+            "listingType": "Standard",
+            "listedDate": "2026-11-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 21
+          }
+        }
+      },
+      {
+        "id": "7811-Copper-Ter,-Denver,-CO-80218",
+        "formattedAddress": "7811 Copper Ter, Denver, CO 80218",
+        "addressLine1": "7811 Copper Ter",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80218",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.726021,
+        "longitude": -105.067793,
+        "propertyType": "Townhouse",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 1313,
+        "lotSize": 2184,
+        "yearBuilt": 1988,
+        "status": "Active",
+        "price": 2200,
+        "listingType": "Standard",
+        "listedDate": "2026-11-25T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-01-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T18:56:34.767Z",
+        "daysOnMarket": 14,
+        "listingAgent": {
+          "name": "Reese Holloway",
+          "phone": "3035550115",
+          "email": "reese.holloway@example.com",
+          "website": "https://example.com/agents/reese-holloway"
+        },
+        "listingOffice": {
+          "name": "Example Property Management",
+          "phone": "3035550193",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-01-18": {
+            "event": "Rental Listing",
+            "price": 2275,
+            "listingType": "Standard",
+            "listedDate": "2025-01-18T00:00:00.000Z",
+            "removedDate": "2025-02-13T00:00:00.000Z",
+            "daysOnMarket": 26
+          },
+          "2026-11-25": {
+            "event": "Rental Listing",
+            "price": 2200,
+            "listingType": "Standard",
+            "listedDate": "2026-11-25T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 14
+          }
+        }
+      },
+      {
+        "id": "2643-Granite-St,-Denver,-CO-80220",
+        "formattedAddress": "2643 Granite St, Denver, CO 80220",
+        "addressLine1": "2643 Granite St",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80220",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.753408,
+        "longitude": -104.921524,
+        "propertyType": "Multi-Family",
+        "bedrooms": 8,
+        "bathrooms": 7.5,
+        "squareFootage": 4087,
+        "lotSize": 3658,
+        "yearBuilt": 1912,
+        "status": "Active",
+        "price": 2050,
+        "listingType": "Standard",
+        "listedDate": "2026-10-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T17:46:37.583Z",
+        "daysOnMarket": 46,
+        "listingAgent": {
+          "name": "Quinn Okafor",
+          "phone": "3035550171",
+          "email": "quinn.okafor@example.com",
+          "website": "https://example.com/agents/quinn-okafor"
+        },
+        "listingOffice": {
+          "name": "Placeholder Leasing",
+          "phone": "3035550103",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-24": {
+            "event": "Rental Listing",
+            "price": 2050,
+            "listingType": "Standard",
+            "listedDate": "2026-10-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 46
+          }
+        }
+      },
+      {
+        "id": "6255-Cedar-Ln,-Denver,-CO-80219",
+        "formattedAddress": "6255 Cedar Ln, Denver, CO 80219",
+        "addressLine1": "6255 Cedar Ln",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80219",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.720259,
+        "longitude": -105.044443,
+        "propertyType": "Townhouse",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1603,
+        "lotSize": 3170,
+        "yearBuilt": 1993,
+        "status": "Active",
+        "price": 3025,
+        "listingType": "Standard",
+        "listedDate": "2026-09-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-09-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T16:32:15.423Z",
+        "daysOnMarket": 73,
+        "listingAgent": {
+          "name": "Jordan Yardley-Moss",
+          "phone": "3035550123",
+          "email": "jordan.yardleymoss@example.com",
+          "website": "https://example.com/agents/jordan-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Example Property Management",
+          "phone": "3035550188",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-09-27": {
+            "event": "Rental Listing",
+            "price": 3025,
+            "listingType": "Standard",
+            "listedDate": "2026-09-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 73
+          }
+        }
+      },
+      {
+        "id": "5471-Thistle-Rd,-Denver,-CO-80209",
+        "formattedAddress": "5471 Thistle Rd, Denver, CO 80209",
+        "addressLine1": "5471 Thistle Rd",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80209",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.806126,
+        "longitude": -104.960194,
+        "propertyType": "Multi-Family",
+        "bedrooms": 8,
+        "bathrooms": 7,
+        "squareFootage": 3350,
+        "lotSize": 7788,
+        "yearBuilt": 1970,
+        "status": "Active",
+        "price": 1550,
+        "listingType": "Standard",
+        "listedDate": "2026-12-01T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T15:56:34.673Z",
+        "daysOnMarket": 8,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9241646",
+        "listingAgent": {
+          "name": "Jordan Yardley-Moss",
+          "phone": "3035550119",
+          "email": "jordan.yardleymoss@example.com",
+          "website": "https://example.com/agents/jordan-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550126",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-01": {
+            "event": "Rental Listing",
+            "price": 1550,
+            "listingType": "Standard",
+            "listedDate": "2026-12-01T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 8
+          }
+        }
+      },
+      {
+        "id": "6104-Cedar-Rd,-Denver,-CO-80237",
+        "formattedAddress": "6104 Cedar Rd, Denver, CO 80237",
+        "addressLine1": "6104 Cedar Rd",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80237",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.802135,
+        "longitude": -104.966384,
+        "propertyType": "Single Family",
+        "bedrooms": 5,
+        "bathrooms": 5,
+        "squareFootage": 3459,
+        "lotSize": 3343,
+        "yearBuilt": 1952,
+        "status": "Active",
+        "price": 4575,
+        "listingType": "Standard",
+        "listedDate": "2026-12-01T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T15:29:17.602Z",
+        "daysOnMarket": 8,
+        "listingAgent": {
+          "name": "Logan Ellingwood",
+          "phone": "3035550173",
+          "email": "logan.ellingwood@example.com",
+          "website": "https://example.com/agents/logan-ellingwood"
+        },
+        "listingOffice": {
+          "name": "Placeholder Leasing",
+          "phone": "3035550103",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-01": {
+            "event": "Rental Listing",
+            "price": 4575,
+            "listingType": "Standard",
+            "listedDate": "2026-12-01T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 8
+          }
+        }
+      },
+      {
+        "id": "1247-Driftwood-Cir,-Denver,-CO-80219",
+        "formattedAddress": "1247 Driftwood Cir, Denver, CO 80219",
+        "addressLine1": "1247 Driftwood Cir",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80219",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.738007,
+        "longitude": -105.01199,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "squareFootage": 1673,
+        "lotSize": 4630,
+        "yearBuilt": 1984,
+        "status": "Active",
+        "price": 2875,
+        "listingType": "Standard",
+        "listedDate": "2026-11-24T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-24T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T15:09:15.282Z",
+        "daysOnMarket": 15,
+        "listingAgent": {
+          "name": "Logan Dunmore",
+          "phone": "3035550195",
+          "email": "logan.dunmore@example.com",
+          "website": "https://example.com/agents/logan-dunmore"
+        },
+        "listingOffice": {
+          "name": "Placeholder Leasing",
+          "phone": "3035550137",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-24": {
+            "event": "Rental Listing",
+            "price": 2875,
+            "listingType": "Standard",
+            "listedDate": "2026-11-24T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 15
+          }
+        }
+      },
+      {
+        "id": "9854-Hawthorn-Way,-Apt-305,-Denver,-CO-80237",
+        "formattedAddress": "9854 Hawthorn Way, Apt 305, Denver, CO 80237",
+        "addressLine1": "9854 Hawthorn Way",
+        "addressLine2": "Apt 305",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80237",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.689451,
+        "longitude": -104.930681,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 581,
+        "yearBuilt": 1932,
+        "status": "Active",
+        "price": 1975,
+        "listingType": "Standard",
+        "listedDate": "2026-11-09T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-09T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T14:56:40.063Z",
+        "daysOnMarket": 30,
+        "listingAgent": {
+          "name": "Quinn Rasmussen",
+          "phone": "3035550100",
+          "email": "quinn.rasmussen@example.com",
+          "website": "https://example.com/agents/quinn-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Placeholder Leasing",
+          "phone": "3035550197",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-09": {
+            "event": "Rental Listing",
+            "price": 1975,
+            "listingType": "Standard",
+            "listedDate": "2026-11-09T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 30
+          }
+        }
+      },
+      {
+        "id": "3100-Wren-Cir,-Denver,-CO-80203",
+        "formattedAddress": "3100 Wren Cir, Denver, CO 80203",
+        "addressLine1": "3100 Wren Cir",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80203",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.742967,
+        "longitude": -104.903713,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1552,
+        "lotSize": 8386,
+        "yearBuilt": 1975,
+        "status": "Active",
+        "price": 2100,
+        "listingType": "Standard",
+        "listedDate": "2026-12-05T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-25T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T13:17:20.279Z",
+        "daysOnMarket": 4,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3458274",
+        "listingAgent": {
+          "name": "Avery Abernathy",
+          "phone": "3035550151",
+          "email": "avery.abernathy@example.com",
+          "website": "https://example.com/agents/avery-abernathy"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550117",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-25": {
+            "event": "Rental Listing",
+            "price": 2050,
+            "listingType": "Standard",
+            "listedDate": "2026-07-25T00:00:00.000Z",
+            "removedDate": "2026-11-19T00:00:00.000Z",
+            "daysOnMarket": 117
+          },
+          "2026-12-05": {
+            "event": "Rental Listing",
+            "price": 2100,
+            "listingType": "Standard",
+            "listedDate": "2026-12-05T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 4
+          }
+        }
+      },
+      {
+        "id": "8489-Oak-Ter,-Unit-417,-Denver,-CO-80205",
+        "formattedAddress": "8489 Oak Ter, Unit 417, Denver, CO 80205",
+        "addressLine1": "8489 Oak Ter",
+        "addressLine2": "Unit 417",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80205",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.699141,
+        "longitude": -105.025405,
+        "propertyType": "Apartment",
+        "bedrooms": 2,
+        "bathrooms": 3,
+        "squareFootage": 956,
+        "yearBuilt": 1929,
+        "status": "Active",
+        "price": 2125,
+        "listingType": "Standard",
+        "listedDate": "2026-10-23T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-23T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T10:17:52.210Z",
+        "daysOnMarket": 47,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3679094",
+        "listingAgent": {
+          "name": "Quinn Holloway",
+          "phone": "3035550175",
+          "email": "quinn.holloway@example.com",
+          "website": "https://example.com/agents/quinn-holloway"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550117",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-23": {
+            "event": "Rental Listing",
+            "price": 2125,
+            "listingType": "Standard",
+            "listedDate": "2026-10-23T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 47
+          }
+        }
+      },
+      {
+        "id": "1033-Maple-Dr,-Denver,-CO-80218",
+        "formattedAddress": "1033 Maple Dr, Denver, CO 80218",
+        "addressLine1": "1033 Maple Dr",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80218",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.808098,
+        "longitude": -105.047449,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2404,
+        "lotSize": 4657,
+        "yearBuilt": 1998,
+        "status": "Active",
+        "price": 4300,
+        "listingType": "Standard",
+        "listedDate": "2026-10-29T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-29T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T01:27:26.706Z",
+        "daysOnMarket": 41,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6908647",
+        "listingAgent": {
+          "name": "Casey Quillfeather",
+          "phone": "3035550118",
+          "email": "casey.quillfeather@example.com",
+          "website": "https://example.com/agents/casey-quillfeather"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "3035550108",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-29": {
+            "event": "Rental Listing",
+            "price": 4300,
+            "listingType": "Standard",
+            "listedDate": "2026-10-29T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 41
+          }
+        }
+      },
+      {
+        "id": "7258-Fenwick-Rd,-#-314,-Denver,-CO-80205",
+        "formattedAddress": "7258 Fenwick Rd, # 314, Denver, CO 80205",
+        "addressLine1": "7258 Fenwick Rd",
+        "addressLine2": "# 314",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80205",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.735565,
+        "longitude": -104.954325,
+        "propertyType": "Condo",
+        "bedrooms": 2,
+        "bathrooms": 1.5,
+        "squareFootage": 826,
+        "yearBuilt": 1923,
+        "status": "Active",
+        "price": 1525,
+        "listingType": "Standard",
+        "listedDate": "2026-10-14T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-14T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T00:43:09.593Z",
+        "daysOnMarket": 56,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "6153761",
+        "listingAgent": {
+          "name": "Drew Rasmussen",
+          "phone": "3035550114",
+          "email": "drew.rasmussen@example.com",
+          "website": "https://example.com/agents/drew-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550154",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-14": {
+            "event": "Rental Listing",
+            "price": 1525,
+            "listingType": "Standard",
+            "listedDate": "2026-10-14T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 56
+          }
+        }
+      },
+      {
+        "id": "2147-Quarry-Dr,-Denver,-CO-80224",
+        "formattedAddress": "2147 Quarry Dr, Denver, CO 80224",
+        "addressLine1": "2147 Quarry Dr",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80224",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.808586,
+        "longitude": -104.943334,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1221,
+        "lotSize": 4565,
+        "yearBuilt": 1938,
+        "status": "Active",
+        "price": 2500,
+        "listingType": "Standard",
+        "listedDate": "2026-11-29T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-29T00:00:00.000Z",
+        "lastSeenDate": "2026-12-09T00:20:37.603Z",
+        "daysOnMarket": 10,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1824324",
+        "listingAgent": {
+          "name": "Jordan Abernathy",
+          "phone": "3035550128",
+          "email": "jordan.abernathy@example.com",
+          "website": "https://example.com/agents/jordan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "3035550102",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-29": {
+            "event": "Rental Listing",
+            "price": 2500,
+            "listingType": "Standard",
+            "listedDate": "2026-11-29T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 10
+          }
+        }
+      },
+      {
+        "id": "2186-Sunset-Dr,-Unit-203,-Denver,-CO-80209",
+        "formattedAddress": "2186 Sunset Dr, Unit 203, Denver, CO 80209",
+        "addressLine1": "2186 Sunset Dr",
+        "addressLine2": "Unit 203",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80209",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.819284,
+        "longitude": -104.994955,
+        "propertyType": "Apartment",
+        "bedrooms": 3,
+        "bathrooms": 3.5,
+        "squareFootage": 1285,
+        "yearBuilt": 1950,
+        "status": "Active",
+        "price": 1450,
+        "listingType": "Standard",
+        "listedDate": "2026-11-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:54:24.569Z",
+        "daysOnMarket": 11,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2261553",
+        "listingAgent": {
+          "name": "Sage Holloway",
+          "phone": "3035550120",
+          "email": "sage.holloway@example.com",
+          "website": "https://example.com/agents/sage-holloway"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550164",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-27": {
+            "event": "Rental Listing",
+            "price": 1450,
+            "listingType": "Standard",
+            "listedDate": "2026-11-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 11
+          }
+        }
+      },
+      {
+        "id": "3666-Hawthorn-Ct,-Unit-203,-Denver,-CO-80205",
+        "formattedAddress": "3666 Hawthorn Ct, Unit 203, Denver, CO 80205",
+        "addressLine1": "3666 Hawthorn Ct",
+        "addressLine2": "Unit 203",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80205",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.778808,
+        "longitude": -105.002368,
+        "propertyType": "Condo",
+        "bedrooms": 2,
+        "bathrooms": 2.5,
+        "squareFootage": 983,
+        "yearBuilt": 1966,
+        "status": "Active",
+        "price": 2475,
+        "listingType": "Standard",
+        "listedDate": "2026-11-29T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-29T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:48:35.374Z",
+        "daysOnMarket": 9,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1896096",
+        "listingAgent": {
+          "name": "Jordan Rasmussen",
+          "phone": "3035550188",
+          "email": "jordan.rasmussen@example.com",
+          "website": "https://example.com/agents/jordan-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550181",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-29": {
+            "event": "Rental Listing",
+            "price": 2475,
+            "listingType": "Standard",
+            "listedDate": "2026-11-29T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 9
+          }
+        }
+      },
+      {
+        "id": "3050-Cedar-Rd,-Denver,-CO-80224",
+        "formattedAddress": "3050 Cedar Rd, Denver, CO 80224",
+        "addressLine1": "3050 Cedar Rd",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80224",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.802172,
+        "longitude": -104.955876,
+        "propertyType": "Multi-Family",
+        "bedrooms": 7,
+        "bathrooms": 6,
+        "squareFootage": 3634,
+        "lotSize": 6527,
+        "yearBuilt": 1929,
+        "status": "Active",
+        "price": 1975,
+        "listingType": "Standard",
+        "listedDate": "2026-12-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-12-06T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:33:47.295Z",
+        "daysOnMarket": 2,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1634529",
+        "listingAgent": {
+          "name": "Parker Castellane",
+          "phone": "3035550176",
+          "email": "parker.castellane@example.com",
+          "website": "https://example.com/agents/parker-castellane"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550195",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-12-06": {
+            "event": "Rental Listing",
+            "price": 1975,
+            "listingType": "Standard",
+            "listedDate": "2026-12-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 2
+          }
+        }
+      },
+      {
+        "id": "9772-Hawthorn-Cir,-#-207,-Denver,-CO-80211",
+        "formattedAddress": "9772 Hawthorn Cir, # 207, Denver, CO 80211",
+        "addressLine1": "9772 Hawthorn Cir",
+        "addressLine2": "# 207",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80211",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.694895,
+        "longitude": -105.051686,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 716,
+        "yearBuilt": 2018,
+        "status": "Active",
+        "price": 2225,
+        "listingType": "Standard",
+        "listedDate": "2026-10-01T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-01T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T22:29:26.100Z",
+        "daysOnMarket": 68,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5670464",
+        "listingAgent": {
+          "name": "Harper Marchetti",
+          "phone": "3035550150",
+          "email": "harper.marchetti@example.com",
+          "website": "https://example.com/agents/harper-marchetti"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "3035550155",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-01": {
+            "event": "Rental Listing",
+            "price": 2225,
+            "listingType": "Standard",
+            "listedDate": "2026-10-01T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 68
+          }
+        }
+      },
+      {
+        "id": "9789-Pinecrest-Ter,-Denver,-CO-80220",
+        "formattedAddress": "9789 Pinecrest Ter, Denver, CO 80220",
+        "addressLine1": "9789 Pinecrest Ter",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80220",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.736046,
+        "longitude": -104.890146,
+        "propertyType": "Townhouse",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 1857,
+        "lotSize": 2945,
+        "yearBuilt": 2004,
+        "status": "Active",
+        "price": 2150,
+        "listingType": "Standard",
+        "listedDate": "2026-11-23T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-23T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T21:41:52.013Z",
+        "daysOnMarket": 15,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9726751",
+        "listingAgent": {
+          "name": "Emerson Vasquez-Lowe",
+          "phone": "3035550145",
+          "email": "emerson.vasquezlowe@example.com",
+          "website": "https://example.com/agents/emerson-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "3035550144",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-23": {
+            "event": "Rental Listing",
+            "price": 2150,
+            "listingType": "Standard",
+            "listedDate": "2026-11-23T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 15
+          }
+        }
+      },
+      {
+        "id": "8961-Juniper-Pl,-#-210,-Denver,-CO-80205",
+        "formattedAddress": "8961 Juniper Pl, # 210, Denver, CO 80205",
+        "addressLine1": "8961 Juniper Pl",
+        "addressLine2": "# 210",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80205",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.685789,
+        "longitude": -104.983285,
+        "propertyType": "Apartment",
+        "bedrooms": 0,
+        "bathrooms": 1,
+        "squareFootage": 537,
+        "yearBuilt": 1916,
+        "status": "Active",
+        "price": 2300,
+        "listingType": "Standard",
+        "listedDate": "2026-10-06T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-07-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T21:17:18.578Z",
+        "daysOnMarket": 63,
+        "listingAgent": {
+          "name": "Emerson Holloway",
+          "phone": "3035550183",
+          "email": "emerson.holloway@example.com",
+          "website": "https://example.com/agents/emerson-holloway"
+        },
+        "listingOffice": {
+          "name": "Example Property Management",
+          "phone": "3035550100",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-07-18": {
+            "event": "Rental Listing",
+            "price": 2250,
+            "listingType": "Standard",
+            "listedDate": "2026-07-18T00:00:00.000Z",
+            "removedDate": "2026-09-09T00:00:00.000Z",
+            "daysOnMarket": 53
+          },
+          "2026-10-06": {
+            "event": "Rental Listing",
+            "price": 2300,
+            "listingType": "Standard",
+            "listedDate": "2026-10-06T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 63
+          }
+        }
+      },
+      {
+        "id": "6782-Ridge-Ct,-Denver,-CO-80218",
+        "formattedAddress": "6782 Ridge Ct, Denver, CO 80218",
+        "addressLine1": "6782 Ridge Ct",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80218",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.656929,
+        "longitude": -104.982503,
+        "propertyType": "Townhouse",
+        "bedrooms": 5,
+        "bathrooms": 6,
+        "squareFootage": 3205,
+        "lotSize": 1536,
+        "yearBuilt": 1927,
+        "status": "Active",
+        "price": 2700,
+        "listingType": "Standard",
+        "listedDate": "2026-10-19T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-02-11T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T20:38:46.499Z",
+        "daysOnMarket": 50,
+        "listingAgent": {
+          "name": "Morgan Vasquez-Lowe",
+          "phone": "3035550160",
+          "email": "morgan.vasquezlowe@example.com",
+          "website": "https://example.com/agents/morgan-vasquezlowe"
+        },
+        "listingOffice": {
+          "name": "Placeholder Leasing",
+          "phone": "3035550106",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-02-11": {
+            "event": "Rental Listing",
+            "price": 2825,
+            "listingType": "Standard",
+            "listedDate": "2025-02-11T00:00:00.000Z",
+            "removedDate": "2025-03-14T00:00:00.000Z",
+            "daysOnMarket": 31
+          },
+          "2026-10-19": {
+            "event": "Rental Listing",
+            "price": 2700,
+            "listingType": "Standard",
+            "listedDate": "2026-10-19T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 50
+          }
+        }
+      },
+      {
+        "id": "8162-Lantern-Rd,-Denver,-CO-80219",
+        "formattedAddress": "8162 Lantern Rd, Denver, CO 80219",
+        "addressLine1": "8162 Lantern Rd",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80219",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.756645,
+        "longitude": -104.913498,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 1877,
+        "lotSize": 4530,
+        "yearBuilt": 2007,
+        "status": "Active",
+        "price": 2250,
+        "listingType": "Standard",
+        "listedDate": "2026-11-22T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-22T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T20:31:49.476Z",
+        "daysOnMarket": 16,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8805052",
+        "listingAgent": {
+          "name": "Quinn Holloway",
+          "phone": "3035550160",
+          "email": "quinn.holloway@example.com",
+          "website": "https://example.com/agents/quinn-holloway"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "3035550110",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-22": {
+            "event": "Rental Listing",
+            "price": 2250,
+            "listingType": "Standard",
+            "listedDate": "2026-11-22T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 16
+          }
+        }
+      },
+      {
+        "id": "4833-Meadow-Ln,-Apt-415,-Denver,-CO-80203",
+        "formattedAddress": "4833 Meadow Ln, Apt 415, Denver, CO 80203",
+        "addressLine1": "4833 Meadow Ln",
+        "addressLine2": "Apt 415",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80203",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.667212,
+        "longitude": -105.050968,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1.5,
+        "squareFootage": 659,
+        "yearBuilt": 1922,
+        "status": "Active",
+        "price": 1875,
+        "listingType": "Standard",
+        "listedDate": "2026-10-04T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-04T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T19:16:43.144Z",
+        "daysOnMarket": 65,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9633104",
+        "listingAgent": {
+          "name": "Avery Okafor",
+          "phone": "3035550167",
+          "email": "avery.okafor@example.com",
+          "website": "https://example.com/agents/avery-okafor"
+        },
+        "listingOffice": {
+          "name": "Example Realty Group",
+          "phone": "3035550158",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-04": {
+            "event": "Rental Listing",
+            "price": 1875,
+            "listingType": "Standard",
+            "listedDate": "2026-10-04T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 65
+          }
+        }
+      },
+      {
+        "id": "9645-Juniper-Way,-Apt-221,-Denver,-CO-80202",
+        "formattedAddress": "9645 Juniper Way, Apt 221, Denver, CO 80202",
+        "addressLine1": "9645 Juniper Way",
+        "addressLine2": "Apt 221",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80202",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.778355,
+        "longitude": -104.987079,
+        "propertyType": "Apartment",
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "squareFootage": 1085,
+        "yearBuilt": 1920,
+        "status": "Active",
+        "price": 2300,
+        "listingType": "Standard",
+        "listedDate": "2026-10-10T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-10T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T19:03:10.629Z",
+        "daysOnMarket": 59,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5368167",
+        "listingAgent": {
+          "name": "Emerson Pemberton",
+          "phone": "3035550169",
+          "email": "emerson.pemberton@example.com",
+          "website": "https://example.com/agents/emerson-pemberton"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550147",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-10": {
+            "event": "Rental Listing",
+            "price": 2300,
+            "listingType": "Standard",
+            "listedDate": "2026-10-10T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 59
+          }
+        }
+      },
+      {
+        "id": "3591-Meadow-St,-#-413,-Denver,-CO-80209",
+        "formattedAddress": "3591 Meadow St, # 413, Denver, CO 80209",
+        "addressLine1": "3591 Meadow St",
+        "addressLine2": "# 413",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80209",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.760707,
+        "longitude": -105.063801,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 576,
+        "yearBuilt": 1927,
+        "status": "Active",
+        "price": 1300,
+        "listingType": "Standard",
+        "listedDate": "2026-11-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T17:12:47.168Z",
+        "daysOnMarket": 20,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "3205420",
+        "listingAgent": {
+          "name": "Reese Okafor",
+          "phone": "3035550178",
+          "email": "reese.okafor@example.com",
+          "website": "https://example.com/agents/reese-okafor"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550132",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-18": {
+            "event": "Rental Listing",
+            "price": 1300,
+            "listingType": "Standard",
+            "listedDate": "2026-11-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 20
+          }
+        }
+      },
+      {
+        "id": "2266-Riverbend-Ave,-Denver,-CO-80219",
+        "formattedAddress": "2266 Riverbend Ave, Denver, CO 80219",
+        "addressLine1": "2266 Riverbend Ave",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80219",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.741529,
+        "longitude": -105.022665,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 3,
+        "squareFootage": 2417,
+        "lotSize": 8450,
+        "yearBuilt": 1942,
+        "status": "Active",
+        "price": 4525,
+        "listingType": "Standard",
+        "listedDate": "2026-11-18T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-18T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T16:02:50.204Z",
+        "daysOnMarket": 20,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "1801912",
+        "listingAgent": {
+          "name": "Rowan Lindqvist",
+          "phone": "3035550140",
+          "email": "rowan.lindqvist@example.com",
+          "website": "https://example.com/agents/rowan-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Demo Key Properties",
+          "phone": "3035550124",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-18": {
+            "event": "Rental Listing",
+            "price": 4525,
+            "listingType": "Standard",
+            "listedDate": "2026-11-18T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 20
+          }
+        }
+      },
+      {
+        "id": "8611-Harbor-Rd,-Denver,-CO-80220",
+        "formattedAddress": "8611 Harbor Rd, Denver, CO 80220",
+        "addressLine1": "8611 Harbor Rd",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80220",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.70388,
+        "longitude": -104.964169,
+        "propertyType": "Single Family",
+        "bedrooms": 2,
+        "bathrooms": 2,
+        "squareFootage": 1262,
+        "lotSize": 4729,
+        "yearBuilt": 1974,
+        "status": "Active",
+        "price": 3025,
+        "listingType": "Standard",
+        "listedDate": "2026-10-13T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-13T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T15:40:12.301Z",
+        "daysOnMarket": 56,
+        "listingAgent": {
+          "name": "Morgan Abernathy",
+          "phone": "3035550183",
+          "email": "morgan.abernathy@example.com",
+          "website": "https://example.com/agents/morgan-abernathy"
+        },
+        "listingOffice": {
+          "name": "Example Property Management",
+          "phone": "3035550188",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-13": {
+            "event": "Rental Listing",
+            "price": 3025,
+            "listingType": "Standard",
+            "listedDate": "2026-10-13T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 56
+          }
+        }
+      },
+      {
+        "id": "689-Aspen-Ave,-Denver,-CO-80206",
+        "formattedAddress": "689 Aspen Ave, Denver, CO 80206",
+        "addressLine1": "689 Aspen Ave",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80206",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.770509,
+        "longitude": -104.990236,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 4,
+        "squareFootage": 1379,
+        "lotSize": 7121,
+        "yearBuilt": 1983,
+        "status": "Active",
+        "price": 2125,
+        "listingType": "Standard",
+        "listedDate": "2026-10-15T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2025-01-19T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T15:32:00.212Z",
+        "daysOnMarket": 54,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "9267338",
+        "listingAgent": {
+          "name": "Jordan Rasmussen",
+          "phone": "3035550106",
+          "email": "jordan.rasmussen@example.com",
+          "website": "https://example.com/agents/jordan-rasmussen"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550188",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2025-01-19": {
+            "event": "Rental Listing",
+            "price": 2225,
+            "listingType": "Standard",
+            "listedDate": "2025-01-19T00:00:00.000Z",
+            "removedDate": "2025-03-01T00:00:00.000Z",
+            "daysOnMarket": 41
+          },
+          "2026-10-15": {
+            "event": "Rental Listing",
+            "price": 2125,
+            "listingType": "Standard",
+            "listedDate": "2026-10-15T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 54
+          }
+        }
+      },
+      {
+        "id": "5884-Larkspur-Ln,-Denver,-CO-80220",
+        "formattedAddress": "5884 Larkspur Ln, Denver, CO 80220",
+        "addressLine1": "5884 Larkspur Ln",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80220",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.814411,
+        "longitude": -105.044967,
+        "propertyType": "Single Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 2332,
+        "lotSize": 8799,
+        "yearBuilt": 1980,
+        "status": "Active",
+        "price": 2850,
+        "listingType": "Standard",
+        "listedDate": "2026-10-07T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-07T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T15:07:46.700Z",
+        "daysOnMarket": 62,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5308039",
+        "listingAgent": {
+          "name": "Parker Holloway",
+          "phone": "3035550199",
+          "email": "parker.holloway@example.com",
+          "website": "https://example.com/agents/parker-holloway"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550128",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-07": {
+            "event": "Rental Listing",
+            "price": 2850,
+            "listingType": "Standard",
+            "listedDate": "2026-10-07T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 62
+          }
+        }
+      },
+      {
+        "id": "4630-Sunset-St,-Apt-307,-Denver,-CO-80203",
+        "formattedAddress": "4630 Sunset St, Apt 307, Denver, CO 80203",
+        "addressLine1": "4630 Sunset St",
+        "addressLine2": "Apt 307",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80203",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.757279,
+        "longitude": -105.100586,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 2,
+        "squareFootage": 713,
+        "yearBuilt": 1999,
+        "status": "Active",
+        "price": 2225,
+        "listingType": "Standard",
+        "listedDate": "2026-10-20T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-20T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T13:37:16.589Z",
+        "daysOnMarket": 49,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8457736",
+        "listingAgent": {
+          "name": "Drew Dunmore",
+          "phone": "3035550110",
+          "email": "drew.dunmore@example.com",
+          "website": "https://example.com/agents/drew-dunmore"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550173",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-20": {
+            "event": "Rental Listing",
+            "price": 2225,
+            "listingType": "Standard",
+            "listedDate": "2026-10-20T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 49
+          }
+        }
+      },
+      {
+        "id": "6136-Brook-Pl,-Apt-322,-Denver,-CO-80224",
+        "formattedAddress": "6136 Brook Pl, Apt 322, Denver, CO 80224",
+        "addressLine1": "6136 Brook Pl",
+        "addressLine2": "Apt 322",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80224",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.773817,
+        "longitude": -104.910053,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 618,
+        "yearBuilt": 1934,
+        "status": "Active",
+        "price": 1550,
+        "listingType": "Standard",
+        "listedDate": "2026-11-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2024-08-11T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T13:24:57.821Z",
+        "daysOnMarket": 11,
+        "listingAgent": {
+          "name": "Reese Yardley-Moss",
+          "phone": "3035550125",
+          "email": "reese.yardleymoss@example.com",
+          "website": "https://example.com/agents/reese-yardleymoss"
+        },
+        "listingOffice": {
+          "name": "Sample Rentals Co",
+          "phone": "3035550131",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2024-08-11": {
+            "event": "Rental Listing",
+            "price": 1575,
+            "listingType": "Standard",
+            "listedDate": "2024-08-11T00:00:00.000Z",
+            "removedDate": "2024-10-31T00:00:00.000Z",
+            "daysOnMarket": 81
+          },
+          "2026-11-27": {
+            "event": "Rental Listing",
+            "price": 1550,
+            "listingType": "Standard",
+            "listedDate": "2026-11-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 11
+          }
+        }
+      },
+      {
+        "id": "7524-Granite-St,-Denver,-CO-80210",
+        "formattedAddress": "7524 Granite St, Denver, CO 80210",
+        "addressLine1": "7524 Granite St",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80210",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.710779,
+        "longitude": -105.035535,
+        "propertyType": "Single Family",
+        "bedrooms": 3,
+        "bathrooms": 2.5,
+        "squareFootage": 1613,
+        "lotSize": 7840,
+        "yearBuilt": 1927,
+        "status": "Active",
+        "price": 2200,
+        "listingType": "Standard",
+        "listedDate": "2026-11-28T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-28T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T12:20:41.963Z",
+        "daysOnMarket": 10,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "2779777",
+        "listingAgent": {
+          "name": "Casey Holloway",
+          "phone": "3035550118",
+          "email": "casey.holloway@example.com",
+          "website": "https://example.com/agents/casey-holloway"
+        },
+        "listingOffice": {
+          "name": "Placeholder Homes Brokerage",
+          "phone": "3035550111",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-28": {
+            "event": "Rental Listing",
+            "price": 2200,
+            "listingType": "Standard",
+            "listedDate": "2026-11-28T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 10
+          }
+        }
+      },
+      {
+        "id": "1595-Elmstead-Ln,-Denver,-CO-80218",
+        "formattedAddress": "1595 Elmstead Ln, Denver, CO 80218",
+        "addressLine1": "1595 Elmstead Ln",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80218",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.757232,
+        "longitude": -105.031385,
+        "propertyType": "Multi-Family",
+        "bedrooms": 4,
+        "bathrooms": 4,
+        "squareFootage": 1856,
+        "lotSize": 4235,
+        "yearBuilt": 2007,
+        "status": "Active",
+        "price": 1400,
+        "listingType": "Standard",
+        "listedDate": "2026-11-19T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-19T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T11:11:33.676Z",
+        "daysOnMarket": 19,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8661916",
+        "listingAgent": {
+          "name": "Kendall Whitlock",
+          "phone": "3035550159",
+          "email": "kendall.whitlock@example.com",
+          "website": "https://example.com/agents/kendall-whitlock"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550174",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-19": {
+            "event": "Rental Listing",
+            "price": 1400,
+            "listingType": "Standard",
+            "listedDate": "2026-11-19T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 19
+          }
+        }
+      },
+      {
+        "id": "5890-Thistle-Pl,-Unit-121,-Denver,-CO-80237",
+        "formattedAddress": "5890 Thistle Pl, Unit 121, Denver, CO 80237",
+        "addressLine1": "5890 Thistle Pl",
+        "addressLine2": "Unit 121",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80237",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.676157,
+        "longitude": -104.950686,
+        "propertyType": "Apartment",
+        "bedrooms": 0,
+        "bathrooms": 1,
+        "squareFootage": 435,
+        "yearBuilt": 1996,
+        "status": "Active",
+        "price": 1475,
+        "listingType": "Standard",
+        "listedDate": "2026-10-30T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-10-30T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T10:57:02.415Z",
+        "daysOnMarket": 39,
+        "listingAgent": {
+          "name": "Sage Holloway",
+          "phone": "3035550176",
+          "email": "sage.holloway@example.com",
+          "website": "https://example.com/agents/sage-holloway"
+        },
+        "listingOffice": {
+          "name": "Example Property Management",
+          "phone": "3035550119",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-10-30": {
+            "event": "Rental Listing",
+            "price": 1475,
+            "listingType": "Standard",
+            "listedDate": "2026-10-30T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 39
+          }
+        }
+      },
+      {
+        "id": "5548-Copper-Cir,-Unit-122,-Denver,-CO-80219",
+        "formattedAddress": "5548 Copper Cir, Unit 122, Denver, CO 80219",
+        "addressLine1": "5548 Copper Cir",
+        "addressLine2": "Unit 122",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80219",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.711224,
+        "longitude": -105.030357,
+        "propertyType": "Apartment",
+        "bedrooms": 1,
+        "bathrooms": 1,
+        "squareFootage": 675,
+        "yearBuilt": 1996,
+        "status": "Active",
+        "price": 2425,
+        "listingType": "Standard",
+        "listedDate": "2026-10-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-04-15T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T10:50:37.383Z",
+        "daysOnMarket": 42,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "5098912",
+        "listingAgent": {
+          "name": "Blair Lindqvist",
+          "phone": "3035550103",
+          "email": "blair.lindqvist@example.com",
+          "website": "https://example.com/agents/blair-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550129",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-04-15": {
+            "event": "Rental Listing",
+            "price": 2600,
+            "listingType": "Standard",
+            "listedDate": "2026-04-15T00:00:00.000Z",
+            "removedDate": "2026-05-23T00:00:00.000Z",
+            "daysOnMarket": 38
+          },
+          "2026-10-27": {
+            "event": "Rental Listing",
+            "price": 2425,
+            "listingType": "Standard",
+            "listedDate": "2026-10-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 42
+          }
+        }
+      },
+      {
+        "id": "9249-Birch-Rd,-Denver,-CO-80237",
+        "formattedAddress": "9249 Birch Rd, Denver, CO 80237",
+        "addressLine1": "9249 Birch Rd",
+        "addressLine2": null,
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80237",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.816143,
+        "longitude": -104.987128,
+        "propertyType": "Townhouse",
+        "bedrooms": 2,
+        "bathrooms": 2.5,
+        "squareFootage": 1305,
+        "lotSize": 1466,
+        "yearBuilt": 1950,
+        "status": "Active",
+        "price": 2800,
+        "listingType": "Standard",
+        "listedDate": "2026-11-27T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-27T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T10:13:08.707Z",
+        "daysOnMarket": 11,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "7666404",
+        "listingAgent": {
+          "name": "Casey Castellane",
+          "phone": "3035550116",
+          "email": "casey.castellane@example.com",
+          "website": "https://example.com/agents/casey-castellane"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550197",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-27": {
+            "event": "Rental Listing",
+            "price": 2800,
+            "listingType": "Standard",
+            "listedDate": "2026-11-27T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 11
+          }
+        }
+      },
+      {
+        "id": "9674-Orchard-Ln,-Apt-217,-Denver,-CO-80209",
+        "formattedAddress": "9674 Orchard Ln, Apt 217, Denver, CO 80209",
+        "addressLine1": "9674 Orchard Ln",
+        "addressLine2": "Apt 217",
+        "city": "Denver",
+        "state": "CO",
+        "stateFips": "08",
+        "zipCode": "80209",
+        "county": "Denver",
+        "countyFips": "031",
+        "latitude": 39.780428,
+        "longitude": -105.086189,
+        "propertyType": "Apartment",
+        "bedrooms": 2,
+        "bathrooms": 1.5,
+        "squareFootage": 902,
+        "yearBuilt": 1951,
+        "status": "Active",
+        "price": 1550,
+        "listingType": "Standard",
+        "listedDate": "2026-11-22T00:00:00.000Z",
+        "removedDate": null,
+        "createdDate": "2026-11-22T00:00:00.000Z",
+        "lastSeenDate": "2026-12-08T09:00:37.605Z",
+        "daysOnMarket": 16,
+        "mlsName": "SyntheticMLS",
+        "mlsNumber": "8787689",
+        "listingAgent": {
+          "name": "Reese Lindqvist",
+          "phone": "3035550123",
+          "email": "reese.lindqvist@example.com",
+          "website": "https://example.com/agents/reese-lindqvist"
+        },
+        "listingOffice": {
+          "name": "Sample Street Realty",
+          "phone": "3035550111",
+          "email": "office@example.com",
+          "website": "https://example.com"
+        },
+        "history": {
+          "2026-11-22": {
+            "event": "Rental Listing",
+            "price": 1550,
+            "listingType": "Standard",
+            "listedDate": "2026-11-22T00:00:00.000Z",
+            "removedDate": null,
+            "daysOnMarket": 16
+          }
+        }
+      }
+    ]
+  }
+}

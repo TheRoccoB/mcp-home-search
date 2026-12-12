@@ -1,0 +1,76 @@
+name: ci
+
+# Lint, typecheck, unit tests and build on Node 22 (the minimum we support) and the pinned Node in
+# mise.toml, plus a secret scan of the whole history. Runs on every PR (drafts too: Actions minutes
+# are free on a public repo) and on every push to main. Never pull_request_target: PR code runs with
+# a read-only token and no secrets.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: check (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '26.14.0']
+    env:
+      # Overrides the node version from mise.toml for this matrix entry.
+      MISE_NODE_VERSION: ${{ matrix.node }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
+        with:
+          install_args: node pnpm
+      - run: node --version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  # The deploy files: shellcheck on every script, then tests/deploy/run.sh, which builds the image,
+  # runs it with compose.prod.yml under a scratch "box" on this runner (fake ssh, no server), and
+  # checks the backup, health check and rollback paths. Only docker build reaches the network.
+  deploy-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
+        with:
+          install_args: shellcheck
+      - run: shellcheck scripts/*.sh tests/deploy/*.sh
+      - name: tools
+        run: |
+          command -v sqlite3 >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q sqlite3; }
+          docker version --format 'docker {{.Server.Version}}' && docker compose version
+      - run: tests/deploy/run.sh
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
+        with:
+          install_args: gitleaks
+      - run: gitleaks git --redact --no-banner --verbose

@@ -1,0 +1,7 @@
+# Tool versions for local work and CI (jdx/mise-action reads this file).
+# The server targets Node 22 or later; CI also runs the checks on Node 22.
+[tools]
+node = "26.14.0"
+pnpm = "12.14.0"
+gitleaks = "8.30.1"
+shellcheck = "0.12.0"

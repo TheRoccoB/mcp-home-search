@@ -1,0 +1,79 @@
+# Rules for agents working in this repo
+
+This repo is **public**. Every push is visible at once.
+
+## Layout
+
+- `src/main.ts` starts the server; `src/server.ts` builds the Express app (`/healthz`, `/mcp`) and a
+  fresh MCP server per request (stateless Streamable HTTP).
+- `src/config.ts` is the only place that reads environment variables (`loadConfig()`).
+- `src/hostCheck.ts` is the Host header allowlist; `src/widget.ts` serves the widget resource.
+- `src/storage/` opens the SQLite file (`<DATA_DIR>/homes.sqlite`, `node:sqlite`); each feature
+  registers its own numbered migrations under a namespace with `storage.migrate()`.
+- `src/rentcast/` is the listings client: every live request goes through its ledger and caps
+  (`RentCastClient`); `FixtureListingSource` answers the same queries from `fixtures/rentcast/`.
+- `src/search/` is the search service behind the tools: fair-housing screen, location planning,
+  listing queries, enrichment providers, home details, the payment calculator, and the shared
+  per-process services (`createServices`). `DATA_MODE=fixtures` (the default) serves synthetic
+  listings and made-up map measurements with no network; `DATA_MODE=live` uses RentCast and
+  OpenStreetMap through their capped, cached clients.
+- `src/tools/` registers MCP tools (descriptions in `src/tools/descriptions.ts`); `src/core/`,
+  `src/rentcast/`, `src/places/`, `src/enrich/` and `src/auth/` hold the search logic, the
+  listings client, town lookup, enrichment and login.
+- `src/auth/` is login, behind `AUTH_REQUIRED` (off by default): better-auth with the `emailOTP`
+  and `@better-auth/mcp` plugins (`createAuthFromConfig`, `mountAuthRoutes`, `requireAccessToken`),
+  the email allowlist, the mail caps and the login and consent pages. See `docs/auth-research.md`.
+- `src/stats/` is the daily usage log and the `/stats` page (off by default, daily totals only, meant
+  to sit behind Cloudflare Access).
+- `widget/` is the widget (sources in `widget/src/`, built file `widget/widget.html`, dev harness in
+  `widget/dev/`); `src/images.ts` is the Street View image route (a 404 stub while the flag is
+  off); `evals/`, `fixtures/`, `scripts/` and `tests/` as named.
+- `assets/gazetteer/places.tsv.gz` is the bundled US town list (Census data, public domain), read at
+  run time by `src/places/`. Rebuild it only with `scripts/build-gazetteer.ts`; see its README.
+
+## Workflow
+
+- One branch and one git worktree per change. Open pull requests as drafts.
+- Never merge a pull request and never push to `main`. A maintainer merges.
+- Every PR description starts with a `## Goal` section: a few plain sentences on what the change
+  achieves and why. Detail for reviewers goes below it.
+- Do not add "Generated with" lines or AI co-author trailers to commits or PRs.
+- Run `pnpm check` (lint, typecheck, tests, build) before every push.
+- Mark a PR ready only after your own checks pass and a second agent has reviewed it.
+- Before a UI change is handed over, walk through it in a headless browser and fix what you find.
+- When something is blocked, do not work around a rule: stop and report the blocker.
+
+## Money and limits
+
+- Nothing may cost money by surprise. Never add a paid service, never raise a spend cap, and never
+  turn on a feature flag that is off by default. Those are maintainer decisions made in config.
+- Every paid or rate-limited call goes through a client with a cache and a hard cap.
+
+## Secrets and private data
+
+- Never commit secrets, tokens or `.env` files. Secrets reach the server only as environment
+  variables at run time. Never print a secret, log it, or put it on a command line.
+- Never commit real people's names, email addresses or other personal details. Test data uses
+  `example.com` addresses and made-up people.
+- Private notes, competitor research and allowlists live outside this repo and never come into it.
+  Do not copy other products' text (such as their tool descriptions) verbatim.
+
+## External services
+
+- Tests never touch the network. `tests/setup/no-network.ts` blocks every non-loopback connection;
+  do not weaken it. Use recorded or synthetic fixtures.
+- Never call Zillow's, Redfin's or Realtor.com's servers, from code, tests or scripts.
+- Do not create servers, change DNS or deploy. Infrastructure changes are made by the maintainer.
+
+## Widget
+
+- Edit the sources in `widget/src/` (`widget.html`, `widget.css`, `widget.js`), never
+  `widget/widget.html`. `pnpm widget:build` inlines them into `widget/widget.html` and bumps the
+  version in `widget/version.json`, which is part of `WIDGET_URI` (hosts cache the widget by URI).
+  A unit test fails when the built file or its version is stale.
+- The widget loads nothing from the network. Its CSP is declared on the resource (`_meta.ui.csp`
+  and `openai/widgetCSP`, built by `widgetCsp()` in `src/widget.ts`); add an origin there only with
+  the feature that needs it.
+- `pnpm widget:harness` serves a dev-only page that plays the host and feeds the widget fixture
+  results; `pnpm widget:check` walks it headlessly (light and dark, narrow and wide) and must pass
+  before a widget change is handed over.

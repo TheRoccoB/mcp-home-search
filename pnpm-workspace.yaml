@@ -1,0 +1,5 @@
+# Dependency install scripts stay off unless listed here (esbuild ships its binary as an optional package).
+allowBuilds:
+  esbuild: false
+# Only install package versions published at least a day ago (minutes), locally and in CI.
+minimumReleaseAge: 1440
