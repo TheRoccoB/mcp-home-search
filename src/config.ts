@@ -123,6 +123,15 @@ const envSchema = z.object({
   // OpenStreetMap Overpass (free, rate-limited): enrichment for "near a park", "quiet street".
   OVERPASS_ENABLED: bool(true),
   OVERPASS_URL: z.string().trim().default('https://overpass-api.de/api/interpreter'),
+  // Hard caps on requests sent to Overpass (cache hits are free), over a rolling hour and day,
+  // counted in the SQLite file so a restart keeps them. The public instance asks for under about
+  // 10,000 a day; the defaults stay at a tenth of that.
+  OVERPASS_HOURLY_CAP: int(150, 0, 10_000),
+  OVERPASS_DAILY_CAP: int(1000, 0, 10_000),
+  // Requests one search may send, and the time one search may spend on map checks (ms). What is
+  // not done in time comes back "unverified".
+  OVERPASS_MAX_REQUESTS_PER_SEARCH: int(10, 0, 100),
+  OVERPASS_SEARCH_TIMEOUT_MS: int(12_000, 1000, 60_000),
 
   // The /stats usage page (daily totals, no personal data). Off by default: turn it on only where
   // Cloudflare Access protects /stats. While on, a request without Cloudflare Access's
@@ -150,7 +159,14 @@ export interface Config {
   fixturesDir: string
   rentcast: { enabled: boolean, apiKey: string | undefined, monthlyCap: number, dailyCap: number, billingDay: number }
   streetView: { enabled: boolean, apiKey: string | undefined, dailyCap: number }
-  overpass: { enabled: boolean, url: string }
+  overpass: {
+    enabled: boolean
+    url: string
+    hourlyCap: number
+    dailyCap: number
+    maxRequestsPerSearch: number
+    searchTimeoutMs: number
+  }
   stats: { enabled: boolean, requireAccessHeader: boolean }
   auth: { required: boolean, allowedEmails: string[], mailMode: 'log' | 'smtp' }
 }
@@ -185,7 +201,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       apiKey: e.STREET_VIEW_API_KEY,
       dailyCap: e.STREET_VIEW_DAILY_CAP
     },
-    overpass: { enabled: e.OVERPASS_ENABLED, url: e.OVERPASS_URL },
+    overpass: {
+      enabled: e.OVERPASS_ENABLED,
+      url: e.OVERPASS_URL,
+      hourlyCap: e.OVERPASS_HOURLY_CAP,
+      dailyCap: e.OVERPASS_DAILY_CAP,
+      maxRequestsPerSearch: e.OVERPASS_MAX_REQUESTS_PER_SEARCH,
+      searchTimeoutMs: e.OVERPASS_SEARCH_TIMEOUT_MS
+    },
     stats: { enabled: e.STATS_ENABLED, requireAccessHeader: e.STATS_REQUIRE_ACCESS_HEADER },
     auth: { required: e.AUTH_REQUIRED, allowedEmails: e.ALLOWED_EMAILS, mailMode: e.MAIL_MODE }
   }

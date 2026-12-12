@@ -60,6 +60,32 @@ export function pointToPolylineMiles(p: LatLon, line: readonly LatLon[]): number
   return best
 }
 
+/** Distance in miles from a point to the nearest of several polylines. Infinity for none. */
+export function pointToPolylinesMiles(p: LatLon, lines: readonly (readonly LatLon[])[]): number {
+  let best = Infinity
+  for (const line of lines) best = Math.min(best, pointToPolylineMiles(p, line))
+  return best
+}
+
+/**
+ * Whether a point is inside the area bounded by `lines`, by the even-odd rule: the lines must
+ * together form closed rings (an outline, holes included), in any order and direction.
+ */
+export function pointInRings(p: LatLon, lines: readonly (readonly LatLon[])[]): boolean {
+  let inside = false
+  for (const line of lines) {
+    for (let i = 1; i < line.length; i++) {
+      // Cast a ray from the point due east (along +x in the local projection) and count crossings.
+      const a = project(line[i - 1]!, p)
+      const b = project(line[i]!, p)
+      if ((a.y > 0) === (b.y > 0)) continue
+      const x = a.x + ((0 - a.y) * (b.x - a.x)) / (b.y - a.y)
+      if (x > 0) inside = !inside
+    }
+  }
+  return inside
+}
+
 /** Distance in miles from a point to a box: 0 inside it, else to its nearest edge or corner. */
 export function pointToBBoxMiles(p: LatLon, box: BBox): number {
   const lat = Math.min(Math.max(p.lat, box.south), box.north)

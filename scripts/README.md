@@ -10,5 +10,6 @@ Hand-run scripts. Tests never run these.
   the caps cannot cover the whole plan, and prints the ledger after. It writes to `FIXTURES_DIR`
   when set (`FIXTURES_DIR=/some/private/dir pnpm record-fixtures --yes`), so real listings can be
   kept out of this public repo; otherwise to `fixtures/rentcast/`.
-- `record-overpass-fixtures.ts`: records Overpass (OpenStreetMap) answers for the Austin fixture
-  homes. Run by hand with `--yes`; `--roads-only` sends a single request.
+- `record-overpass-fixtures.ts`: records the Overpass (OpenStreetMap) answer to the roads query
+  for the Austin fixture homes into `fixtures/overpass/austin-roads.json`, the file the tests load.
+  Run by hand with `--yes`; it sends a single request.

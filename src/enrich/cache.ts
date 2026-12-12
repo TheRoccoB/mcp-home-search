@@ -43,7 +43,8 @@ export interface SqlDatabase {
 }
 
 export class SqliteEnrichmentCache implements EnrichmentCache {
-  constructor(private readonly db: SqlDatabase) {
+  /** Public so the Overpass request log can live in the same database. */
+  constructor(readonly db: SqlDatabase) {
     db.exec(`CREATE TABLE IF NOT EXISTS enrichment_cache (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL,

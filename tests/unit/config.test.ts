@@ -23,6 +23,22 @@ describe('loadConfig', () => {
     ]))
   })
 
+  it('caps OpenStreetMap (Overpass) requests by default, well under the public instance\'s limits', () => {
+    const config = loadConfig({})
+    expect(config.overpass).toEqual({
+      enabled: true,
+      url: 'https://overpass-api.de/api/interpreter',
+      hourlyCap: 150,
+      dailyCap: 1000,
+      maxRequestsPerSearch: 10,
+      searchTimeoutMs: 12_000
+    })
+    const custom = loadConfig({ OVERPASS_HOURLY_CAP: '5', OVERPASS_DAILY_CAP: '0', OVERPASS_MAX_REQUESTS_PER_SEARCH: '3', OVERPASS_SEARCH_TIMEOUT_MS: '8000' })
+    expect(custom.overpass).toMatchObject({ hourlyCap: 5, dailyCap: 0, maxRequestsPerSearch: 3, searchTimeoutMs: 8000 })
+    expect(() => loadConfig({ OVERPASS_DAILY_CAP: '20000' })).toThrow(ConfigError)
+    expect(() => loadConfig({ OVERPASS_SEARCH_TIMEOUT_MS: '600000' })).toThrow(ConfigError)
+  })
+
   it('reads values from the environment', () => {
     const config = loadConfig({
       PORT: '8080',

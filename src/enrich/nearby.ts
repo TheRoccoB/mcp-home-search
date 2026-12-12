@@ -5,16 +5,19 @@ import {
   haversineMiles,
   isValidLatLon,
   padBBox,
+  pointInRings,
   pointToBBoxMiles,
+  pointToPolylinesMiles,
   roundMiles,
   type BBox,
   type LatLon
 } from './geo.js'
 import { PLACE_KIND_INFO, type PlaceKind } from './kinds.js'
-import { OverpassUnavailableError, type OverpassClient, type OverpassElement } from './overpass.js'
+import { OverpassUnavailableError, type OverpassClient, type OverpassElement, type QueryOptions } from './overpass.js'
 import { placesQuery } from './queries.js'
 import {
   ENRICHMENT_UNAVAILABLE,
+  OSM_SOURCE,
   type CriterionStatus,
   type EnrichHome,
   type NearbyCriterionResult,
@@ -39,7 +42,11 @@ export const MAX_AREAS_PER_KIND = 4
 
 export interface Place extends LatLon {
   name: string | null
-  /** For ways and relations: their bounding box, so distance is to the edge, not the middle. */
+  /** For ways and relations: their outline as polylines, so distance is to the place itself. */
+  outline?: LatLon[][]
+  /** True when the outline forms closed rings, so a point can be inside (0 mi). */
+  area?: boolean
+  /** The outline's bounding box: only a cheap pre-filter, never the distance itself. */
   box?: BBox
 }
 
@@ -48,14 +55,73 @@ export interface SearchArea {
   homes: Array<EnrichHome & LatLon>
 }
 
-/** Turns Overpass elements into places with a position (dropping any without one). */
+type RawGeometry = ReadonlyArray<{ lat: number, lon: number } | null> | undefined
+
+/** Splits a geometry into polylines at missing points. `complete` is false if any were missing. */
+function polylines(geometry: RawGeometry): { lines: LatLon[][], complete: boolean } {
+  const lines: LatLon[][] = []
+  let current: LatLon[] = []
+  let complete = true
+  for (const p of geometry ?? []) {
+    if (p && isValidLatLon(p)) {
+      current.push({ lat: p.lat, lon: p.lon })
+    } else {
+      complete = false
+      if (current.length > 0) lines.push(current)
+      current = []
+    }
+  }
+  if (current.length > 0) lines.push(current)
+  return { lines, complete }
+}
+
+/** Whether the polylines join up into closed rings: every end point is shared an even number of times. */
+function formsRings(lines: readonly LatLon[][]): boolean {
+  if (lines.length === 0) return false
+  const ends = new Map<string, number>()
+  for (const line of lines) {
+    if (line.length < 2) return false
+    for (const p of [line[0]!, line[line.length - 1]!]) {
+      const k = `${p.lat},${p.lon}`
+      ends.set(k, (ends.get(k) ?? 0) + 1)
+    }
+  }
+  return [...ends.values()].every(n => n % 2 === 0)
+}
+
+/**
+ * Turns Overpass elements into places with a position (dropping any without one). Ways and
+ * relations keep their outline; one with only a bounding box is dropped rather than measured to
+ * the box.
+ */
 export function placesFromElements(elements: readonly OverpassElement[]): Place[] {
   const places: Place[] = []
   for (const el of elements) {
     const name = el.tags?.name ?? null
-    if (el.bounds) {
-      const box = { south: el.bounds.minlat, west: el.bounds.minlon, north: el.bounds.maxlat, east: el.bounds.maxlon }
-      places.push({ lat: (box.south + box.north) / 2, lon: (box.west + box.east) / 2, name, box })
+    let lines: LatLon[][] = []
+    let complete = true
+    if (el.type === 'way' && el.geometry) {
+      ;({ lines, complete } = polylines(el.geometry))
+    } else if (el.type === 'relation' && el.members) {
+      for (const member of el.members) {
+        if (member.type !== 'way' || !member.geometry) continue
+        const part = polylines(member.geometry)
+        lines.push(...part.lines)
+        complete &&= part.complete
+      }
+    }
+    if (lines.length > 0) {
+      const box = el.bounds
+        ? { south: el.bounds.minlat, west: el.bounds.minlon, north: el.bounds.maxlat, east: el.bounds.maxlon }
+        : bboxOf(lines.flat())!
+      places.push({
+        lat: (box.south + box.north) / 2,
+        lon: (box.west + box.east) / 2,
+        name,
+        outline: lines,
+        area: complete && formsRings(lines),
+        box
+      })
     } else if (el.center && isValidLatLon(el.center)) {
       places.push({ lat: el.center.lat, lon: el.center.lon, name })
     } else if (isValidLatLon(el)) {
@@ -65,14 +131,20 @@ export function placesFromElements(elements: readonly OverpassElement[]): Place[
   return places
 }
 
+/** Straight-line miles from a home to a place: 0 inside an area, else to its outline. */
 export function distanceToPlaceMiles(home: LatLon, place: Place): number {
-  return place.box ? pointToBBoxMiles(home, place.box) : haversineMiles(home, place)
+  if (!place.outline) return haversineMiles(home, place)
+  const outsideBox = place.box ? pointToBBoxMiles(home, place.box) > 0 : false
+  if (place.area && !outsideBox && pointInRings(home, place.outline)) return 0
+  return pointToPolylinesMiles(home, place.outline)
 }
 
 /** The nearest place to a home, or undefined when there are none. */
 export function nearestPlace(home: LatLon, places: readonly Place[]): { place: Place, miles: number } | undefined {
   let best: { place: Place, miles: number } | undefined
   for (const place of places) {
+    // The box is never farther than the place itself: skip places that cannot beat the best.
+    if (best && place.box && pointToBBoxMiles(home, place.box) >= best.miles) continue
     const miles = distanceToPlaceMiles(home, place)
     if (!best || miles < best.miles) best = { place, miles }
   }
@@ -127,7 +199,8 @@ export async function measureNearby(
   client: OverpassClient,
   homes: readonly EnrichHome[],
   kind: PlaceKind,
-  maxMiles: number
+  maxMiles: number,
+  options: Pick<QueryOptions, 'signal' | 'budget'> = {}
 ): Promise<NearbyCriterionResult> {
   const searchedMiles = searchMilesFor(maxMiles)
   const results: Record<string, NearbyHomeResult> = {}
@@ -149,7 +222,7 @@ export async function measureNearby(
     let places: Place[]
     queries++
     try {
-      const result = await client.query(placesQuery(kind, area.box))
+      const result = await client.query(placesQuery(kind, area.box), options)
       allFromCache &&= result.fromCache
       places = placesFromElements(result.elements)
     } catch (error) {
@@ -186,7 +259,8 @@ export async function measureNearby(
     matching: Object.values(results).filter(r => r.status === 'measured' && r.meets).length,
     homes: results,
     queries,
-    fromCache: queries > 0 && failures.length === 0 && allFromCache
+    fromCache: queries > 0 && failures.length === 0 && allFromCache,
+    source: OSM_SOURCE
   }
   if (status === 'unverified') out.reason = ENRICHMENT_UNAVAILABLE
   if (failures.length > 0) out.detail = failures[0]

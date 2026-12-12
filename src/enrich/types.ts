@@ -8,6 +8,19 @@ export interface EnrichHome {
   address?: string
 }
 
+/**
+ * Where enrichment data comes from, carried on every result so the tool output and the widget can
+ * credit it: OpenStreetMap data is under the ODbL, which requires attribution wherever it is shown.
+ */
+export const OSM_SOURCE = {
+  name: 'OpenStreetMap',
+  attribution: '© OpenStreetMap contributors',
+  license: 'ODbL',
+  url: 'https://www.openstreetmap.org/copyright'
+} as const
+
+export type EnrichmentSource = typeof OSM_SOURCE
+
 /** Reason text for a criterion that could not be checked because OpenStreetMap failed. */
 export const ENRICHMENT_UNAVAILABLE = 'enrichment unavailable'
 
@@ -56,6 +69,11 @@ export interface NearbyCriterionResult {
   homes: Record<string, NearbyHomeResult>
   queries: number
   fromCache: boolean
+  /**
+   * Attribution for the place names and distances (OpenStreetMap, ODbL). Always set by
+   * measureNearby; optional only so reports built by hand elsewhere still type-check.
+   */
+  source?: EnrichmentSource
 }
 
 export interface RoadInfo {
@@ -91,6 +109,9 @@ export interface QuietCriterionResult {
   /** Homes that scored quiet. */
   matching: number
   homes: Record<string, QuietHomeResult>
+  /** Overpass requests attempted (homes answered from the per-home cache need none). */
   queries: number
   fromCache: boolean
+  /** Attribution for the road names and classes (OpenStreetMap, ODbL). Always set by measureQuietStreet. */
+  source?: EnrichmentSource
 }
