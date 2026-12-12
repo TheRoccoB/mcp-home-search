@@ -2,7 +2,7 @@ import type { BudgetStatus, RequestLedger } from '../rentcast/index.js'
 import { MIN_LABEL_SEARCHES, utcDay, type DayUsage, type FetchSource, type UnverifiedCount, type UsageLog } from './usage.js'
 
 // The /stats page: plain server-rendered HTML, no script, no framework. Everything on it is a
-// daily total; nothing identifies a person.
+// daily total or a server-built criterion label; users' own words are never stored, so never shown.
 
 export const STATS_DAYS = 14
 export const UNVERIFIED_DAYS = 30
@@ -110,10 +110,11 @@ function searchesSection(s: StatsSnapshot): string {
   const total = sumFetches(s.days)
   const overall = cacheHitRate(total)
   const searches = s.days.reduce((n, d) => n + d.searches, 0)
+  const freeText = s.days.reduce((n, d) => n + d.freeTextCriteria, 0)
   const rows = s.days.map((d) => {
     const hr = cacheHitRate(d.fetches)
     return `<tr><td>${d.day}</td><td>${d.searches}</td><td>${d.ok}</td><td>${d.refused}</td><td>${d.clarify}</td>`
-      + `<td>${d.fetches.live}</td><td>${hr.hits}</td><td>${d.fetches.none}</td><td>${d.fetches.fixture}</td><td>${pct(hr.rate)}</td></tr>`
+      + `<td>${d.fetches.live}</td><td>${hr.hits}</td><td>${d.fetches.none}</td><td>${d.fetches.fixture}</td><td>${pct(hr.rate)}</td><td>${d.freeTextCriteria}</td></tr>`
   }).join('')
   const fixtureNote = total.fixture > 0 && overall.lookups === 0
     ? '<p class="muted">Every lookup was answered from fixtures, so there is no cache hit rate to show.</p>'
@@ -122,19 +123,20 @@ function searchesSection(s: StatsSnapshot): string {
       <div class="tile"><span class="muted">Searches, ${STATS_DAYS} days</span><strong>${searches}</strong></div>
       <div class="tile"><span class="muted">Cache hit rate</span><strong>${pct(overall.rate)}</strong><span class="muted">${overall.hits} of ${overall.lookups} listing lookups</span></div>
       <div class="tile"><span class="muted">Live RentCast lookups</span><strong>${total.live}</strong></div>
+      <div class="tile"><span class="muted">Free-text wishes</span><strong>${freeText}</strong><span class="muted">counted, words not kept</span></div>
     </div>
     ${fixtureNote}
-    <table><caption>Searches per day (UTC)</caption><thead><tr><th>Day</th><th>Searches</th><th>Searched</th><th>Refused</th><th>Asked a question</th><th>Live lookups</th><th>Cache hits</th><th>Nothing to serve</th><th>Fixture lookups</th><th>Hit rate</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="muted">"Refused" covers fair-housing refusals. "Asked a question" covers unclear towns and "family-friendly" wording. A search can make more than one listing lookup (one per town circle). Cache hits include stale copies served when the cap was reached. "Nothing to serve" means no live request was allowed (RentCast off, or a cap reached) or it failed, and nothing was cached.</p>`
+    <table><caption>Searches per day (UTC)</caption><thead><tr><th>Day</th><th>Searches</th><th>Searched</th><th>Refused</th><th>Asked a question</th><th>Live lookups</th><th>Cache hits</th><th>Nothing to serve</th><th>Fixture lookups</th><th>Hit rate</th><th>Free text</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted">"Refused" covers fair-housing refusals. "Asked a question" covers unclear towns and "family-friendly" wording. A search can make more than one listing lookup (one per town circle). Cache hits include stale copies served when the cap was reached. "Nothing to serve" means no live request was allowed (RentCast off, or a cap reached) or it failed, and nothing was cached. "Free text" counts criteria given in the user's own words; only the number is kept, never the words.</p>`
 }
 
 function unverifiedSection(s: StatsSnapshot): string {
   if (s.unverified.length === 0) {
-    return `<p class="muted">Nothing yet. A criterion is listed once it has come up in at least ${MIN_LABEL_SEARCHES} searches in the last ${UNVERIFIED_DAYS} days.</p>`
+    return `<p class="muted">Nothing yet. A known criterion is listed once it has come up in at least ${MIN_LABEL_SEARCHES} searches in the last ${UNVERIFIED_DAYS} days.</p>`
   }
-  const rows = s.unverified.map(u => `<tr><td class="label">${escapeHtml(u.label)}</td><td>${u.freeText ? 'User\'s words' : 'Known criterion, not measured'}</td><td>${u.searches}</td></tr>`).join('')
-  return `<table><caption>Most common unverified criteria, last ${UNVERIFIED_DAYS} days</caption><thead><tr><th>Criterion</th><th>Kind</th><th>Searches</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="muted">This is the list of data to add next. Labels are lowercased, cut to 60 characters, with numbers, links and email addresses masked, and shown only after ${MIN_LABEL_SEARCHES} searches.</p>`
+  const rows = s.unverified.map(u => `<tr><td class="label">${escapeHtml(u.label)}</td><td>${u.searches}</td></tr>`).join('')
+  return `<table><caption>Most common unverified criteria, last ${UNVERIFIED_DAYS} days</caption><thead><tr><th>Criterion</th><th>Searches</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted">This is the list of data to add next: known criteria the server could not measure, such as distance to a park when map data was unavailable. Labels are built by the server, lowercased, with numbers masked, and shown only after ${MIN_LABEL_SEARCHES} searches. Free-text wishes are counted above, never listed.</p>`
 }
 
 const STYLE = `
@@ -158,7 +160,7 @@ export function renderStatsPage(s: StatsSnapshot): string {
 <meta name="robots" content="noindex"><title>Home search: usage</title><style>${STYLE}</style></head>
 <body><main>
 <h1>Home search: usage</h1>
-<p class="muted">Generated ${escapeHtml(s.generatedAt.replace('T', ' ').slice(0, 16))} UTC · data mode <code>${s.dataMode}</code> · daily totals only, no personal data</p>
+<p class="muted">Generated ${escapeHtml(s.generatedAt.replace('T', ' ').slice(0, 16))} UTC · data mode <code>${s.dataMode}</code> · daily totals only. Kept: searches per day by outcome, listing lookups by source, RentCast requests, labels of known criteria the server could not measure, and the number of free-text wishes. Not kept: users' own words, who searched, IP addresses, places searched, times of day.</p>
 <h2>RentCast requests against the cap</h2>
 ${wrap(budgetSection(s))}
 <h2>Searches and cache</h2>

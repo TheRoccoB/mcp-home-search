@@ -14,10 +14,15 @@ You should get a reply within a few days.
 - Requests with a `Host` header outside `ALLOWED_HOSTS` are refused (DNS rebinding protection).
 - The MCP endpoint is stateless: no search state is kept between calls.
 - Paid APIs are off by default and sit behind a response cache and hard daily and monthly caps.
-- The `/stats` usage page is off by default (`STATS_ENABLED=false`). It is meant to sit behind
-  Cloudflare Access; while on, it refuses requests without Access's `Cf-Access-Jwt-Assertion`
-  header. That check is a tripwire for a missing Access rule, not authentication: the token is not
-  verified by the app. The page holds daily totals only, no personal data.
+- The `/stats` usage page is off by default (`STATS_ENABLED=false`) and answers only on the exact
+  path `/stats`. It is meant to sit behind Cloudflare Access (protect both `/stats` and
+  `/stats/*`). While it is on, the app also verifies Access's `Cf-Access-Jwt-Assertion` token itself:
+  RS256 signature against the team's public keys, issuer, audience (`ACCESS_AUD`) and expiry. The
+  server will not start with the page on and `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` unset.
+- The usage log behind `/stats` keeps, per UTC day: search counts by outcome, listing lookups by
+  source, the number of free-text wishes, and the labels of known criteria the server could not
+  measure (built by the server, not typed by users). It does not keep users' own words, single
+  searches, who searched, IP addresses, places searched or times of day.
 - Secrets are passed as environment variables at run time and never committed. CI runs a secret
   scan (gitleaks) on every pull request and every push to `main`.
 - CI runs on `pull_request`, never `pull_request_target`, with a read-only token and no secrets.
