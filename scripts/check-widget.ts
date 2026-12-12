@@ -251,6 +251,87 @@ async function main(): Promise<void> {
       }
     }
 
+    // The map: one pin per home, tiles from the named tile server, zoom, and a pin jumps to its card.
+    {
+      const where = 'map'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle' }, 760, errors)
+      try {
+        await waitRendered(frame)
+        await frame.waitForFunction(() => document.querySelectorAll('.map-tiles img').length > 0, null, { timeout: 5000 })
+        const counts = await frame.evaluate(() => ({
+          pins: document.querySelectorAll('.map-pin').length,
+          shown: [...document.querySelectorAll('.map-pins li')].filter(li => !(li as HTMLElement).hidden).length,
+          cards: document.querySelectorAll('.card').length,
+          numbered: document.querySelectorAll('.card .pin-num').length,
+          loaded: [...document.querySelectorAll('.map-tiles img')].every(img => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0),
+          credit: document.querySelector('.map-credit')?.textContent ?? ''
+        }))
+        if (counts.pins !== counts.cards || counts.shown !== counts.cards || counts.numbered !== counts.cards) fail(where, `pins/shown/numbered/cards: ${JSON.stringify(counts)}`)
+        else ok(where, 'every home has a visible pin and a numbered card')
+        if (!counts.loaded) fail(where, 'a map tile did not load')
+        else ok(where, 'map tiles load under the declared CSP')
+        if (!/OpenStreetMap/.test(counts.credit)) fail(where, `map credit is "${counts.credit}"`)
+        else ok(where, 'the map credits OpenStreetMap')
+        const before = await frame.$eval('.map-tiles img', el => (el as HTMLImageElement).src)
+        await frame.click('.map-zoom button[aria-label="Zoom in"]')
+        const after = await frame.$eval('.map-tiles img', el => (el as HTMLImageElement).src)
+        if (before === after) fail(where, 'zooming in did not change the tiles')
+        else ok(where, 'zoom in loads the next zoom level')
+        await frame.click('.map-zoom button[aria-label="Zoom out"]')
+        // Dragging and the arrow keys both move the map, and a drag is not a click on a pin.
+        const pinAt = () => frame.$eval('.map-pins li', el => (el as HTMLElement).style.transform)
+        const start = await pinAt()
+        const box = await (await frame.$('.map-frame'))!.boundingBox()
+        if (!box) throw new Error('no map frame box')
+        await page.mouse.move(box.x + 60, box.y + 60)
+        await page.mouse.down()
+        await page.mouse.move(box.x + 100, box.y + 90, { steps: 4 })
+        await page.mouse.up()
+        const dragged = await pinAt()
+        await frame.focus('.map-frame')
+        await page.keyboard.press('ArrowRight')
+        const keyed = await pinAt()
+        if (start === dragged || dragged === keyed) fail(where, `pan did not move the pins: ${start} / ${dragged} / ${keyed}`)
+        else ok(where, 'dragging and the arrow keys pan the map')
+        if (await frame.$('.card-focus')) fail(where, 'a drag counted as a pin click')
+        await page.keyboard.press('ArrowLeft')
+        await page.mouse.move(box.x + 100, box.y + 90)
+        await page.mouse.down()
+        await page.mouse.move(box.x + 60, box.y + 60, { steps: 4 })
+        await page.mouse.up()
+        const target = await frame.$eval('.map-pin', el => el.getAttribute('aria-label') ?? '')
+        await frame.click('.map-pin')
+        const focused = await frame.$eval('.card-focus .address', el => el.textContent ?? '').catch(() => '')
+        if (!focused || !target.includes(focused)) fail(where, `pin "${target}" focused card "${focused}"`)
+        else ok(where, 'selecting a pin highlights its card')
+        await commonChecks(where, page, frame, 'light', errors)
+        await shot(page, out, 'map')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // With the map switched off the widget shows cards only and names no tile server.
+    {
+      const where = 'map-off'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', map: 'off' }, 760, errors)
+      try {
+        await waitRendered(frame)
+        const n = await frame.evaluate(() => document.querySelectorAll('.map, .pin-num, .map-tiles img').length)
+        if (n !== 0) fail(where, 'map parts are shown with the map off')
+        else ok(where, 'no map and no pin numbers when the map is off')
+        await commonChecks(where, page, frame, 'light', errors)
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
     // Picking a town sends a follow-up message through the host.
     {
       const where = 'clarify-choice'

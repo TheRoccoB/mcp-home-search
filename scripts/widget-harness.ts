@@ -108,6 +108,8 @@ export const SCENARIOS: Record<string, Scenario> = {
 }
 
 export interface HarnessOptions {
+  /** on: tiles drawn by this harness; broken: tile URLs that fail; off: no map. */
+  map: 'on' | 'off' | 'broken'
   /** off: placeholder; on: harness demo images; broken: image URLs that fail. */
   images: 'off' | 'on' | 'broken'
   /** Give every home an example.com "see photos" link (synthetic homes have none). */
@@ -124,7 +126,7 @@ export interface HarnessOptions {
 function parseOptions(q: Record<string, unknown>): HarnessOptions {
   const images = q.images === 'on' || q.images === 'broken' ? q.images : 'off'
   const on = (v: unknown) => v === '1' || v === 'true' || v === true
-  return { images, photos: on(q.photos), osm: on(q.osm), capped: on(q.capped) }
+  return { images, photos: on(q.photos), osm: on(q.osm), capped: on(q.capped), map: q.map === 'off' || q.map === 'broken' ? q.map : 'on' }
 }
 
 const HANDSHAKE_LINE = 'const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }'
@@ -192,7 +194,9 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
     const listings: ListingSource = options.capped
       ? { search: async q => ({ ...await base.listings.search(q), fullPage: true }) }
       : base.listings
-    return { ...base, enrichment, listings, streetViewEnabled: options.images !== 'off', imageBaseUrl }
+    // The map's tiles come from this harness (a drawn grid), never from a real tile server.
+    const mapTileUrl = options.map === 'off' ? null : `${origin}/${options.map === 'broken' ? 'no-tiles' : 'tiles'}/{z}/{x}/{y}.png`
+    return { ...base, enrichment, listings, streetViewEnabled: options.images !== 'off', imageBaseUrl, mapTileUrl }
   }
 
   async function withClient<T>(options: HarnessOptions, fn: (client: Client) => Promise<T>): Promise<T> {
@@ -230,6 +234,13 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
 
   app.get('/favicon.ico', (_req: Request, res: Response) => {
     res.status(204).end()
+  })
+
+  // Stand-in map tiles: a pale square with a grid line and its z/x/y, so panning and zooming show.
+  app.get('/tiles/:z/:x/:y.png', (req: Request, res: Response) => {
+    const label = [req.params.z, req.params.x, req.params.y].map(v => String(v).replace(/[^0-9]/g, '')).join('/')
+    res.set('Cache-Control', 'no-store')
+    res.type('image/svg+xml').send(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8efe4"/><path d="M0 0H256V256" fill="none" stroke="#b9c7b4"/><text x="8" y="20" font-family="sans-serif" font-size="12" fill="#5d6b58">${label}</text></svg>`)
   })
 
   app.get('/scenarios', (_req: Request, res: Response) => {

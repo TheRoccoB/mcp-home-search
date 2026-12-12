@@ -15,7 +15,7 @@ import { registerWidget, widgetCsp } from './widget.js'
 // into the next. `services` (listing source, caches, spend ledger) is built once per process.
 export function buildMcpServer(services: AppServices): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION })
-  registerWidget(server, widgetCsp({ imageOrigin: services.imageBaseUrl }))
+  registerWidget(server, widgetCsp({ imageOrigin: services.imageBaseUrl, mapTileUrl: services.mapTileUrl ?? null }))
   registerTools(server, services)
   return server
 }

@@ -88,6 +88,20 @@ export interface SearchWidgetMeta {
   homes: SearchWidgetHome[]
   /** Attribution to show next to distances, place names and street checks; null when none were real. */
   map_source: MapDataSource | null
+  /** The map's tile URL template and the credit its provider asks for; null means no map. */
+  map: WidgetMap | null
+}
+
+export interface WidgetMap {
+  tile_url: string
+  credit: string
+  credit_url: string
+}
+
+/** Map settings for the widget. The credit is OpenStreetMap's, whose tiles and data every supported tile server draws from. */
+export function widgetMap(services: Pick<AppServices, 'mapTileUrl'>): WidgetMap | null {
+  if (!services.mapTileUrl) return null
+  return { tile_url: services.mapTileUrl, credit: '© OpenStreetMap contributors', credit_url: 'https://www.openstreetmap.org/copyright' }
 }
 
 export interface SearchHomesResult {
@@ -130,7 +144,7 @@ function syntheticNotice(services: AppServices): string | undefined {
 }
 
 function emptyMeta(services: AppServices, synthetic: boolean, listingType: 'sale' | 'rent' | null): SearchWidgetMeta {
-  return { view: 'search', data_mode: services.dataMode, synthetic_data: synthetic, listing_type: listingType, areas: [], homes: [], map_source: null }
+  return { view: 'search', data_mode: services.dataMode, synthetic_data: synthetic, listing_type: listingType, areas: [], homes: [], map_source: null, map: null }
 }
 
 function widgetHome(l: Listing, services: AppServices): SearchWidgetHome {
@@ -237,7 +251,8 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
       listing_type: criteria.listing_type,
       areas: areas ?? [],
       homes: run.listings.map(l => widgetHome(l, services)),
-      map_source: mapSource
+      map_source: mapSource,
+      map: widgetMap(services)
     }
   }
 }

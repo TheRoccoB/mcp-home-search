@@ -71,7 +71,8 @@ This repo is **public**. Every push is visible at once.
   `widget/widget.html`. `pnpm widget:build` inlines them into `widget/widget.html` and bumps the
   version in `widget/version.json`, which is part of `WIDGET_URI` (hosts cache the widget by URI).
   A unit test fails when the built file or its version is stale.
-- The widget loads nothing from the network. Its CSP is declared on the resource (`_meta.ui.csp`
+- The widget loads nothing from the network except the map's tile images (`MAP_TILE_URL`; empty
+  means no map). Its CSP is declared on the resource (`_meta.ui.csp`
   and `openai/widgetCSP`, built by `widgetCsp()` in `src/widget.ts`); add an origin there only with
   the feature that needs it.
 - `pnpm widget:harness` serves a dev-only page that plays the host and feeds the widget fixture

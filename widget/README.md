@@ -1,8 +1,10 @@
 # Widget
 
-The view ChatGPT and Claude show for `search_homes` and `get_home_details` results: result cards,
-criteria chips (applied, scored, not verified), the funnel, a details view and a "see photos" link.
-Vanilla JS, no dependencies, no network access of its own.
+The view ChatGPT and Claude show for `search_homes` and `get_home_details` results: a map with a numbered
+pin per home, result cards, criteria chips (applied, scored, not verified), the funnel, a details
+view and a "see photos" link. Vanilla JS, no dependencies. The map is the widget's own small tile
+map (pan by dragging, zoom with the buttons); its tile images, from the server `MAP_TILE_URL`
+names, are the only thing the widget loads from the network.
 
 - `src/`: the sources. Edit these.
 - `widget.html`: the built, self-contained file the server serves as `ui://widget/homes-v<N>.html`.
