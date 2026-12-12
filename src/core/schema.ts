@@ -75,6 +75,8 @@ export const LocationSchema = z
       .describe('City or town name, e.g. "Austin". Needs `state`.'),
     state: z.string().trim().regex(/^[A-Za-z]{2}$/, 'Use the two-letter state code, e.g. "TX".').optional()
       .describe('Two-letter US state code, e.g. "TX". Needed with `city`.'),
+    county: z.string().trim().min(1).max(80).optional()
+      .describe('County, only to tell apart towns with the same name in one state (e.g. "Mercer" for Hamilton, NJ). Use with `city`.'),
     zip_code: z.string().trim().regex(/^\d{5}$/, 'Use a five-digit ZIP code.').optional()
       .describe('Five-digit US ZIP code. Use instead of city and state.'),
     latitude: z.number().min(-90).max(90).optional()
@@ -103,6 +105,7 @@ export function locationProblems(loc: Location): string[] {
   if (forms === 0) problems.push('Give a city and state, a ZIP code, or latitude and longitude with a radius.')
   if (forms > 1) problems.push('Give only one of: city and state, ZIP code, or latitude and longitude.')
   if (hasCity !== hasState) problems.push('City and state go together, e.g. city "Austin", state "TX".')
+  if (loc.county !== undefined && !hasCity) problems.push('county goes with a city and state.')
   if (hasLat !== hasLng) problems.push('Latitude and longitude go together.')
   if (hasLat && hasLng && loc.radius_miles === undefined) {
     problems.push('A latitude and longitude search needs radius_miles.')

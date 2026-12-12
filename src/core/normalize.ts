@@ -50,6 +50,7 @@ function normalizeLocation(loc: Location): Location {
   return stripUndefined({
     city: loc.city?.replace(/\s+/g, ' '),
     state: loc.state?.toUpperCase(),
+    county: loc.county?.replace(/\s+/g, ' '),
     zip_code: loc.zip_code,
     latitude: loc.latitude,
     longitude: loc.longitude,
@@ -58,7 +59,7 @@ function normalizeLocation(loc: Location): Location {
 }
 
 function locationKey(loc: Location): string {
-  return JSON.stringify([loc.city?.toLowerCase(), loc.state, loc.zip_code, loc.latitude, loc.longitude, loc.radius_miles])
+  return JSON.stringify([loc.city?.toLowerCase(), loc.state, loc.county?.toLowerCase(), loc.zip_code, loc.latitude, loc.longitude, loc.radius_miles])
 }
 
 function dedupeLocations(locs: Location[]): Location[] {

@@ -3,7 +3,7 @@
 An MCP server that lets ChatGPT and Claude search US homes for sale or rent by whatever criteria you
 give it, and tells you which criteria it applied, which it scored and which it could not verify.
 
-Work in progress: the server runs with a placeholder `ping` tool while the search tools are built.
+Work in progress. The server exposes three read-only tools: `search_homes`, `get_home_details` and `estimate_payment`. By default (`DATA_MODE=fixtures`) it serves synthetic development listings, so it runs with no API key and no network.
 
 ## Run it locally
 

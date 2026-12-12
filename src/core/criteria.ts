@@ -149,7 +149,7 @@ function sameText(a: string | null | undefined, b: string | null | undefined): b
 /** Label for one location, e.g. "Austin, TX", "ZIP 78704", "within 5 mi of 30.27, -97.74". */
 export function locationLabel(loc: Location): string {
   const around = (what: string) => (loc.radius_miles !== undefined ? `within ${formatMiles(loc.radius_miles)} of ${what}` : what)
-  if (loc.city !== undefined) return around(`${loc.city}, ${loc.state}`)
+  if (loc.city !== undefined) return around(loc.county !== undefined ? `${loc.city}, ${loc.county}, ${loc.state}` : `${loc.city}, ${loc.state}`)
   if (loc.zip_code !== undefined) return around(`ZIP ${loc.zip_code}`)
   return around(`${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}`)
 }

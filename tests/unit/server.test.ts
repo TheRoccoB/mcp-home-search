@@ -63,30 +63,19 @@ describe('HTTP server', () => {
 })
 
 describe('MCP over Streamable HTTP', () => {
-  it('initializes and lists the placeholder tool with its output schema and widget link', async () => {
+  it('initializes and lists the home search tools with output schemas and the widget link', async () => {
     const client = await connect()
     try {
       expect(client.getServerVersion()?.name).toBe('mcp-home-search')
       const { tools } = await client.listTools()
-      const ping = tools.find(tool => tool.name === 'ping')
-      expect(ping).toBeDefined()
-      expect(ping?.outputSchema?.properties).toHaveProperty('serverTime')
-      expect(ping?.annotations?.readOnlyHint).toBe(true)
-      expect(ping?._meta).toMatchObject({
+      expect(tools.map(t => t.name).sort()).toEqual(['estimate_payment', 'get_home_details', 'search_homes'])
+      const search = tools.find(tool => tool.name === 'search_homes')
+      expect(search?.outputSchema?.properties).toHaveProperty('funnel')
+      expect(search?.annotations?.readOnlyHint).toBe(true)
+      expect(search?._meta).toMatchObject({
         'ui': { resourceUri: WIDGET_URI },
         'openai/outputTemplate': WIDGET_URI
       })
-    } finally {
-      await client.close()
-    }
-  })
-
-  it('calls the placeholder tool and returns structuredContent', async () => {
-    const client = await connect()
-    try {
-      const result = await client.callTool({ name: 'ping', arguments: {} })
-      expect(result.isError).toBeFalsy()
-      expect(result.structuredContent).toMatchObject({ ok: true, server: 'mcp-home-search' })
     } finally {
       await client.close()
     }

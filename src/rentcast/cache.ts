@@ -40,6 +40,29 @@ export class ResponseCache {
     }
   }
 
+  /**
+   * The most recently fetched cached copy of one listing, fresh or not, or null when no cached
+   * response holds it. Used to show a home's details without spending a request.
+   */
+  findListing(id: string): { listing: RentCastListing, fetchedAt: string } | null {
+    const needle = `"id":${JSON.stringify(id)}`
+    const rows = this.storage.db
+      .prepare('SELECT body, fetched_at FROM rentcast_cache WHERE instr(body, ?) > 0 ORDER BY fetched_ms DESC LIMIT 5')
+      .all(needle) as { body: string, fetched_at: string }[]
+    for (const row of rows) {
+      let body: unknown
+      try {
+        body = JSON.parse(row.body)
+      } catch {
+        continue
+      }
+      const parsed = listingArraySchema.safeParse(body)
+      const listing = parsed.success ? parsed.data.find(l => l.id === id) : undefined
+      if (listing) return { listing, fetchedAt: row.fetched_at }
+    }
+    return null
+  }
+
   put(queryKey: string, endpoint: string, listings: RentCastListing[], totalCount: number | null, now: Date): void {
     this.storage.db.prepare(`INSERT INTO rentcast_cache
         (query_key, endpoint, body, result_count, total_count, fetched_at, fetched_ms, expires_ms)
