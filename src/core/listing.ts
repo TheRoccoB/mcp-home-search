@@ -119,6 +119,16 @@ export interface EnrichmentData {
   homes: ReadonlyMap<string, HomeEnrichment>
   /** Enrichment that failed for the whole search, with a short reason (e.g. "map data timed out"). */
   failures?: Partial<Record<EnrichmentKey, string>>
+  /** Credit for the map data (OpenStreetMap), when it is real. Must be shown wherever it is used. */
+  source?: MapDataSource
+}
+
+/** Attribution for real map data, e.g. "© OpenStreetMap contributors" under the ODbL. */
+export interface MapDataSource {
+  name: string
+  attribution: string
+  license: string
+  url: string
 }
 
 /** Facts about where the listings came from. Copied into the output. */

@@ -10,15 +10,19 @@ import {
   dedupeListings,
   enrichmentNeeds,
   normalizeCriteria,
+  rankHomes,
   runSearch,
+  scoreHomes,
   type EnrichmentData,
   type Listing,
+  type MapDataSource,
   type NormalizedCriteria,
   type SearchArea,
   type SearchHomesInput,
   type SourceInfo
 } from '../core/index.js'
 import type { ListingSearchResult } from '../rentcast/index.js'
+import { MapDataSourceSchema } from './enrichment.js'
 import { freeTextReason, screenSearch } from './fairHousing.js'
 import { planLocations } from './locations.js'
 import { buildListingQueries } from './queries.js'
@@ -32,11 +36,14 @@ export const SEARCH_REASONS = [
   'location'
 ] as const
 
+const LocationCandidateTypeNote = 'The town\'s type, e.g. "township" or "borough". When two candidates share a county, `city` already includes it (e.g. "Chester township"): pass `city` as given.'
+
 const LocationCandidateSchema = z.object({
   label: z.string(),
   city: z.string(),
   state: z.string(),
-  county: z.string().nullable()
+  county: z.string().nullable(),
+  type: z.string().nullable().describe(LocationCandidateTypeNote)
 })
 
 export const LocationProblemSchema = z.object({
@@ -56,6 +63,7 @@ export const SearchHomesToolOutputSchema = z.object({
   message: z.string().optional().describe('For "refused" and "needs_clarification": what to tell or ask the user.'),
   location_problems: z.array(LocationProblemSchema).optional(),
   synthetic_data: z.boolean().describe('True when the listings or measurements are made up for development. Tell the user if so.'),
+  map_data_source: MapDataSourceSchema.optional(),
   ...SearchHomesOutputSchema.partial().shape
 })
 export type SearchHomesToolOutput = z.output<typeof SearchHomesToolOutputSchema>
@@ -78,6 +86,8 @@ export interface SearchWidgetMeta {
   listing_type: 'sale' | 'rent' | null
   areas: SearchArea[]
   homes: SearchWidgetHome[]
+  /** Attribution to show next to distances, place names and street checks; null when none were real. */
+  map_source: MapDataSource | null
 }
 
 export interface SearchHomesResult {
@@ -120,7 +130,7 @@ function syntheticNotice(services: AppServices): string | undefined {
 }
 
 function emptyMeta(services: AppServices, synthetic: boolean, listingType: 'sale' | 'rent' | null): SearchWidgetMeta {
-  return { view: 'search', data_mode: services.dataMode, synthetic_data: synthetic, listing_type: listingType, areas: [], homes: [] }
+  return { view: 'search', data_mode: services.dataMode, synthetic_data: synthetic, listing_type: listingType, areas: [], homes: [], map_source: null }
 }
 
 function widgetHome(l: Listing, services: AppServices): SearchWidgetHome {
@@ -133,8 +143,16 @@ function widgetHome(l: Listing, services: AppServices): SearchWidgetHome {
   }
 }
 
+/** Map checks run on at most this many homes per search: the best ones, in the order returned. */
+export const ENRICH_MAX_HOMES = 50
+
+export interface SearchOptions {
+  /** The MCP request's abort signal: when the client gives up, map checks stop early. */
+  signal?: AbortSignal
+}
+
 /** Runs one complete search. Throws only for input that fails validation. */
-export async function searchHomes(services: AppServices, input: SearchHomesInput): Promise<SearchHomesResult> {
+export async function searchHomes(services: AppServices, input: SearchHomesInput, options: SearchOptions = {}): Promise<SearchHomesResult> {
   const criteria: NormalizedCriteria = normalizeCriteria(input)
   const synthetic = services.syntheticListings || services.enrichment.synthetic
 
@@ -175,9 +193,15 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
   let enrichment: EnrichmentData | undefined
   if (needs.placeKinds.length > 0 || needs.quietStreet) {
     const plan = classifyCriteria(criteria, { remoteCriteria, areas })
-    const { kept } = applyHardFilters(listings, plan.hard)
+    const { kept, unknownByHome } = applyHardFilters(listings, plan.hard)
+    // Best first by everything known before the map checks, in the order the results will use, so
+    // the homes the user sees are the ones measured when there are more than ENRICH_MAX_HOMES.
+    const bestFirst = rankHomes(scoreHomes(kept, plan, criteria, undefined, unknownByHome), criteria.sort).map(h => h.listing)
     const near = [...(criteria.near ?? []), ...(criteria.nice_to_have?.near ?? [])].map(n => ({ kind: n.kind, maxMiles: n.max_miles }))
-    enrichment = await services.enrichment.measure(kept, { near, quietStreet: needs.quietStreet })
+    enrichment = await services.enrichment.measure(bestFirst, { near, quietStreet: needs.quietStreet }, {
+      maxHomes: ENRICH_MAX_HOMES,
+      ...(options.signal ? { signal: options.signal } : {})
+    })
   }
 
   const notices = [...locationPlan.notices, ...(source.notices ?? [])]
@@ -203,15 +227,17 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
     unverified: run.output.criteria_report.unverified.map(u => ({ label: u.label, freeText: u.id.includes('other:') }))
   })
 
+  const mapSource = enrichment?.source ?? null
   return {
-    structuredContent: { status: 'ok', synthetic_data: synthetic, ...run.output },
+    structuredContent: { status: 'ok', synthetic_data: synthetic, ...(mapSource ? { map_data_source: mapSource } : {}), ...run.output },
     meta: {
       view: 'search',
       data_mode: services.dataMode,
       synthetic_data: synthetic,
       listing_type: criteria.listing_type,
       areas: areas ?? [],
-      homes: run.listings.map(l => widgetHome(l, services))
+      homes: run.listings.map(l => widgetHome(l, services)),
+      map_source: mapSource
     }
   }
 }

@@ -1,7 +1,9 @@
 // Turns the `locations` of a search into listing-source locations (one per paid request) and the
 // circles a home must fall in. Rules:
-// - One city on its own: a city request, matched by the listing's city name (RentCast's own filter),
-//   unless a county is given, which only matters for a name shared by several towns.
+// - One city on its own: checked against the town list first, so a name shared by several towns
+//   ("Franklin, NJ") or an unknown one is asked about before anything is spent. A town that
+//   resolves is searched with a city request, matched by the listing's city name (RentCast's own
+//   filter), unless a county is given, which only matters for a name shared by several towns.
 // - Several towns: each is resolved to coordinates with the bundled Gazetteer and the planner
 //   (src/places) covers them with as few radius requests as it can; homes are then kept only when
 //   they lie in or near one of the named towns, whatever mailing city the listing carries.
@@ -23,9 +25,15 @@ import {
 
 export interface LocationCandidate {
   label: string
+  /**
+   * The name to search again with. When another candidate shares this one's county, the type is
+   * part of it ("Chester township"), so the retry with that county cannot be ambiguous again.
+   */
   city: string
   state: string
   county: string | null
+  /** "township", "borough", "city"...; null when the town list gives none. */
+  type: string | null
 }
 
 export interface LocationProblem {
@@ -58,17 +66,40 @@ function inputLabel(loc: Location): string {
   return `${loc.latitude}, ${loc.longitude}`
 }
 
-function toLocationCandidate(c: TownCandidate): LocationCandidate {
-  return { label: c.label, city: c.name, state: c.state, county: c.counties[0]?.replace(/ County$/, '') ?? null }
+/** The type as a searchable word: "Indianapolis city (balance)" gives "city". */
+function cleanType(type: string): string {
+  return type.replace(/\s*\(balance\)$/, '').trim()
+}
+
+function toLocationCandidates(list: readonly TownCandidate[]): LocationCandidate[] {
+  return list.map((c) => {
+    const type = cleanType(c.type)
+    // Two candidates in one county (Chester borough and Chester township, Morris County, NJ): the
+    // county cannot tell them apart, so the name to retry with carries the type.
+    const twin = type !== '' && list.some(o => o !== c && o.name === c.name && cleanType(o.type) !== type
+      && o.counties.some(county => c.counties.includes(county)))
+    return {
+      label: c.label,
+      city: twin ? `${c.name} ${type}` : c.name,
+      state: c.state,
+      county: c.counties[0]?.replace(/ County$/, '') ?? null,
+      type: type || null
+    }
+  })
 }
 
 function problemFor(loc: Location, r: Exclude<TownResolution, { status: 'found' }>): LocationProblem {
   const input = inputLabel(loc)
   if (r.status === 'invalid') return { input, problem: 'invalid', message: r.message, candidates: [] }
   if (r.status === 'ambiguous') {
-    return { input, problem: 'ambiguous', message: r.message, candidates: r.candidates.map(toLocationCandidate) }
+    return { input, problem: 'ambiguous', message: r.message, candidates: toLocationCandidates(r.candidates) }
   }
-  return { input, problem: 'not_found', message: r.message, candidates: r.suggestions.map(toLocationCandidate) }
+  return { input, problem: 'not_found', message: r.message, candidates: toLocationCandidates(r.suggestions) }
+}
+
+/** A correction the resolver made (e.g. an old Connecticut county it ignored), as a user notice. */
+function resolverNotice(loc: Location, note: string | undefined): string[] {
+  return note ? [`${inputLabel(loc)}: ${note}`] : []
 }
 
 /** Overall message for the model to pass on when towns need clarifying. */
@@ -79,12 +110,13 @@ function clarificationMessage(problems: readonly LocationProblem[]): string {
     if (p.problem === 'not_found') return `No town "${p.input}" was found${options ? ` (close matches: ${options})` : ''}.`
     return `"${p.input}" is not a usable location: ${p.message}`
   })
-  return `${parts.join(' ')} Ask the user which place they mean, then search again with that town's county set. No listings were fetched.`
+  return `${parts.join(' ')} Ask the user which place they mean, then search again with that candidate's city and county exactly as listed. No listings were fetched.`
 }
 
 /**
  * The city spelled as the town list spells it ("seattle" becomes "Seattle"), because the listings
- * source matches city names case-sensitively. Falls back to the input when the town is unknown.
+ * source matches city names case-sensitively. Falls back to the input when the list knows the town
+ * under a longer name only (Boise is "Boise City" there; listings say "Boise").
  */
 function canonicalCity(loc: Location, gaz: Gazetteer): string {
   const city = loc.city as string
@@ -98,15 +130,23 @@ const MAX_RADIUS = 100
 export function planLocations(locations: readonly Location[], gazetteer?: Gazetteer): LocationPlan {
   const gaz = () => gazetteer ?? getGazetteer()
   const only = locations[0]
-  // A county means the town name alone is ambiguous (two Hamiltons in New Jersey). A city request
-  // would match both, so such a town goes through the town list and gets a radius search instead.
+  // One town with no county or radius: resolve it first, so "Franklin, NJ" (a borough and four
+  // townships) is asked about instead of searched on a guess. A town that resolves is searched with a
+  // city request (see canonicalCity). A county means the name alone is
+  // ambiguous (two Hamiltons in New Jersey); a city request would match both, so such a town gets a
+  // radius search below instead.
   if (locations.length === 1 && only?.city !== undefined && only.radius_miles === undefined && only.county === undefined) {
+    const r = resolveTown({ name: only.city, state: only.state as string }, gaz())
+    if (r.status !== 'found') {
+      const problems = [problemFor(only, r)]
+      return { status: 'needs_clarification', problems, message: clarificationMessage(problems) }
+    }
     return {
       status: 'planned',
       searches: [{ kind: 'city', city: canonicalCity(only, gaz()), state: only.state as string }],
       areas: undefined,
       townsCheckedLocally: false,
-      notices: []
+      notices: resolverNotice(only, r.note)
     }
   }
 
@@ -123,6 +163,7 @@ export function planLocations(locations: readonly Location[], gazetteer?: Gazett
         problems.push(problemFor(loc, r))
         continue
       }
+      notices.push(...resolverNotice(loc, r.note))
       if (loc.radius_miles === undefined) {
         towns.push(r.place)
       } else {

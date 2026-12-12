@@ -5,6 +5,7 @@
 // - SyntheticEnrichmentProvider: made-up but stable measurements for the fixtures data mode, so
 //   the whole flow runs with no network. Results using it are marked synthetic.
 import { createHash } from 'node:crypto'
+import { z } from 'zod'
 import type { EnrichmentData, EnrichmentKey, HomeEnrichment, Listing, PlaceKind } from '../core/index.js'
 import { enrichHomes, type EnrichHome, type EnrichmentReport, type OverpassClient } from '../enrich/index.js'
 
@@ -13,15 +14,34 @@ export interface EnrichmentRequest {
   quietStreet: boolean
 }
 
+export const MapDataSourceSchema = z.object({
+  name: z.string(),
+  attribution: z.string(),
+  license: z.string(),
+  url: z.string()
+}).describe('Credit for the distances, place names and quiet-street checks (OpenStreetMap). Show it with them.')
+
+export interface MeasureOptions {
+  /** The MCP request's signal: when the client gives up, map checks stop and come back unverified. */
+  signal?: AbortSignal
+  /** Check only the first `maxHomes` listings (pass them best first); the rest stay unknown. */
+  maxHomes?: number
+}
+
 export interface EnrichmentProvider {
   /** True when the measurements are made up (fixtures data mode). */
   readonly synthetic: boolean
-  measure(listings: readonly Listing[], request: EnrichmentRequest): Promise<EnrichmentData>
+  measure(listings: readonly Listing[], request: EnrichmentRequest, options?: MeasureOptions): Promise<EnrichmentData>
 }
 
-/** Short, user-facing reason for a criterion that could not be measured. */
-function failureReason(detail: string | undefined): string {
+/**
+ * Short, user-facing reason for a criterion that could not be measured. `detail` is the
+ * OverpassUnavailableError message, which names the failure in parentheses, e.g. "(capped)".
+ */
+export function failureReason(detail: string | undefined): string {
   if (detail?.includes('(disabled)')) return 'map lookups are turned off on this server'
+  if (detail?.includes('(capped)')) return 'this server\'s map lookup limit was reached; try again later'
+  if (detail?.includes('(deadline)')) return 'map checks took too long; try again, or search a smaller area'
   return 'the OpenStreetMap service did not answer; try again later'
 }
 
@@ -62,7 +82,11 @@ export function toEnrichmentData(report: EnrichmentReport): EnrichmentData {
       home(id).quietStreet = { quiet: r.quiet, roadClass: r.road.roadClass, milesToMajorRoad: r.nearestMajorRoad?.miles ?? null }
     }
   }
-  return Object.keys(failures).length > 0 ? { homes, failures } : { homes }
+  return {
+    homes,
+    ...(Object.keys(failures).length > 0 ? { failures } : {}),
+    ...(report.source ? { source: { ...report.source } } : {})
+  }
 }
 
 function enrichHome(l: Listing): EnrichHome | undefined {
@@ -74,10 +98,13 @@ export class OverpassEnrichmentProvider implements EnrichmentProvider {
   readonly synthetic = false
   constructor(private readonly client: OverpassClient) {}
 
-  async measure(listings: readonly Listing[], request: EnrichmentRequest): Promise<EnrichmentData> {
+  async measure(listings: readonly Listing[], request: EnrichmentRequest, options: MeasureOptions = {}): Promise<EnrichmentData> {
     if (request.near.length === 0 && !request.quietStreet) return { homes: new Map() }
     const homes = listings.map(enrichHome).filter((h): h is EnrichHome => h !== undefined)
-    const report = await enrichHomes(this.client, homes, { near: request.near, quietStreet: request.quietStreet })
+    const report = await enrichHomes(this.client, homes, { near: request.near, quietStreet: request.quietStreet }, {
+      ...(options.signal ? { signal: options.signal } : {}),
+      ...(options.maxHomes !== undefined ? { maxHomes: options.maxHomes } : {})
+    })
     return toEnrichmentData(report)
   }
 }
@@ -94,9 +121,9 @@ function unit(seed: string): number {
 export class SyntheticEnrichmentProvider implements EnrichmentProvider {
   readonly synthetic = true
 
-  async measure(listings: readonly Listing[], request: EnrichmentRequest): Promise<EnrichmentData> {
+  async measure(listings: readonly Listing[], request: EnrichmentRequest, options: MeasureOptions = {}): Promise<EnrichmentData> {
     const homes = new Map<string, HomeEnrichment>()
-    for (const l of listings) {
+    for (const l of listings.slice(0, options.maxHomes ?? listings.length)) {
       if (typeof l.latitude !== 'number' || typeof l.longitude !== 'number') continue
       const h: HomeEnrichment = {}
       if (request.near.length > 0) {

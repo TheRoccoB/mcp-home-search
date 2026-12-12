@@ -2,7 +2,8 @@
 // agent and office, and what is nearby. The home is looked up in data this server already holds
 // (the listings cache, or the fixtures), so it never spends a paid request.
 import { z } from 'zod'
-import { PLACE_KINDS, PlaceKindSchema, type Listing, type PlaceKind } from '../core/index.js'
+import { PLACE_KINDS, PlaceKindSchema, type Listing, type MapDataSource, type PlaceKind } from '../core/index.js'
+import { MapDataSourceSchema } from './enrichment.js'
 import { homeImage, photosSearchUrl, type HomeImage } from './media.js'
 import type { AppServices } from './services.js'
 
@@ -78,6 +79,7 @@ export const GetHomeDetailsOutputSchema = z.object({
   message: z.string().optional().describe('For "not_found": what to tell the user.'),
   synthetic_data: z.boolean().describe('True when this home is made up for development. Tell the user if so.'),
   home: HomeDetailsSchema.optional(),
+  map_data_source: MapDataSourceSchema.optional(),
   notices: z.array(z.string())
 })
 export type GetHomeDetailsOutput = z.output<typeof GetHomeDetailsOutputSchema>
@@ -87,6 +89,8 @@ export interface DetailsWidgetMeta {
   synthetic_data: boolean
   image: HomeImage | null
   photos_url: string | null
+  /** Attribution to show next to the nearby places and street check; null when they are not real map data. */
+  map_source: MapDataSource | null
 }
 
 export const NOT_FOUND_MESSAGE
@@ -121,14 +125,14 @@ export interface HomeDetailsResult {
   meta: DetailsWidgetMeta
 }
 
-export async function getHomeDetails(services: AppServices, input: GetHomeDetailsInput): Promise<HomeDetailsResult> {
+export async function getHomeDetails(services: AppServices, input: GetHomeDetailsInput, options: { signal?: AbortSignal } = {}): Promise<HomeDetailsResult> {
   const args = GetHomeDetailsInputSchema.parse(input)
   const synthetic = services.syntheticListings
   const found = services.lookup.find(args.id)
   if (!found) {
     return {
       structuredContent: { status: 'not_found', message: NOT_FOUND_MESSAGE, synthetic_data: synthetic, notices: [] },
-      meta: { view: 'details', synthetic_data: synthetic, image: null, photos_url: null }
+      meta: { view: 'details', synthetic_data: synthetic, image: null, photos_url: null, map_source: null }
     }
   }
   const l = found.listing
@@ -136,7 +140,7 @@ export async function getHomeDetails(services: AppServices, input: GetHomeDetail
   const enrichment = await services.enrichment.measure([l], {
     near: kinds.map(kind => ({ kind, maxMiles: NEARBY_SEARCH_MILES })),
     quietStreet: true
-  })
+  }, options.signal ? { signal: options.signal } : {})
   const measured = enrichment.homes.get(l.id)
   const notices: string[] = []
   if (synthetic || services.enrichment.synthetic) {
@@ -185,13 +189,15 @@ export async function getHomeDetails(services: AppServices, input: GetHomeDetail
     quiet_street: q ? { quiet: q.quiet, road_class: q.roadClass, miles_to_major_road: q.milesToMajorRoad } : null,
     data_as_of: found.dataAsOf
   }
+  const mapSource = enrichment.source ?? null
   return {
-    structuredContent: { status: 'ok', synthetic_data: synthetic, home, notices },
+    structuredContent: { status: 'ok', synthetic_data: synthetic, home, ...(mapSource ? { map_data_source: mapSource } : {}), notices },
     meta: {
       view: 'details',
       synthetic_data: synthetic,
       image: homeImage(services, l),
-      photos_url: synthetic ? null : photosSearchUrl(l)
+      photos_url: synthetic ? null : photosSearchUrl(l),
+      map_source: mapSource
     }
   }
 }

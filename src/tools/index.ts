@@ -44,8 +44,8 @@ export function registerTools(server: McpServer, services: AppServices): void {
       annotations: { ...READ_ONLY, openWorldHint: true },
       _meta: { ...widgetToolMeta('Searching homes…', 'Homes found'), ...WIDGET_CALLABLE }
     },
-    async (args) => {
-      const out = await searchHomes(services, args)
+    async (args, extra) => {
+      const out = await searchHomes(services, args, { signal: extra.signal })
       return result(out.structuredContent, { [WIDGET_META_KEY]: out.meta })
     }
   )
@@ -60,8 +60,8 @@ export function registerTools(server: McpServer, services: AppServices): void {
       annotations: { ...READ_ONLY, openWorldHint: true },
       _meta: { ...widgetToolMeta('Loading home details…', 'Home details loaded'), ...WIDGET_CALLABLE }
     },
-    async (args) => {
-      const out = await getHomeDetails(services, args)
+    async (args, extra) => {
+      const out = await getHomeDetails(services, args, { signal: extra.signal })
       return result(out.structuredContent, { [WIDGET_META_KEY]: out.meta })
     }
   )
