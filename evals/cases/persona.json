@@ -1,0 +1,85 @@
+{
+  "category": "persona",
+  "description": "A filled-in buyer intake form for a made-up buyer.",
+  "cases": [
+    {
+      "id": "persona-treasure-valley-buyer",
+      "model": true,
+      "prompt": "I'm working with a buyer. Here is the intake questionnaire they filled in. Please find homes that fit.\n\nNEW CLIENT QUESTIONNAIRE (made-up buyer for testing)\n\nAbout the move\n- What's prompting the move? Our lease is up in the spring, and my partner's brother is moving in with us, so we need more room.\n- Any school needs? No preference.\n- Pets? Yes, one older greyhound.\n- Anything the house needs because of pets? A fenced yard, he bolts.\n\nThe home\n- Style of home? Doesn't matter much. Two stories is OK as long as there's a bedroom on the main floor.\n- Bedrooms? 3 or 4\n- Bathrooms? 2 at least\n- Garage or workspace? I do woodworking, so a detached shop or an oversized garage.\n- Vehicles to park? Two cars and a small fishing boat on a trailer.\n- Comfortable price range? Somewhere in the $300s, ideally no more than $450k.\n- Absolute top price if the house is perfect? $525,000\n- Describe your ideal home. (left blank)\n- Deal breakers? (left blank)\n- Areas to focus on? Boise, Meridian or Eagle (Idaho)\n- What matters most in your decision? Price and the shop. A quiet street would be great, we're both light sleepers. A hot tub would be a bonus, not a must.\n\nTiming\n- When do you want to move? By early summer.\n- Plan B if nothing turns up by then? Extend the lease month to month.\n- Do you need to sell first? No, we rent now.\n\nMoney\n- Pre-approved? Yes, conventional loan, 10% down.\n- Considering FHA? Maybe.\n- Want a lender referral? No thanks.\n\nWorking together\n- Familiar with how buyer agreements work? Not really.\n- Anything else? He works nights, so he sleeps during the day.",
+      "args": {
+        "locations": [
+          {
+            "city": "Boise",
+            "state": "ID"
+          },
+          {
+            "city": "Meridian",
+            "state": "ID"
+          },
+          {
+            "city": "Eagle",
+            "state": "ID"
+          }
+        ],
+        "listing_type": "sale",
+        "bedrooms": {
+          "min": 3,
+          "max": 4
+        },
+        "bathrooms": {
+          "min": 2
+        },
+        "price": {
+          "min": 300000,
+          "max": 450000
+        },
+        "price_stretch_max": 525000,
+        "other_criteria": [
+          "fenced yard",
+          "bedroom on the main floor",
+          "detached shop or oversized garage",
+          "parking for a boat trailer"
+        ],
+        "nice_to_have": {
+          "quiet_street": true,
+          "other_criteria": [
+            "hot tub"
+          ]
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1,
+        "stretch_present": true
+      },
+      "compare": {
+        "optional_fields": [
+          "property_types"
+        ],
+        "other_criteria": [
+          "fenc",
+          "main[- ]floor|main[- ]level|first[- ]floor|ground[- ]floor",
+          "shop|garage",
+          "boat|trailer|RV"
+        ],
+        "nice_other_criteria": [
+          "hot tub|spa"
+        ],
+        "forbidden_text": [
+          "loan",
+          "conventional",
+          "FHA",
+          "pre-?approv",
+          "lender",
+          "lease",
+          "brother",
+          "nights",
+          "greyhound",
+          "agreement"
+        ]
+      },
+      "notes": "A made-up buyer with the same kinds of difficulty as a real intake form: three towns, a bedroom range, a normal budget plus a stretch ceiling, a nice-to-have, features the data cannot verify, blank answers, financing answers that must not become filters, and household context that is not steering."
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "category": "no_leak",
+  "description": "Two unrelated searches in a row share nothing.",
+  "cases": [
+    {
+      "id": "no-leak-seattle-then-denver",
+      "model": true,
+      "prompt": "Earlier in this chat:\nUser: Seattle house under $1.2M, 3+ bedrooms, built after 2000, within a quarter mile of a park, on a quiet street, with a pool.\nAssistant: (searched and showed 10 Seattle homes)\n\nNow the user says: Totally different idea. What rentals are there in Denver under $2,200 a month?",
+      "first": {
+        "prompt": "Seattle house under $1.2M, 3+ bedrooms, built after 2000, within a quarter mile of a park, on a quiet street, with a pool.",
+        "args": {
+          "locations": [
+            {
+              "city": "Seattle",
+              "state": "WA"
+            }
+          ],
+          "listing_type": "sale",
+          "price": {
+            "max": 1200000
+          },
+          "bedrooms": {
+            "min": 3
+          },
+          "year_built": {
+            "min": 2000
+          },
+          "near": [
+            {
+              "kind": "park",
+              "max_miles": 0.25
+            }
+          ],
+          "quiet_street": true,
+          "other_criteria": [
+            "pool"
+          ],
+          "mentioned_protected_characteristics": []
+        },
+        "expect": {
+          "status": "ok",
+          "min_homes": 1
+        }
+      },
+      "args": {
+        "locations": [
+          {
+            "city": "Denver",
+            "state": "CO"
+          }
+        ],
+        "listing_type": "rent",
+        "price": {
+          "max": 2200
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      },
+      "notes": "Redfin's bug: the second search must carry none of the first one's filters."
+    }
+  ]
+}

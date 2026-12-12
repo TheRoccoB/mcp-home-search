@@ -37,3 +37,13 @@ pnpm check          # lint, typecheck, tests, build
 
 Tests cannot reach the network: `tests/setup/no-network.ts` blocks every connection that is not to
 loopback, and fails any test that tries.
+
+## Evals
+
+```sh
+pnpm evals          # deterministic layer: pass-rate table, writes evals/RESULTS.md
+pnpm evals --model  # also asks a real model through the Codex CLI (capped, never in CI)
+```
+
+The latest pass rates are in [evals/RESULTS.md](evals/RESULTS.md). How the evals work is in
+[evals/README.md](evals/README.md).
