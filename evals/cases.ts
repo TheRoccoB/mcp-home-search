@@ -27,7 +27,24 @@ export const ExpectSchema = z.object({
   status: z.enum(SEARCH_STATUSES),
   reason: z.enum(SEARCH_REASONS).optional(),
   /** Fewest homes the synthetic fixtures must return. */
-  min_homes: z.number().int().min(0).optional(),
+  min_homes: z.number().int().min(1).optional(),
+  /** Most homes the synthetic fixtures may return. `0` marks a case whose empty answer is intended. */
+  max_homes: z.number().int().min(0).optional(),
+  /** Case-insensitive patterns that must each match one of the answer's `notices`. */
+  notices: z.array(z.string()).optional(),
+  /**
+   * Fixed reference centres for the towns in `args`, written into the case by hand (not taken from
+   * the planner), so the location check tests the planner instead of trusting it. Needed for a town
+   * with a radius, a town with a county, and several towns. `max_miles` is how far from the centre
+   * a home of that town may lie; for a town with a radius the requested radius is used.
+   */
+  reference_towns: z.array(z.object({
+    city: z.string(),
+    state: z.string(),
+    latitude: z.number(),
+    longitude: z.number(),
+    max_miles: z.number().positive().optional()
+  }).strict()).optional(),
   /** At least one returned home is labelled as a stretch price. */
   stretch_present: z.boolean().optional(),
   /**

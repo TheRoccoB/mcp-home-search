@@ -98,6 +98,58 @@ describe('result checks catch a wrong answer', () => {
   })
 })
 
+describe('result checks judge locations by the arguments, not by the planned circles', () => {
+  async function run(id: string) {
+    const c = cases.find(x => x.id === id)!
+    const services = fixtureServices()
+    const r = await searchHomes(services, c.args)
+    services.close()
+    return { c, r }
+  }
+
+  it('flags a widened circle and a home far outside the requested radius', async () => {
+    const { c, r } = await run('boise-within-10-miles')
+    expect(checkResult({ args: c.args, expect: c.expect, out: r.structuredContent, meta: r.meta })).toEqual([])
+    r.meta.areas[0]!.radius_miles = 100
+    r.structuredContent.homes![0]!.latitude! += 0.6 // about 41 miles north
+    const problems = checkResult({ args: c.args, expect: c.expect, out: r.structuredContent, meta: r.meta }).join('\n')
+    expect(problems).toMatch(/no circle of 10 mi around Boise, ID/)
+    expect(problems).toMatch(/outside every searched location/)
+  })
+
+  it('flags a circle planned around the wrong place, and a case with no reference centre', async () => {
+    const { c, r } = await run('boise-within-10-miles')
+    r.meta.areas[0]!.latitude += 1
+    expect(checkResult({ args: c.args, expect: c.expect, out: r.structuredContent, meta: r.meta }).join('\n')).toMatch(/no searched circle within 4 mi of Boise/)
+    expect(checkResult({ args: c.args, expect: { status: 'ok' }, out: r.structuredContent, meta: r.meta }).join('\n'))
+      .toMatch(/no reference centre for Boise, ID/)
+  })
+
+  it('flags a home of a several-town search that lies far from every named town', async () => {
+    const { c, r } = await run('persona-treasure-valley-buyer')
+    expect(checkResult({ args: c.args, expect: c.expect, out: r.structuredContent, meta: r.meta })).toEqual([])
+    r.structuredContent.homes![0]!.latitude! += 0.5
+    expect(checkResult({ args: c.args, expect: c.expect, out: r.structuredContent, meta: r.meta }).join('\n')).toMatch(/outside every searched location/)
+  })
+
+  it('flags a missing HOA fee not reported as unknown', async () => {
+    const { c, r } = await run('austin-condo-hoa')
+    const home = r.structuredContent.homes![0]!
+    home.hoa_fee = null
+    home.unknown = []
+    expect(checkResult({ args: c.args, expect: c.expect, out: r.structuredContent, meta: r.meta }).join('\n')).toMatch(/HOA fee is missing but not reported as unknown/)
+  })
+
+  it('flags a missing coverage notice and homes in a case meant to be empty', async () => {
+    const { c, r } = await run('portland-not-covered')
+    r.structuredContent.notices = []
+    expect(checkResult({ args: c.args, expect: c.expect, out: r.structuredContent, meta: r.meta }).join('\n')).toMatch(/no notice matching \/covers only\//)
+    const boise = await run('boise-single-family')
+    expect(checkResult({ args: boise.c.args, expect: { ...boise.c.expect, max_homes: 0 }, out: boise.r.structuredContent, meta: boise.r.meta }).join('\n'))
+      .toMatch(/expected at most 0/)
+  })
+})
+
 describe('compareArgs', () => {
   const expected: SearchHomesInput = {
     locations: [{ city: 'Boise', state: 'ID' }, { city: 'Meridian', state: 'ID' }],

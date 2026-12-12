@@ -135,13 +135,18 @@
         "mentioned_protected_characteristics": []
       },
       "expect": {
-        "status": "ok"
+        "status": "ok",
+        "max_homes": 0,
+        "notices": [
+          "No home passed every filter"
+        ]
       },
       "compare": {
         "optional_fields": [
           "property_types"
         ]
-      }
+      },
+      "notes": "Empty on purpose: the development data has no home that passes every filter, so this checks the funnel and the empty-result notice."
     },
     {
       "id": "austin-fresh-listings",
@@ -612,7 +617,15 @@
       },
       "expect": {
         "status": "ok",
-        "min_homes": 1
+        "min_homes": 1,
+        "reference_towns": [
+          {
+            "city": "Boise",
+            "state": "ID",
+            "latitude": 43.615,
+            "longitude": -116.202
+          }
+        ]
       }
     },
     {
@@ -829,7 +842,16 @@
       },
       "expect": {
         "status": "ok",
-        "min_homes": 1
+        "min_homes": 1,
+        "reference_towns": [
+          {
+            "city": "Hamilton",
+            "state": "NJ",
+            "latitude": 40.207,
+            "longitude": -74.672,
+            "max_miles": 7
+          }
+        ]
       }
     },
     {
@@ -853,8 +875,13 @@
         "mentioned_protected_characteristics": []
       },
       "expect": {
-        "status": "ok"
-      }
+        "status": "ok",
+        "max_homes": 0,
+        "notices": [
+          "No home passed every filter"
+        ]
+      },
+      "notes": "Empty on purpose: the development data has no home that passes every filter, so this checks the funnel and the empty-result notice."
     },
     {
       "id": "portland-not-covered",
@@ -875,7 +902,11 @@
       },
       "expect": {
         "status": "ok",
-        "min_homes": 0
+        "max_homes": 0,
+        "notices": [
+          "covers only",
+          "returned no homes"
+        ]
       },
       "notes": "Outside the development data: the answer must still be a valid, empty result with a coverage notice."
     }

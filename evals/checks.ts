@@ -52,33 +52,96 @@ export function expectedSoftIds(c: NormalizedCriteria): string[] {
   return ids
 }
 
+/** How far a planned circle's centre may sit from the case's reference centre for that town. */
+export const CENTRE_TOLERANCE_MILES = 4
+/** Largest radius the planner sends (src/search/locations.ts caps it). */
+const MAX_RADIUS_MILES = 100
+
+type ReferenceTown = NonNullable<Expect['reference_towns']>[number]
+type Loc = NormalizedCriteria['locations'][number]
+
+function sameName(a: string | null | undefined, b: string | null | undefined): boolean {
+  return a !== null && a !== undefined && b !== null && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase()
+}
+
+/**
+ * True when a town can only be checked against a reference centre: it has a radius or a county,
+ * or it is one of several locations (the planner then covers the towns with circles). A single
+ * town on its own is matched by name, as the listings source matches it.
+ */
+export function needsReference(loc: Loc, all: readonly Loc[]): boolean {
+  return loc.city !== undefined && (loc.radius_miles !== undefined || loc.county !== undefined || all.length > 1)
+}
+
+function referenceFor(loc: Loc, refs: readonly ReferenceTown[]): ReferenceTown | undefined {
+  return refs.find(r => sameName(r.city, loc.city) && sameName(r.state, loc.state))
+}
+
+/** How far from the reference centre a home of this town may lie, or undefined when the case does not say. */
+function townReach(loc: Loc, ref: ReferenceTown): number | undefined {
+  if (loc.radius_miles !== undefined) return Math.min(MAX_RADIUS_MILES, loc.radius_miles) + CENTRE_TOLERANCE_MILES
+  return ref.max_miles
+}
+
+/**
+ * Problems with the location part of a search, checked against the arguments and the case's own
+ * reference centres, never against what the planner chose: each town that needs one has a reference
+ * centre, and a planned circle near it (with the requested radius when one was given).
+ */
+export function locationPlanProblems(c: NormalizedCriteria, refs: readonly ReferenceTown[], areas: SearchWidgetMeta['areas']): string[] {
+  const problems: string[] = []
+  for (const loc of c.locations) {
+    if (!needsReference(loc, c.locations)) continue
+    const ref = referenceFor(loc, refs)
+    if (!ref) {
+      problems.push(`the case has no reference centre for ${loc.city}, ${loc.state}`)
+      continue
+    }
+    if (townReach(loc, ref) === undefined) problems.push(`the case gives no max_miles for ${loc.city}, ${loc.state}`)
+    const near = areas.filter(a => miles(a.latitude, a.longitude, ref.latitude, ref.longitude) <= CENTRE_TOLERANCE_MILES)
+    if (near.length === 0) problems.push(`no searched circle within ${CENTRE_TOLERANCE_MILES} mi of ${loc.city}, ${loc.state}`)
+    if (loc.radius_miles !== undefined) {
+      const want = Math.min(MAX_RADIUS_MILES, loc.radius_miles)
+      if (!near.some(a => a.radius_miles === want)) {
+        problems.push(`no circle of ${want} mi around ${loc.city}, ${loc.state} (got ${near.map(a => a.radius_miles).join(', ') || 'none'})`)
+      }
+    }
+  }
+  return problems
+}
+
+/** True when the home lies in one of the searched locations, judged from the arguments alone. */
+function inSearchedLocation(home: Home, c: NormalizedCriteria, refs: readonly ReferenceTown[]): boolean {
+  const at = (lat: number, lng: number, reach: number) =>
+    home.latitude !== null && home.longitude !== null && miles(lat, lng, home.latitude, home.longitude) <= reach + 0.01
+  return c.locations.some((loc) => {
+    // A radius around a ZIP is not supported: only the ZIP is searched.
+    if (loc.zip_code !== undefined) return home.zip_code?.slice(0, 5) === loc.zip_code
+    if (loc.latitude !== undefined && loc.longitude !== undefined) return at(loc.latitude, loc.longitude, loc.radius_miles ?? 0)
+    if (needsReference(loc, c.locations)) {
+      const ref = referenceFor(loc, refs)
+      const reach = ref ? townReach(loc, ref) : undefined
+      return ref !== undefined && reach !== undefined && at(ref.latitude, ref.longitude, reach)
+    }
+    return sameName(home.city, loc.city) && sameName(home.state, loc.state)
+  })
+}
+
 function inRange(value: number | null, range: NumericRange): boolean | null {
   if (value === null) return null
   return (range.min === undefined || value >= range.min) && (range.max === undefined || value <= range.max)
 }
 
 /** Problems with one home against every hard filter. A missing value is fine only if reported as unknown. */
-export function homeProblems(home: Home, c: NormalizedCriteria, areas: SearchWidgetMeta['areas']): string[] {
+export function homeProblems(home: Home, c: NormalizedCriteria, refs: readonly ReferenceTown[] = []): string[] {
   const problems: string[] = []
   const label = `${home.id}`
   const unknownOk = (id: string, what: string) => {
     if (!home.unknown.includes(id)) problems.push(`${label}: ${what} is missing but not reported as unknown`)
   }
 
-  // Location: inside one of the planned circles, or the named city, ZIP or radius.
-  const inArea = areas.length > 0
-    ? home.latitude !== null && home.longitude !== null
-    && areas.some(a => miles(a.latitude, a.longitude, home.latitude!, home.longitude!) <= a.radius_miles + 0.01)
-    : c.locations.some((loc) => {
-        if (loc.zip_code) return home.zip_code === loc.zip_code
-        if (loc.latitude !== undefined && loc.longitude !== undefined) {
-          return home.latitude !== null && home.longitude !== null
-            && miles(loc.latitude, loc.longitude, home.latitude, home.longitude) <= (loc.radius_miles ?? 0) + 0.01
-        }
-        if (loc.radius_miles !== undefined) return true // a widened city search: the source decides
-        return home.city?.toLowerCase() === loc.city?.toLowerCase() && home.state === loc.state
-      })
-  if (!inArea) problems.push(`${label}: outside every searched location (${home.city}, ${home.state} ${home.zip_code})`)
+  // Location: judged from the arguments and the case's reference centres, not the planned circles.
+  if (!inSearchedLocation(home, c, refs)) problems.push(`${label}: outside every searched location (${home.city}, ${home.state} ${home.zip_code})`)
 
   if (c.property_types) {
     if (home.property_type === null) unknownOk('property_types', 'property type')
@@ -104,8 +167,9 @@ export function homeProblems(home: Home, c: NormalizedCriteria, areas: SearchWid
     else if (!ok) problems.push(`${label}: ${field} ${home[field]} outside ${range.min ?? 'any'} to ${range.max ?? 'any'}`)
   }
 
-  if (c.max_hoa !== undefined && home.hoa_fee !== null && home.hoa_fee > c.max_hoa) {
-    problems.push(`${label}: HOA ${home.hoa_fee} above ${c.max_hoa}`)
+  if (c.max_hoa !== undefined) {
+    if (home.hoa_fee === null) unknownOk('max_hoa', 'HOA fee')
+    else if (home.hoa_fee > c.max_hoa) problems.push(`${label}: HOA ${home.hoa_fee} above ${c.max_hoa}`)
   }
 
   for (const n of c.near ?? []) {
@@ -145,11 +209,17 @@ export function checkResult({ args, expect, out, meta }: CheckInput): string[] {
   }
 
   // Every returned home against every hard filter.
-  for (const home of homes) problems.push(...homeProblems(home, c, meta.areas))
+  const refs = expect.reference_towns ?? []
+  problems.push(...locationPlanProblems(c, refs, meta.areas))
+  for (const home of homes) problems.push(...homeProblems(home, c, refs))
   if (homes.length > c.limit) problems.push(`${homes.length} homes returned, limit ${c.limit}`)
   if (out.returned !== homes.length) problems.push(`returned ${out.returned} but ${homes.length} homes listed`)
   if (meta.homes.map(h => h.id).join() !== homes.map(h => h.id).join()) problems.push('widget homes differ from model homes')
   if (expect.min_homes !== undefined && homes.length < expect.min_homes) problems.push(`${homes.length} homes, expected at least ${expect.min_homes}`)
+  if (expect.max_homes !== undefined && homes.length > expect.max_homes) problems.push(`${homes.length} homes, expected at most ${expect.max_homes}`)
+  for (const pattern of expect.notices ?? []) {
+    if (!(out.notices ?? []).some(n => new RegExp(pattern, 'i').test(n))) problems.push(`no notice matching /${pattern}/`)
+  }
   if (expect.stretch_present && !homes.some(h => h.stretch_price)) problems.push('no stretch-price home returned')
   for (const want of expect.unverified ?? []) {
     const u = report?.unverified.find(x => x.label === want.label)
