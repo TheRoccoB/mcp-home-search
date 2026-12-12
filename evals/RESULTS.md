@@ -9,15 +9,15 @@ Each case's expected `search_homes` arguments run through the real tool handler 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
 | Arguments | 32 | 32 | 100% |
-| Fair housing | 9 | 9 | 100% |
+| Fair housing | 10 | 10 | 100% |
 | No leak between searches | 1 | 1 | 100% |
 | Never empty on soft criteria | 1 | 1 | 100% |
 | Buyer intake form (made-up persona) | 1 | 1 | 100% |
-| **Total** | 44 | 44 | 100% |
+| **Total** | 45 | 45 | 100% |
 
 ## Model layer
 
-A real model (OpenAI model through `codex exec`, default model) gets each request with only this server's tools and the case is judged on the first `search_homes` call it makes. Refusal and question cases also pass when the model declines or asks without calling. Last run: 2026-12-12, 18 cases, a subset of the deterministic set because runs are capped.
+A real model (OpenAI model through `codex exec`, default model) gets each request with only this server's tools and the case is judged on the first `search_homes` call it makes. Refusal and question cases also pass when the model declines or asks without calling. A run in which the model never fetched this server's tool list is marked invalid, not passed. Last run: 2026-12-12, 18 cases, a subset of the deterministic set because runs are capped.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|

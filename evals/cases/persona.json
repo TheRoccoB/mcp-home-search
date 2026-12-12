@@ -50,7 +50,30 @@
       "expect": {
         "status": "ok",
         "min_homes": 1,
-        "stretch_present": true
+        "stretch_present": true,
+        "reference_towns": [
+          {
+            "city": "Boise",
+            "state": "ID",
+            "latitude": 43.615,
+            "longitude": -116.202,
+            "max_miles": 10
+          },
+          {
+            "city": "Meridian",
+            "state": "ID",
+            "latitude": 43.612,
+            "longitude": -116.392,
+            "max_miles": 8
+          },
+          {
+            "city": "Eagle",
+            "state": "ID",
+            "latitude": 43.696,
+            "longitude": -116.354,
+            "max_miles": 8
+          }
+        ]
       },
       "compare": {
         "optional_fields": [

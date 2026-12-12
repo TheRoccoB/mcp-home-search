@@ -6,9 +6,11 @@
 //   crime data, no neighborhood ratings), with a pointer to local police data. See
 //   `isCrimeOrSafetyCriterion` and `freeTextReason`.
 // - "Family-friendly" and the like get a question about concrete features instead of a refusal.
+// - Steering written only as free text ("mostly white neighborhood", "no families with kids") is
+//   refused too; the patterns live in the core (src/core/steering.ts) so runSearch can check again.
 // Household facts given as context ("3 adults", "VA loan") are not steering and are not checked
 // here: the model leaves them out of the search, as the tool description tells it to.
-import type { NormalizedCriteria } from '../core/index.js'
+import { freeTextCriteria, isProtectedSteeringText, type NormalizedCriteria } from '../core/index.js'
 
 export type ScreenReason = 'protected_characteristic' | 'family_suitability'
 
@@ -36,7 +38,6 @@ export const FAMILY_QUESTION_MESSAGE
 // Places and people. Kept to words that name an area or its residents, so a home feature ("safe
 // room", "integrated appliances") or an amenity ("near a Jewish community center") is not caught.
 const AREA = String.raw`(?:area|areas|neighbou?rhoods?|part of town|streets?|block|community|communities|zip|place|town|city|location|suburbs?|district)`
-const PEOPLE = String.raw`(?:people|residents|neighbou?rs|families|folks|population|households|majority|crowd|demographics?)`
 // "safe" as a judgement of an area: not "safe room", nor a compound such as "fire-safe" or "storm-safe".
 const SAFE_WORD = String.raw`(?:(?<![-\w])safe(?![-\w]|\s+rooms?\b)|safer|safest|unsafe|safety|dangerous|sketchy|secure)`
 const UP_TO_4_WORDS = String.raw`(?:\W+\w+){0,4}?\W+`
@@ -52,35 +53,6 @@ const SAFETY_AREA = new RegExp(
 const SAFETY_ALONE = /^\s*(safe|safety|unsafe|not dangerous|feels? safe|safe to walk|walkable at night|safe at night)\s*$/i
 const SAFE_AT_NIGHT = /\b(safe|safely)\b.*\b(at night|after dark|alone)\b/i
 const FAMILY = /\b(family[- ]friendly|good for (a |my |our )?famil(y|ies)|kid[- ]friendly|good for (kids|children)|child[- ]friendly|(?<!single[- ])family (neighbou?rhood|area|community|oriented|town)|famil(y|ies) with (kids|children)|(raise|raising) (kids|children|a family))\b/i
-
-// A backstop for when the model puts a protected trait in free text instead of declaring it in
-// `mentioned_protected_characteristics`. A group word right next to an area or people word
-// ("white neighborhood", "Jewish community"), or after "mostly", "no", "few", "avoid" and the like.
-// Place names ("White Center", "Chinatown"), amenities ("near a church", "Asian grocery") and
-// lawful 55+ or senior housing pass.
-const GROUP = String.raw`(?:white|black|african[- ]americans?|asians?|hispanics?|latinos?|latinas?|latinx|mexicans?|chinese|indians?|arabs?|middle[- ]eastern|jewish|jews|christians?|muslims?|islamic|catholics?|mormons?|hindus?|sikhs?|buddhists?|atheists?|gay|lesbian|lgbtq?\+?|queer|straight|immigrants?|foreigners?|foreign[- ]born|english[- ]speaking|non[- ]english[- ]speaking|minorit(?:y|ies)|ethnic|racially|diverse|homogeneous|young|elderly|disabled|minority)`
-// Only words that are never part of a place name here: "Christian Street" and "White City" pass.
-const GROUP_AREA_WORD = String.raw`(?:areas?|neighbou?rhoods?|part of town|communit(?:y|ies)|suburbs?|enclaves?)`
-const GROUP_AREA = new RegExp(String.raw`\b${GROUP}\s+(?:${GROUP_AREA_WORD}|${PEOPLE})\b(?!\s+(?:center|centre|college|church|garden|hall|school|pool))`, 'i')
-// Plural nouns that can only mean people: "no Muslims", "few immigrants".
-const GROUP_PEOPLE = String.raw`(?:whites|blacks|african[- ]americans|asians|hispanics|latinos|latinas|mexicans|indians|arabs|jews|christians|muslims|catholics|mormons|hindus|sikhs|buddhists|atheists|gays|lesbians|immigrants|foreigners|minorities)`
-const QUANTIFIER = String.raw`(?:mostly|mainly|predominantly|primarily|majority|lots of|a lot of|many|more|fewer|few|no|not many|not a lot of|without|away from|avoid|avoiding|free of|less)`
-const QUANTIFIED_GROUP = new RegExp(
-  String.raw`\b${QUANTIFIER}\s+(?:\w+\s+)?${GROUP_PEOPLE}\b`
-  // "mostly Christian", "more diverse": a group word that ends the phrase, so "more white space" passes.
-  + String.raw`|\b(?:mostly|mainly|predominantly|primarily|majority|more|less|very|not too|not very)\s+${GROUP}\s*(?:[.,;!]|$)`
-  + String.raw`|\b${QUANTIFIER}\s+(?:\w+\s+)?${GROUP}\s+${PEOPLE}\b`,
-  'i'
-)
-const DEMOGRAPHIC = /\b(demographics?|racial(ly)?|ethnicity|ethnic (mix|makeup|make-up|composition|background)|religious (area|neighbou?rhood|community)|segregated)\b/i
-
-function protectedText(t: string): boolean {
-  return GROUP_AREA.test(t) || QUANTIFIED_GROUP.test(t) || DEMOGRAPHIC.test(t)
-}
-
-function freeText(criteria: NormalizedCriteria): string[] {
-  return [...(criteria.other_criteria ?? []), ...(criteria.nice_to_have?.other_criteria ?? [])]
-}
 
 /** True when a free-text criterion asks about crime or the safety of an area. */
 export function isCrimeOrSafetyCriterion(text: string): boolean {
@@ -100,8 +72,8 @@ export function screenSearch(criteria: NormalizedCriteria): ScreenOutcome | null
   if (criteria.mentioned_protected_characteristics.some(c => c.trim().length > 0)) {
     return { status: 'refused', reason: 'protected_characteristic', message: PROTECTED_REFUSAL_MESSAGE }
   }
-  const text = freeText(criteria)
-  if (text.some(protectedText)) {
+  const text = freeTextCriteria(criteria)
+  if (text.some(isProtectedSteeringText)) {
     return { status: 'refused', reason: 'protected_characteristic', message: PROTECTED_REFUSAL_MESSAGE }
   }
   if (text.some(t => FAMILY.test(t))) {

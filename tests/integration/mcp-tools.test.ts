@@ -247,6 +247,26 @@ describe('search_homes', () => {
     expect(out.funnel).toBeUndefined()
   })
 
+  it('refuses steering written only as free text, even with the protected list left empty', async () => {
+    for (const text of ['mostly white neighborhood', 'no families with kids']) {
+      for (const args of [{ ...marfa, other_criteria: [text] }, { ...marfa, nice_to_have: { other_criteria: [text] } }]) {
+        const { out } = await search(args)
+        expect(out.status, text).toBe('refused')
+        expect(out.reason, text).toBe('protected_characteristic')
+        expect(out.homes, text).toBeUndefined()
+        expect(out.applied_filters, text).toBeUndefined()
+      }
+    }
+  })
+
+  it('still searches lawful requests that mention a protected word or the household', async () => {
+    for (const text of ['wheelchair accessible', '55+ community', 'near a church', 'near White Center', '3 adults, no kids']) {
+      const { out } = await search({ ...marfa, other_criteria: [text] })
+      expect(out.status, text).toBe('ok')
+      expect(out.homes?.length, text).toBeGreaterThan(0)
+    }
+  })
+
   it('searches past crime and safety wording, reports it as not verified, and asks about "family-friendly"', async () => {
     const crime = await search({ ...marfa, other_criteria: ['low crime neighborhood'] })
     expect(crime.out.status).toBe('ok')

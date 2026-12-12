@@ -24,6 +24,7 @@ import type {
   SearchHomesOutput
 } from './output.js'
 import type { SearchCriteria, SearchHomesInput, SortOrder } from './schema.js'
+import { isSteeredByProtectedCharacteristic } from './steering.js'
 
 /** A home that passed every hard filter, with its scored measurements. */
 export interface ScoredHome {
@@ -143,13 +144,14 @@ function cmp(a: Key, b: Key, dir: 1 | -1 = 1): number {
 }
 
 /**
- * Orders homes. `best_match`: score, then in-budget before stretch, then cheaper first.
+ * Orders homes. `best_match`: in-budget before stretch (a stretch home never outranks an in-budget
+ * one), then score, then cheaper first.
  * `price_asc`/`price_desc`: price. `newest`: fewest days on market. `largest`: square feet.
  * Ties fall back to score and then listing id, so the order is stable across runs.
  */
 export function rankHomes(homes: readonly ScoredHome[], sort: SortOrder): ScoredHome[] {
   const primary: Record<SortOrder, (a: ScoredHome, b: ScoredHome) => number> = {
-    best_match: (a, b) => cmp(a.score, b.score, -1) || cmp(Number(a.stretch), Number(b.stretch)) || cmp(a.listing.price, b.listing.price),
+    best_match: (a, b) => cmp(Number(a.stretch), Number(b.stretch)) || cmp(a.score, b.score, -1) || cmp(a.listing.price, b.listing.price),
     price_asc: (a, b) => cmp(a.listing.price, b.listing.price),
     price_desc: (a, b) => cmp(a.listing.price, b.listing.price, -1),
     newest: (a, b) => cmp(a.listing.daysOnMarket, b.listing.daysOnMarket),
@@ -317,6 +319,46 @@ export interface RunSearchResult {
   plan: CriteriaPlan
 }
 
+/** Notice added when the source returned no listings at all, so no filter here removed anything. */
+export const NO_LISTINGS_NOTICE
+  = 'The listings source returned no homes for this area and price range, so no filter here removed any. '
+    + 'Suggest a wider area or a different price range.'
+/** Reason given for an enrichment criterion that was not measured for any home that passed the filters. */
+export const NOT_MEASURED_REASON
+  = 'Map data had no measurement for this at any home that passed the filters, so it could not be measured and was left out of the scores.'
+
+/**
+ * Thrown by `runSearch` for a search steered by a protected characteristic: one was mentioned, or
+ * a free-text criterion asks for one. The search service refuses these before fetching anything;
+ * this is the backstop for any other caller.
+ */
+export class SearchDeclinedError extends Error {
+  readonly reason = 'protected_characteristic' as const
+  constructor() {
+    super('Search declined: it picks or avoids an area or its residents by a protected characteristic.')
+    this.name = 'SearchDeclinedError'
+  }
+}
+
+/**
+ * Moves each enrichment criterion that is unknown for every kept home from scored to unverified:
+ * enrichment ran but never measured it (for example a capped lookup that recorded no failure), so
+ * scoring it would only lower every home's score.
+ */
+export function dropUnmeasuredEnrichment(plan: CriteriaPlan, homes: readonly ScoredHome[]): CriteriaPlan {
+  if (homes.length === 0) return plan
+  const unmeasured = plan.soft.filter(c => c.enrichmentKey !== undefined && homes.every(h => (h.measurements.get(c.id)?.met ?? null) === null))
+  if (unmeasured.length === 0) return plan
+  return {
+    hard: plan.hard,
+    soft: plan.soft.filter(c => !unmeasured.includes(c)),
+    unverified: [
+      ...unmeasured.map(c => ({ id: c.id, label: c.label, preference: c.preference, reason: NOT_MEASURED_REASON })),
+      ...plan.unverified
+    ]
+  }
+}
+
 /** Notice added when hard filters leave nothing. */
 export const EMPTY_RESULT_NOTICE
   = 'No home passed every filter. The funnel shows how many homes each filter removed; suggest loosening the one that removed the most.'
@@ -330,19 +372,23 @@ export const CAPPED_NOTICE
 /**
  * Runs the whole pure part of a search: normalize, classify, filter with a funnel, score, rank,
  * and build the output. Soft criteria never remove a home, so the result is empty only when a
- * hard filter (or the source) left nothing.
+ * hard filter (or the source) left nothing. Throws `SearchDeclinedError` for a search steered by
+ * a protected characteristic, and `UnresolvedLocationError` for a city with a radius and no areas.
  */
 export function runSearch(input: RunSearchInput): RunSearchResult {
   const criteria = normalizeCriteria(input.criteria)
-  const plan = classifyCriteria(criteria, {
+  if (isSteeredByProtectedCharacteristic(criteria)) throw new SearchDeclinedError()
+  const classified = classifyCriteria(criteria, {
     remoteCriteria: input.remoteCriteria,
     areas: input.areas,
     enrichment: input.enrichment,
     freeTextReason: input.freeTextReason
   })
   const fetched = dedupeListings(input.listings)
-  const { kept, steps, unknownByHome } = applyHardFilters(fetched, plan.hard)
-  const scored = scoreHomes(kept, plan, criteria, input.enrichment, unknownByHome)
+  const { kept, steps, unknownByHome } = applyHardFilters(fetched, classified.hard)
+  const firstScores = scoreHomes(kept, classified, criteria, input.enrichment, unknownByHome)
+  const plan = dropUnmeasuredEnrichment(classified, firstScores)
+  const scored = plan === classified ? firstScores : scoreHomes(kept, plan, criteria, input.enrichment, unknownByHome)
   const ranked = rankHomes(scored, criteria.sort)
   const returned = ranked.slice(0, criteria.limit)
 
@@ -350,7 +396,8 @@ export function runSearch(input: RunSearchInput): RunSearchResult {
   const capped = input.source?.capped ?? false
   const notices = [...(input.source?.notices ?? [])]
   if (capped) notices.push(CAPPED_NOTICE)
-  if (kept.length === 0) notices.push(EMPTY_RESULT_NOTICE)
+  if (fetched.length === 0) notices.push(NO_LISTINGS_NOTICE)
+  else if (kept.length === 0) notices.push(EMPTY_RESULT_NOTICE)
 
   const output: SearchHomesOutput = {
     homes: returned.map(h => homeResult(h, criteria, plan, input.enrichment)),
