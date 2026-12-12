@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   CAPPED_NOTICE,
   EMPTY_RESULT_NOTICE,
+  NOT_MEASURED_REASON,
+  NO_LISTINGS_NOTICE,
+  SearchDeclinedError,
   SearchHomesOutputSchema,
+  UnresolvedLocationError,
   rankHomes,
   runSearch,
   scoreHomes,
@@ -143,6 +147,18 @@ describe('runSearch: stretch price', () => {
     expect(output.criteria_report.applied.find(a => a.id === 'price')?.label).toBe('price $200,000 to $400,000 (stretch to $500,000)')
   })
 
+  it('ranks a stretch home after in-budget homes even when it scores higher', () => {
+    // The stretch home has the 4 bedrooms the user would like; the in-budget one has 3.
+    const { output } = runSearch({
+      criteria: { ...criteria, price: { max: 400000 }, nice_to_have: { bedrooms: { min: 4 } } },
+      listings: [listing({ id: 'stretch-4bd', price: 460000, bedrooms: 4 }), listing({ id: 'budget-3bd', price: 390000, bedrooms: 3 })]
+    })
+    expect(output.homes.map(h => [h.id, h.score, h.stretch_price])).toEqual([
+      ['budget-3bd', 0, false],
+      ['stretch-4bd', 1, true]
+    ])
+  })
+
   it('sorts by price when asked, stretch or not', () => {
     const { output } = runSearch({ criteria: { ...criteria, sort: 'price_desc' }, listings })
     expect(output.homes.map(h => h.id)).toEqual(['stretch', 'at-max', 'in-budget'])
@@ -234,6 +250,12 @@ describe('runSearch: edges', () => {
     expect(output.funnel.fetched).toBe(1)
   })
 
+  it('says the source returned nothing, instead of pointing at a filter, when nothing was fetched', () => {
+    const { output } = runSearch({ criteria: base, listings: [] })
+    expect(output.notices).toEqual([NO_LISTINGS_NOTICE])
+    expect(output.notices).not.toContain(EMPTY_RESULT_NOTICE)
+  })
+
   it('adds notices for an empty result and a capped page, and copies source facts', () => {
     const { output } = runSearch({
       criteria: base,
@@ -244,6 +266,56 @@ describe('runSearch: edges', () => {
     expect(output.notices).toEqual(['cache only', CAPPED_NOTICE, EMPTY_RESULT_NOTICE])
     expect(output).toMatchObject({ capped: true, from_cache: true, data_as_of: '2026-12-11T00:00:00.000Z', spend_cap_reached: true })
     expect(SearchHomesOutputSchema.safeParse(output).success).toBe(true)
+  })
+})
+
+describe('runSearch: backstops', () => {
+  const plain: SearchHomesInput = { locations: [{ city: 'Seattle', state: 'WA' }], listing_type: 'sale', mentioned_protected_characteristics: [] }
+  const homes = [listing({ id: 'a' })]
+
+  it('declines a search with a protected characteristic, whoever calls it', () => {
+    expect(() => runSearch({ criteria: { ...plain, mentioned_protected_characteristics: ['religion'] }, listings: homes })).toThrow(SearchDeclinedError)
+  })
+
+  it('declines steering written only as free text, required or nice to have', () => {
+    for (const text of ['mostly white neighborhood', 'no families with kids']) {
+      expect(() => runSearch({ criteria: { ...plain, other_criteria: [text] }, listings: homes }), text).toThrow(SearchDeclinedError)
+      expect(() => runSearch({ criteria: { ...plain, nice_to_have: { other_criteria: [text] } }, listings: homes }), text).toThrow(SearchDeclinedError)
+    }
+  })
+
+  it('still runs lawful requests and safety wording', () => {
+    for (const text of ['wheelchair accessible', '55+ community', 'near a church', '3 adults, no kids', 'low crime']) {
+      expect(runSearch({ criteria: { ...plain, other_criteria: [text] }, listings: homes }).output.returned, text).toBe(1)
+    }
+  })
+
+  it('fails loudly for a city with a radius and no resolved areas, instead of keeping every home', () => {
+    const criteria = { ...plain, locations: [{ city: 'Seattle', state: 'WA', radius_miles: 2 }] }
+    expect(() => runSearch({ criteria, listings: homes })).toThrow(UnresolvedLocationError)
+    const { output } = runSearch({ criteria, listings: [listing({ id: 'near' }), listing({ id: 'nyc', latitude: 40.75, longitude: -73.99 })], areas: [{ latitude: 47.66, longitude: -122.34, radius_miles: 2 }] })
+    expect(output.homes.map(h => h.id)).toEqual(['near'])
+  })
+
+  it('checks a ZIP with a radius as the ZIP alone, as the planner searches it', () => {
+    const { output } = runSearch({
+      criteria: { ...plain, locations: [{ zip_code: '98103', radius_miles: 2 }] },
+      listings: [listing({ id: 'in-zip' }), listing({ id: 'nyc', zipCode: '10001', city: 'New York', state: 'NY', latitude: 40.75, longitude: -73.99 })]
+    })
+    expect(output.homes.map(h => h.id)).toEqual(['in-zip'])
+    expect(output.funnel.hard[0]).toMatchObject({ id: 'location', removed: 1, unknown_kept: 0, label: 'in ZIP 98103' })
+  })
+
+  it('reports a place kind enrichment never measured as unverified, and leaves it out of the scores', () => {
+    const { output } = runSearch({
+      criteria: { ...plain, near: [{ kind: 'grocery', max_miles: 1 }, { kind: 'park', max_miles: 1 }] },
+      listings: [listing({ id: 'x' })],
+      enrichment: { homes: new Map([['x', { nearest: { park: { miles: 0.5 } } }]]) }
+    })
+    expect(output.criteria_report.scored.map(s => s.id)).toEqual(['near:park'])
+    expect(output.criteria_report.unverified).toEqual([{ id: 'near:grocery', label: 'within 1 mi of a grocery store', preference: false, reason: NOT_MEASURED_REASON }])
+    expect(output.homes[0]).toMatchObject({ score: 1, unknown: [] })
+    expect(output.funnel.soft.map(s => s.id)).toEqual(['near:park'])
   })
 })
 

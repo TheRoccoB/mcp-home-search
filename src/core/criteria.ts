@@ -166,19 +166,42 @@ function sameText(a: string | null | undefined, b: string | null | undefined): b
   return a !== null && a !== undefined && b !== null && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase()
 }
 
-/** Label for one location, e.g. "Austin, TX", "ZIP 78704", "within 5 mi of 30.27, -97.74". */
+/**
+ * Label for one location as the filter checks it, e.g. "Austin, TX", "ZIP 78704", "within 5 mi of
+ * 30.27, -97.74". A ZIP is always labelled as the ZIP alone: a radius around it is not supported.
+ */
 export function locationLabel(loc: Location): string {
   const around = (what: string) => (loc.radius_miles !== undefined ? `within ${formatMiles(loc.radius_miles)} of ${what}` : what)
   if (loc.city !== undefined) return around(loc.county !== undefined ? `${loc.city}, ${loc.county}, ${loc.state}` : `${loc.city}, ${loc.state}`)
-  if (loc.zip_code !== undefined) return around(`ZIP ${loc.zip_code}`)
+  if (loc.zip_code !== undefined) return `ZIP ${loc.zip_code}`
   return around(`${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}`)
 }
 
+/** Thrown when a location needs resolving to coordinates (a city with a radius) and no `areas` were given. */
+export class UnresolvedLocationError extends Error {
+  constructor(public readonly location: Location) {
+    super(`The location "${locationLabel(location)}" needs resolving to coordinates first: pass the resolved areas (src/places). `
+      + 'Without them the location filter could not remove any home.')
+    this.name = 'UnresolvedLocationError'
+  }
+}
+
+/** True when a location can only be checked against resolved areas (a city with a radius). */
+export function needsResolving(loc: Location): boolean {
+  return loc.city !== undefined && loc.radius_miles !== undefined
+}
+
+function zipMatch(l: Listing, zip: string): CheckResult {
+  return l.zipCode ? l.zipCode.slice(0, 5) === zip : null
+}
+
 /**
- * Location check. With resolved areas: inside any area. Otherwise, per location: inside the radius
- * for a point, the same ZIP for a ZIP, the same city and state for a city (a city with a radius
- * cannot be checked without coordinates, so it counts as unknown). Unknown when coordinates or
- * address fields are missing.
+ * Location check. With resolved areas: inside any area, or in any ZIP location (a ZIP has no
+ * circle). Otherwise, per location: inside the radius for a point, the same ZIP for a ZIP (a radius
+ * around a ZIP is not supported, so only the ZIP itself counts, as the planner tells the user), the
+ * same city and state for a city. A city with a radius cannot be checked without areas: that throws
+ * `UnresolvedLocationError` instead of keeping every home. Unknown when coordinates or address
+ * fields are missing.
  */
 function locationCheck(locations: readonly Location[], areas: readonly SearchArea[] | undefined): (l: Listing) => CheckResult {
   const inside = (l: Listing, lat: number, lng: number, radius: number): CheckResult => {
@@ -186,17 +209,32 @@ function locationCheck(locations: readonly Location[], areas: readonly SearchAre
     return milesBetween(l.latitude, l.longitude, lat, lng) <= radius
   }
   if (areas && areas.length > 0) {
-    return l => anyOf(areas.map(a => inside(l, a.latitude, a.longitude, a.radius_miles)))
+    const zips = locations.flatMap(loc => (loc.zip_code !== undefined ? [loc.zip_code] : []))
+    return l => anyOf([
+      ...areas.map(a => inside(l, a.latitude, a.longitude, a.radius_miles)),
+      ...zips.map(z => zipMatch(l, z))
+    ])
   }
+  const unresolved = locations.find(needsResolving)
+  if (unresolved) throw new UnresolvedLocationError(unresolved)
   return l => anyOf(locations.map((loc): CheckResult => {
     if (loc.latitude !== undefined && loc.longitude !== undefined && loc.radius_miles !== undefined) {
       return inside(l, loc.latitude, loc.longitude, loc.radius_miles)
     }
-    if (loc.radius_miles !== undefined) return null
-    if (loc.zip_code !== undefined) return l.zipCode ? l.zipCode.slice(0, 5) === loc.zip_code : null
+    if (loc.zip_code !== undefined) return zipMatch(l, loc.zip_code)
     if (!l.city || !l.state) return null
     return sameText(l.city, loc.city) && sameText(l.state, loc.state)
   }))
+}
+
+/**
+ * The location filter's label, e.g. "in Austin, TX" or "within 2 mi of ZIP 98103". "in" goes only
+ * before places, never before a "within ..." radius phrase.
+ */
+export function locationFilterLabel(labels: readonly string[]): string {
+  const radius = (t: string) => /^within\b/i.test(t)
+  if (!labels.some(radius)) return `in ${joinOr(labels)}`
+  return joinOr(labels.map(t => (radius(t) ? t : `in ${t}`)))
 }
 
 /** True if any is true; otherwise null if any is unknown; otherwise false. */
@@ -216,10 +254,13 @@ function hardCriteria(criteria: NormalizedCriteria, options: ClassifyOptions): H
   const remote = options.remoteCriteria ?? SENT_TO_SOURCE
   const stage = (id: HardCriterionId): FilterStage => (remote.has(id) && REMOTE_CAPABLE_CRITERIA.has(id) ? 'rentcast' : 'local')
   const out: HardCriterion[] = []
-  const areaLabels = options.areas?.map(a => a.label ?? locationLabel(a)) ?? []
+  const areas = options.areas && options.areas.length > 0 ? options.areas : undefined
+  const locationLabels = areas
+    ? [...areas.map(a => a.label ?? locationLabel(a)), ...criteria.locations.filter(l => l.zip_code !== undefined).map(locationLabel)]
+    : criteria.locations.map(locationLabel)
   out.push({
     id: 'location',
-    label: `in ${joinOr(areaLabels.length > 0 ? areaLabels : criteria.locations.map(locationLabel))}`,
+    label: locationFilterLabel(locationLabels),
     ranAt: stage('location'),
     missing: 'keep',
     check: locationCheck(criteria.locations, options.areas)

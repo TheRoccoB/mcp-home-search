@@ -41,7 +41,7 @@ export type LocationPlan =
     status: 'planned'
     /** One entry per listing request. At most three. */
     searches: ListingLocation[]
-    /** Circles for the local location check, or undefined to match by city, ZIP or radius. */
+    /** Circles for the local location check (ZIP locations are matched by ZIP alongside them), or undefined to match by city or ZIP. */
     areas: SearchArea[] | undefined
     /**
      * True when named towns were covered by wider radius requests, so the check that keeps only
@@ -115,7 +115,6 @@ export function planLocations(locations: readonly Location[], gazetteer?: Gazett
   const notices: string[] = []
   const problems: LocationProblem[] = []
   const towns: Place[] = []
-  let hasZip = false
 
   for (const loc of locations) {
     if (loc.city !== undefined) {
@@ -132,7 +131,6 @@ export function planLocations(locations: readonly Location[], gazetteer?: Gazett
         areas.push({ latitude: r.place.lat, longitude: r.place.lon, radius_miles: radius, label: `within ${radius} mi of ${r.candidate.label}` })
       }
     } else if (loc.zip_code !== undefined) {
-      hasZip = true
       searches.push({ kind: 'zip', zipCode: loc.zip_code })
       if (loc.radius_miles !== undefined) {
         notices.push(`A radius around ZIP ${loc.zip_code} is not supported; only homes in that ZIP code were searched.`)
@@ -156,7 +154,7 @@ export function planLocations(locations: readonly Location[], gazetteer?: Gazett
     notices.push(...plan.notes.filter(n => n.startsWith('Searched')))
   }
 
-  // A ZIP has no circle, so with a ZIP in the mix each location is matched on its own terms.
-  const useAreas = !hasZip && areas.length > 0
+  // A ZIP has no circle: the core keeps a home that is in any area or in any of the ZIP codes.
+  const useAreas = areas.length > 0
   return { status: 'planned', searches, areas: useAreas ? areas : undefined, townsCheckedLocally: useAreas && towns.length > 0, notices }
 }

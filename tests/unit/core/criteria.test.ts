@@ -86,9 +86,24 @@ describe('classifyCriteria', () => {
     expect(check({ locations: [{ latitude: 40.22, longitude: -74.7, radius_miles: 5 }] })).toEqual([true, false])
     expect(check({ locations: [{ zip_code: '07102' }] })).toEqual([false, true])
     expect(check({ locations: [{ city: 'newark', state: 'nj' }] })).toEqual([false, true])
-    expect(check({ locations: [{ city: 'Hamilton', state: 'NJ', radius_miles: 5 }] })).toEqual([null, null])
+    expect(() => check({ locations: [{ city: 'Hamilton', state: 'NJ', radius_miles: 5 }] })).toThrow(/needs resolving/)
+    expect(check({ locations: [{ city: 'Hamilton', state: 'NJ', radius_miles: 5 }] }, [{ latitude: 40.22, longitude: -74.7, radius_miles: 5 }])).toEqual([true, false])
+    // A ZIP next to areas is matched by ZIP; a radius around a ZIP is not supported, so only the ZIP counts.
+    expect(check({ locations: [{ city: 'Hamilton', state: 'NJ', radius_miles: 5 }, { zip_code: '07102' }] }, [{ latitude: 40.22, longitude: -74.7, radius_miles: 5 }]))
+      .toEqual([true, true])
+    expect(check({ locations: [{ zip_code: '07102', radius_miles: 3 }] })).toEqual([false, true])
     expect(classifyCriteria(normalizeCriteria(seattle), { areas: [{ latitude: 1, longitude: 2, radius_miles: 3, label: 'Hamilton, NJ' }] }).hard[0]?.label)
       .toBe('in Hamilton, NJ')
+  })
+
+  it('does not put "in" before a radius in the location label', () => {
+    const label = (input: Partial<SearchHomesInput>, areas?: SearchArea[]) => classifyCriteria(normalizeCriteria({ ...seattle, ...input }), { areas }).hard[0]?.label
+    expect(label({ locations: [{ latitude: 47.6, longitude: -122.3, radius_miles: 2 }] })).toBe('within 2 mi of 47.6000, -122.3000')
+    expect(label({ locations: [{ zip_code: '98103', radius_miles: 2 }] })).toBe('in ZIP 98103')
+    expect(label({}, [{ latitude: 47.6, longitude: -122.3, radius_miles: 2 }])).toBe('within 2 mi of 47.6000, -122.3000')
+    expect(label({ locations: [{ city: 'Boise', state: 'ID', radius_miles: 10 }, { zip_code: '78704' }] }, [{ latitude: 43.6, longitude: -116.2, radius_miles: 10, label: 'within 10 mi of Boise, ID' }]))
+      .toBe('within 10 mi of Boise, ID or in ZIP 78704')
+    expect(label({ locations: [{ city: 'Austin', state: 'TX' }, { zip_code: '78704' }] })).toBe('in Austin, TX or ZIP 78704')
   })
 })
 

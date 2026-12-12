@@ -64,14 +64,16 @@ describe('planLocations', () => {
     ])
     if (plan.status !== 'planned') throw new Error(plan.message)
     expect(plan.searches.map(s => s.kind)).toEqual(['zip', 'radius', 'radius'])
-    // A ZIP has no circle, so each location is checked on its own terms.
-    expect(plan.areas).toBeUndefined()
+    // The point and the town get circles; the ZIP is matched by ZIP alongside them.
+    expect(plan.areas?.map(a => a.radius_miles)).toEqual([5, 10])
+    expect(plan.townsCheckedLocally).toBe(false)
   })
 
   it('says when a radius around a ZIP cannot be honoured', () => {
     const plan = planLocations([{ zip_code: '78704', radius_miles: 3 }])
     if (plan.status !== 'planned') throw new Error('expected planned')
     expect(plan.notices[0]).toMatch(/ZIP 78704/)
+    expect(plan.areas).toBeUndefined()
   })
 })
 
@@ -203,6 +205,15 @@ describe('screenSearch', () => {
     ]) {
       expect(screenSearch(criteria({ other_criteria: [text] })), text).toBeNull()
       expect(isCrimeOrSafetyCriterion(text), text).toBe(false)
+    }
+  })
+
+  it('refuses avoiding or seeking areas by families or children, but not household facts', () => {
+    for (const text of ['no families with kids', 'few young families', 'not many kids on the street', 'child-free neighborhood', 'avoid families']) {
+      expect(screenSearch(criteria({ other_criteria: [text] }))?.reason, text).toBe('protected_characteristic')
+    }
+    for (const text of ['3 adults, no kids', 'no kids, two dogs', 'family room', 'no family room needed', 'single-family home', 'no HOA']) {
+      expect(screenSearch(criteria({ other_criteria: [text] })), text).toBeNull()
     }
   })
 
