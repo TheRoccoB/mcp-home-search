@@ -8,6 +8,10 @@
   const PROTOCOL_VERSION = '2026-01-26'
   const META_KEY = 'homes/widget'
   const APP_INFO = { name: 'mcp-home-search-widget', version: '1' }
+  // The ui/initialize request never expires: a slow host (cold mobile load, busy tab) may answer
+  // late, and the widget connects whenever it does. These only change what the frame says while it
+  // waits. The dev harness shortens them (scripts/widget-harness.ts) to test a late reply quickly.
+  const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }
 
   const PLACE_NAMES = {
     park: 'Park',
@@ -28,6 +32,8 @@
     details: null, // { status: 'loading'|'ok'|'error', id, sc, meta, error }
     error: null,
     bridge: false,
+    hostSlow: false, // no ui/initialize reply after HANDSHAKE.slowMs and no window.openai
+    noHost: false, // the error view is the "no host" message, which a late reply replaces
     detailsToken: 0,
     returnTo: null // home id whose card to scroll back to
   }
@@ -161,13 +167,16 @@
     window.parent.postMessage(message, '*')
   }
 
+  // timeoutMs null: wait for the reply for as long as the frame lives.
   function request(method, params, timeoutMs) {
     const id = nextId++
     return new Promise(function (resolve, reject) {
-      const timer = setTimeout(function () {
-        delete pending[id]
-        reject(new Error(method + ' timed out'))
-      }, timeoutMs)
+      const timer = timeoutMs === null
+        ? null
+        : setTimeout(function () {
+            delete pending[id]
+            reject(new Error(method + ' timed out'))
+          }, timeoutMs)
       pending[id] = { resolve: resolve, reject: reject, timer: timer }
       post({ jsonrpc: '2.0', id: id, method: method, params: params })
     })
@@ -245,7 +254,7 @@
     if (msg.id !== undefined && msg.method === undefined) {
       const p = pending[msg.id]
       if (!p) return
-      clearTimeout(p.timer)
+      if (p.timer !== null) clearTimeout(p.timer)
       delete pending[msg.id]
       if (msg.error) p.reject(new Error(msg.error.message || 'The host returned an error'))
       else p.resolve(msg.result)
@@ -253,7 +262,8 @@
     }
     switch (msg.method) {
       case 'ui/notifications/tool-input':
-        if (state.view === 'waiting') {
+        if (state.view === 'waiting' || state.noHost) {
+          state.noHost = false
           state.view = 'loading'
           render()
         }
@@ -262,7 +272,8 @@
         onToolResult(msg.params)
         return
       case 'ui/notifications/tool-cancelled':
-        if (state.view === 'loading' || state.view === 'waiting') {
+        if (state.view === 'loading' || state.view === 'waiting' || state.noHost) {
+          state.noHost = false
           state.view = 'error'
           state.error = 'The search was cancelled.'
           render()
@@ -277,22 +288,42 @@
     }
   })
 
+  function showNoHost() {
+    if (state.bridge || openai() || state.view !== 'waiting') return
+    state.view = 'error'
+    state.error = 'No host connected. This view shows home search results inside a chat app.'
+    state.noHost = true
+    render()
+  }
+
   function connect() {
-    request('ui/initialize', { appInfo: APP_INFO, appCapabilities: {}, protocolVersion: PROTOCOL_VERSION }, 3000)
+    request('ui/initialize', { appInfo: APP_INFO, appCapabilities: {}, protocolVersion: PROTOCOL_VERSION }, null)
       .then(function (result) {
         state.bridge = true
+        state.hostSlow = false
         applyHostContext(result && result.hostContext)
+        if (state.noHost) {
+          // The host answered after the "no host" message: go back to waiting for its data.
+          state.noHost = false
+          state.error = null
+          state.view = 'waiting'
+        }
+        if (state.view === 'waiting') render()
         notify('ui/notifications/initialized', {})
         reportSize()
+      }, function () {
+        // The host refused the handshake; window.openai (below) may still provide the data.
+        showNoHost()
       })
-      .catch(function () {
-        // No MCP Apps host answered; window.openai (below) may still provide the data.
-        if (!openai() && state.view === 'waiting') {
-          state.view = 'error'
-          state.error = 'No host connected. This view shows home search results inside a chat app.'
-          render()
-        }
-      })
+
+    // While no host has answered, say so plainly, and only call it "no host" after a long wait.
+    // window.openai, when present, delivers the data without the handshake (ChatGPT).
+    setTimeout(function () {
+      if (state.bridge || openai() || state.view !== 'waiting') return
+      state.hostSlow = true
+      render()
+    }, HANDSHAKE.slowMs)
+    setTimeout(showNoHost, HANDSHAKE.noHostMs)
 
     const oa = openai()
     if (oa) {
@@ -333,6 +364,7 @@
 
   function onToolResult(result) {
     if (!result || typeof result !== 'object') return
+    state.noHost = false
     const sc = result.structuredContent
     if (!sc || typeof sc !== 'object') {
       if (result.isError) {
@@ -413,7 +445,7 @@
       else if (state.view === 'details' && state.details) content = renderDetails(state.details)
       else if (state.view === 'loading') content = h('p', { class: 'status' }, [h('span', { 'class': 'spinner', 'aria-hidden': 'true' }), 'Searching for homes…'])
       else if (state.view === 'error') content = messageBox('Nothing to show', state.error || 'Something went wrong.', true)
-      else content = h('p', { class: 'status', text: 'Waiting for search results…' })
+      else content = h('p', { class: 'status', text: state.hostSlow ? 'Waiting for the chat app…' : 'Waiting for search results…' })
     } catch (error) {
       content = messageBox('This result could not be shown', error && error.message ? error.message : String(error), true)
     }

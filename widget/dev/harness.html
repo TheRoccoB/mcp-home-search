@@ -42,9 +42,14 @@
     width: Number(params.get('width') || 420),
     images: params.get('images') || 'off',
     photos: params.get('photos') === '1',
-    bridge: params.get('bridge') === 'none' ? 'none' : 'mcp'
+    bridge: params.get('bridge') === 'none' ? 'none' : 'mcp',
+    // Milliseconds before answering ui/initialize (a slow host); slow_ms and nohost_ms shorten
+    // the widget's own waits (see harnessWidgetHtml in scripts/widget-harness.ts).
+    initDelay: Math.max(0, Number(params.get('init_delay')) || 0),
+    slowMs: params.get('slow_ms'),
+    noHostMs: params.get('nohost_ms')
   }
-  const harness = { cfg: cfg, log: [], initialized: false, resultSent: false, links: [], messages: [], height: 0 }
+  const harness = { cfg: cfg, log: [], initialized: false, initAnsweredAt: null, resultSent: false, links: [], messages: [], height: 0 }
   window.harness = harness
 
   const frame = document.getElementById('widget')
@@ -78,6 +83,11 @@
     log('<- ' + msg.method + (msg.params && msg.params.name ? ' ' + msg.params.name : ''))
     switch (msg.method) {
       case 'ui/initialize':
+        if (cfg.initDelay > 0) {
+          log('   delaying the ui/initialize reply by ' + cfg.initDelay + ' ms')
+          await new Promise(function (resolve) { setTimeout(resolve, cfg.initDelay) })
+        }
+        harness.initAnsweredAt = performance.now()
         reply({
           protocolVersion: msg.params.protocolVersion,
           hostInfo: { name: 'widget-harness', version: '0' },
@@ -155,7 +165,10 @@
     send({ jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: { theme: cfg.theme } })
   })
 
-  frame.src = '/widget.html?' + new URLSearchParams({ images: cfg.images, photos: cfg.photos ? '1' : '0' }).toString()
+  const widgetQuery = new URLSearchParams({ images: cfg.images, photos: cfg.photos ? '1' : '0' })
+  if (cfg.slowMs) widgetQuery.set('slow_ms', cfg.slowMs)
+  if (cfg.noHostMs) widgetQuery.set('nohost_ms', cfg.noHostMs)
+  frame.src = '/widget.html?' + widgetQuery.toString()
 })()
 </script>
 </body>

@@ -3,7 +3,8 @@
 // no console errors or CSP violations, no sideways scrolling, the host theme is applied, text has
 // enough contrast, and the frame reports its height. It also clicks through the details view, the
 // "see photos" link, back to results, the image slot (on, broken, off), a town choice, a live theme
-// switch and the no-host fallback. Screenshots go to --out (default: a temp directory).
+// switch, a host that answers ui/initialize late (before and after the "no host" message) and the
+// no-host fallback. The handshake cases shorten the widget's waits through the harness. Screenshots go to --out (default: a temp directory).
 //
 //   pnpm widget:check [--out <dir>] [--chromium <path>]
 //
@@ -69,7 +70,7 @@ async function open(browser: Browser, base: string, query: Record<string, string
 async function waitRendered(frame: Frame): Promise<void> {
   await frame.waitForFunction(() => {
     const app = document.getElementById('app')
-    return app !== null && app.getAttribute('aria-busy') === 'false' && !/Waiting for search results|Searching for homes/.test(app.textContent ?? '')
+    return app !== null && app.getAttribute('aria-busy') === 'false' && !/Waiting for search results|Waiting for the chat app|Searching for homes/.test(app.textContent ?? '')
   }, null, { timeout: 15000 })
 }
 
@@ -285,12 +286,62 @@ async function main(): Promise<void> {
       }
     }
 
-    // No host: a clear message instead of a blank frame.
+    // A slow host: the ui/initialize reply comes after the "slow" wait (3 s in production, 300 ms
+    // here). The widget says it is waiting for the chat app, then connects and renders.
+    {
+      const where = 'late-init'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', init_delay: '1200', slow_ms: '300', nohost_ms: '10000' }, 420, errors)
+      try {
+        await frame.waitForFunction(() => /Waiting for the chat app/.test(document.getElementById('app')?.textContent ?? ''), null, { timeout: 1100 })
+        const early = await page.evaluate(() => (window as unknown as { harness: { initAnsweredAt: number | null } }).harness.initAnsweredAt)
+        if (early !== null) fail(where, 'the harness answered before the widget showed its waiting state')
+        else ok(where, 'shows "Waiting for the chat app…" (not an error) while the host is slow')
+        await shot(page, out, 'late-init-waiting')
+        await waitRendered(frame)
+        const initialized = await page.evaluate(() => (window as unknown as { harness: { initialized: boolean } }).harness.initialized)
+        if (!initialized) fail(where, 'never sent ui/notifications/initialized')
+        else ok(where, 'accepts a late ui/initialize reply and sends initialized')
+        if (await frame.$('.cards') === null) fail(where, 'results did not render after the late reply')
+        else ok(where, 'renders the results after a late reply')
+        await frame.waitForTimeout(150)
+        await commonChecks(where, page, frame, 'light', errors)
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // A very slow host: the reply comes after the "no host" message, which it then replaces.
+    {
+      const where = 'late-init-after-no-host'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', init_delay: '1500', slow_ms: '100', nohost_ms: '400' }, 420, errors)
+      try {
+        await frame.waitForFunction(() => /No host connected/.test(document.getElementById('app')?.textContent ?? ''), null, { timeout: 1400 })
+        ok(where, 'shows "No host connected" after the long wait')
+        await frame.waitForSelector('.cards', { timeout: 5000 }).catch(() => null)
+        const text = await frame.evaluate(() => document.getElementById('app')?.textContent ?? '')
+        if (/No host connected/.test(text) || await frame.$('.cards') === null) fail(where, 'the late reply did not replace the "no host" message with results')
+        else ok(where, 'a reply after the "no host" message replaces it with the results')
+        await frame.waitForTimeout(150)
+        await commonChecks(where, page, frame, 'light', errors)
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // No host: a neutral wait first, then a clear message instead of a blank frame.
     {
       const where = 'no-host'
       const errors: string[] = []
-      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', bridge: 'none' }, 420, errors)
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', bridge: 'none', slow_ms: '200', nohost_ms: '1000' }, 420, errors)
       try {
+        await frame.waitForFunction(() => /Waiting for the chat app/.test(document.getElementById('app')?.textContent ?? ''), null, { timeout: 900 })
+        ok(where, 'says it is waiting for the chat app before giving up')
         await frame.waitForFunction(() => /No host connected/.test(document.getElementById('app')?.textContent ?? ''), null, { timeout: 6000 })
         ok(where, 'shows a message when no host answers')
       } catch (error) {

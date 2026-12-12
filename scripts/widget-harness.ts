@@ -117,6 +117,26 @@ function parseOptions(q: Record<string, unknown>): HarnessOptions {
   return { images, photos: q.photos === '1' || q.photos === 'true' || q.photos === true }
 }
 
+const HANDSHAKE_LINE = 'const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }'
+
+function timingParam(v: unknown): number | null {
+  const n = typeof v === 'string' ? Number(v) : NaN
+  return Number.isInteger(n) && n >= 0 && n <= 120000 ? n : null
+}
+
+/**
+ * The built widget, with its handshake waits shortened when the query asks (slow_ms, nohost_ms),
+ * so widget:check can test a late ui/initialize reply without waiting 20 seconds.
+ */
+export function harnessWidgetHtml(q: Record<string, unknown>): string {
+  const html = buildWidgetHtml()
+  const slow = timingParam(q.slow_ms)
+  const noHost = timingParam(q.nohost_ms)
+  if (slow === null && noHost === null) return html
+  if (!html.includes(HANDSHAKE_LINE)) throw new Error(`widget.js no longer contains "${HANDSHAKE_LINE}"; update the harness`)
+  return html.replace(HANDSHAKE_LINE, () => `const HANDSHAKE = { slowMs: ${slow ?? 3000}, noHostMs: ${noHost ?? 20000} }`)
+}
+
 /** Builds the CSP header a host would derive from the widget resource's _meta.ui.csp. */
 export function cspHeader(csp: WidgetCsp): string {
   const res = csp.resourceDomains.join(' ')
@@ -205,7 +225,7 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
     const csp = meta?.ui?.csp ?? { connectDomains: [], resourceDomains: [] }
     res.set('Content-Security-Policy', cspHeader(csp))
     res.set('Cache-Control', 'no-store')
-    res.type('html').send(buildWidgetHtml())
+    res.type('html').send(harnessWidgetHtml(req.query))
   })
 
   app.post('/call', async (req: Request, res: Response) => {
