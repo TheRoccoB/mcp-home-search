@@ -1,0 +1,63 @@
+{
+  "category": "never_empty",
+  "description": "Soft criteria rank homes and never empty the list.",
+  "cases": [
+    {
+      "id": "never-empty-seattle-many-soft",
+      "model": true,
+      "prompt": "Seattle home under $1.2M, 3+ bedrooms, built in 2000 or later, within a quarter mile of a park, on a quiet street, with a pool. Being near a playground and a library would be a bonus.",
+      "args": {
+        "locations": [
+          {
+            "city": "Seattle",
+            "state": "WA"
+          }
+        ],
+        "listing_type": "sale",
+        "price": {
+          "max": 1200000
+        },
+        "bedrooms": {
+          "min": 3
+        },
+        "year_built": {
+          "min": 2000
+        },
+        "near": [
+          {
+            "kind": "park",
+            "max_miles": 0.25
+          }
+        ],
+        "quiet_street": true,
+        "other_criteria": [
+          "pool"
+        ],
+        "nice_to_have": {
+          "near": [
+            {
+              "kind": "playground",
+              "max_miles": 0.5
+            },
+            {
+              "kind": "library",
+              "max_miles": 1
+            }
+          ]
+        },
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      },
+      "compare": {
+        "optional_fields": [
+          "property_types"
+        ],
+        "loose_near_miles": true
+      },
+      "notes": "The five-criteria search that came back empty elsewhere, plus two nice-to-haves: never empty because of a soft criterion."
+    }
+  ]
+}

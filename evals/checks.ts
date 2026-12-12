@@ -1,0 +1,198 @@
+// Result checks for the deterministic layer. Written separately from the search core on purpose:
+// each check reads the arguments and the tool's answer and re-derives what must be true, so a bug
+// in the core's filters shows up here instead of being repeated.
+import { normalizeCriteria, type NormalizedCriteria, type NumericRange, type SearchHomesInput } from '../src/core/index.js'
+import type { SearchHomesToolOutput, SearchWidgetMeta } from '../src/search/index.js'
+import type { Expect } from './cases.js'
+
+type Home = NonNullable<SearchHomesToolOutput['homes']>[number]
+
+const EARTH_RADIUS_MILES = 3958.8
+
+function miles(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const rad = (d: number) => (d * Math.PI) / 180
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2
+    + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2
+  return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(a)))
+}
+
+/** Hard range filters: argument name, the home's field, and the criterion id the core reports. */
+const RANGES = [
+  ['bedrooms', 'bedrooms'],
+  ['bathrooms', 'bathrooms'],
+  ['square_feet', 'square_feet'],
+  ['lot_size', 'lot_size'],
+  ['year_built', 'year_built'],
+  ['days_on_market', 'days_on_market']
+] as const
+
+/** Ids of the hard filters a search should apply, in the core's fixed order. */
+export function expectedHardIds(c: NormalizedCriteria): string[] {
+  const ids = ['location']
+  if (c.property_types) ids.push('property_types')
+  if (c.price) ids.push('price')
+  for (const [field] of RANGES) if (c[field]) ids.push(field)
+  if (c.max_hoa !== undefined) ids.push('max_hoa')
+  return ids
+}
+
+/** Ids of the scored criteria a search should report (scored or, when unmeasured, unverified). */
+export function expectedSoftIds(c: NormalizedCriteria): string[] {
+  const ids: string[] = []
+  for (const n of c.near ?? []) ids.push(`near:${n.kind}`)
+  if (c.quiet_street) ids.push('quiet_street')
+  const nice = c.nice_to_have
+  if (nice) {
+    for (const f of ['price', 'bedrooms', 'bathrooms', 'square_feet', 'lot_size', 'year_built', 'days_on_market', 'property_types', 'max_hoa'] as const) {
+      if (nice[f] !== undefined) ids.push(`nice:${f}`)
+    }
+    for (const n of nice.near ?? []) ids.push(`nice:near:${n.kind}`)
+    if (nice.quiet_street) ids.push('nice:quiet_street')
+  }
+  return ids
+}
+
+function inRange(value: number | null, range: NumericRange): boolean | null {
+  if (value === null) return null
+  return (range.min === undefined || value >= range.min) && (range.max === undefined || value <= range.max)
+}
+
+/** Problems with one home against every hard filter. A missing value is fine only if reported as unknown. */
+export function homeProblems(home: Home, c: NormalizedCriteria, areas: SearchWidgetMeta['areas']): string[] {
+  const problems: string[] = []
+  const label = `${home.id}`
+  const unknownOk = (id: string, what: string) => {
+    if (!home.unknown.includes(id)) problems.push(`${label}: ${what} is missing but not reported as unknown`)
+  }
+
+  // Location: inside one of the planned circles, or the named city, ZIP or radius.
+  const inArea = areas.length > 0
+    ? home.latitude !== null && home.longitude !== null
+    && areas.some(a => miles(a.latitude, a.longitude, home.latitude!, home.longitude!) <= a.radius_miles + 0.01)
+    : c.locations.some((loc) => {
+        if (loc.zip_code) return home.zip_code === loc.zip_code
+        if (loc.latitude !== undefined && loc.longitude !== undefined) {
+          return home.latitude !== null && home.longitude !== null
+            && miles(loc.latitude, loc.longitude, home.latitude, home.longitude) <= (loc.radius_miles ?? 0) + 0.01
+        }
+        if (loc.radius_miles !== undefined) return true // a widened city search: the source decides
+        return home.city?.toLowerCase() === loc.city?.toLowerCase() && home.state === loc.state
+      })
+  if (!inArea) problems.push(`${label}: outside every searched location (${home.city}, ${home.state} ${home.zip_code})`)
+
+  if (c.property_types) {
+    if (home.property_type === null) unknownOk('property_types', 'property type')
+    else if (!c.property_types.includes(home.property_type as never)) problems.push(`${label}: property type ${home.property_type} not in ${c.property_types.join(', ')}`)
+  }
+
+  if (c.price) {
+    const ceiling = c.price_stretch_max ?? c.price.max
+    const ok = inRange(home.price, { min: c.price.min, max: ceiling })
+    if (ok === null) unknownOk('price', 'price')
+    else if (!ok) problems.push(`${label}: price ${home.price} outside ${c.price.min ?? 0} to ${ceiling ?? 'any'}`)
+    const shouldStretch = home.price !== null && c.price.max !== undefined && c.price_stretch_max !== undefined && home.price > c.price.max
+    if (home.stretch_price !== shouldStretch) problems.push(`${label}: stretch_price is ${home.stretch_price}, expected ${shouldStretch}`)
+  } else if (home.stretch_price) {
+    problems.push(`${label}: stretch_price set with no price filter`)
+  }
+
+  for (const [field, id] of RANGES) {
+    const range = c[field]
+    if (!range) continue
+    const ok = inRange(home[field], range)
+    if (ok === null) unknownOk(id, field)
+    else if (!ok) problems.push(`${label}: ${field} ${home[field]} outside ${range.min ?? 'any'} to ${range.max ?? 'any'}`)
+  }
+
+  if (c.max_hoa !== undefined && home.hoa_fee !== null && home.hoa_fee > c.max_hoa) {
+    problems.push(`${label}: HOA ${home.hoa_fee} above ${c.max_hoa}`)
+  }
+
+  for (const n of c.near ?? []) {
+    const d = home.distances.find(x => x.kind === n.kind)
+    if (!d) problems.push(`${label}: no distance for near ${n.kind}`)
+    else if (d.miles !== null && d.met !== (d.miles <= n.max_miles)) problems.push(`${label}: near ${n.kind} met=${d.met} for ${d.miles} mi (max ${n.max_miles})`)
+  }
+  return problems
+}
+
+export interface CheckInput {
+  args: SearchHomesInput
+  expect: Expect
+  out: SearchHomesToolOutput
+  meta: SearchWidgetMeta
+}
+
+/** Every problem with one tool answer. An empty list means the case passed. */
+export function checkResult({ args, expect, out, meta }: CheckInput): string[] {
+  const problems: string[] = []
+  if (out.status !== expect.status) problems.push(`status ${out.status}${out.reason ? ` (${out.reason})` : ''}, expected ${expect.status}`)
+  if (expect.reason && out.reason !== expect.reason) problems.push(`reason ${out.reason}, expected ${expect.reason}`)
+  if (out.status !== 'ok') {
+    if (!out.message) problems.push('no message for the user')
+    if (out.homes !== undefined) problems.push('homes returned on a search that did not run')
+    if (meta.homes.length > 0) problems.push('widget homes returned on a search that did not run')
+    return problems
+  }
+  if (expect.status !== 'ok') return problems
+
+  const c = normalizeCriteria(args)
+  const homes = out.homes ?? []
+  const report = out.criteria_report
+  const funnel = out.funnel
+  if (!report || !funnel || !out.applied_filters || out.total_found === undefined) {
+    return [...problems, 'ok answer without homes, criteria_report, funnel, applied_filters or total_found']
+  }
+
+  // Every returned home against every hard filter.
+  for (const home of homes) problems.push(...homeProblems(home, c, meta.areas))
+  if (homes.length > c.limit) problems.push(`${homes.length} homes returned, limit ${c.limit}`)
+  if (out.returned !== homes.length) problems.push(`returned ${out.returned} but ${homes.length} homes listed`)
+  if (meta.homes.map(h => h.id).join() !== homes.map(h => h.id).join()) problems.push('widget homes differ from model homes')
+  if (expect.min_homes !== undefined && homes.length < expect.min_homes) problems.push(`${homes.length} homes, expected at least ${expect.min_homes}`)
+  if (expect.stretch_present && !homes.some(h => h.stretch_price)) problems.push('no stretch-price home returned')
+
+  // Report: hard filters applied in order; scored criteria scored (or unverified with a reason); free text unverified.
+  const hardIds = expectedHardIds(c)
+  const applied = report.applied.map(a => a.id)
+  if (applied.join() !== hardIds.join()) problems.push(`applied ${applied.join() || '(none)'}, expected ${hardIds.join()}`)
+  const softIds = expectedSoftIds(c)
+  const scored = report.scored.map(s => s.id)
+  const unverifiedIds = report.unverified.map(u => u.id)
+  for (const id of softIds) {
+    if (!scored.includes(id) && !unverifiedIds.includes(id)) problems.push(`scored criterion ${id} missing from the report`)
+  }
+  for (const s of report.scored) {
+    if (s.measured.length !== homes.length) problems.push(`scored ${s.id} has ${s.measured.length} values for ${homes.length} homes`)
+  }
+  const free: [string, boolean][] = [
+    ...(c.other_criteria ?? []).map(t => [t, false] as [string, boolean]),
+    ...(c.nice_to_have?.other_criteria ?? []).map(t => [t, true] as [string, boolean])
+  ]
+  for (const [text, preference] of free) {
+    const u = report.unverified.find(x => x.label === text)
+    if (!u) problems.push(`free-text criterion "${text}" not reported as unverified`)
+    else if (u.preference !== preference) problems.push(`"${text}" preference ${u.preference}, expected ${preference}`)
+    else if (!u.reason) problems.push(`"${text}" unverified with no reason`)
+    const line = `${preference ? 'Nice to have, not verified' : 'Not verified'}: ${text}`
+    if (!out.applied_filters.lines.includes(line)) problems.push(`applied_filters lacks "${line}"`)
+  }
+
+  // Funnel: one step per hard filter, each count consistent with the one before it.
+  const steps = funnel.hard
+  if (steps.map(s => s.id).join() !== hardIds.join()) problems.push(`funnel steps ${steps.map(s => s.id).join()}, expected ${hardIds.join()}`)
+  let before = funnel.fetched
+  for (const s of steps) {
+    if (s.remaining + s.removed !== before) problems.push(`funnel ${s.id}: ${s.remaining} + ${s.removed} removed != ${before} before`)
+    if (s.unknown_kept > s.remaining) problems.push(`funnel ${s.id}: unknown_kept above remaining`)
+    before = s.remaining
+  }
+  if (before !== out.total_found) problems.push(`total_found ${out.total_found}, funnel ends at ${before}`)
+  if (homes.length !== Math.min(out.total_found, c.limit)) problems.push(`${homes.length} homes for total_found ${out.total_found} and limit ${c.limit}`)
+  const softFunnel = funnel.soft.map(s => s.id)
+  for (const id of scored) if (!softFunnel.includes(id)) problems.push(`scored ${id} missing from the funnel`)
+  for (const s of funnel.soft) {
+    if (s.met + s.not_met + s.unknown !== out.total_found) problems.push(`funnel ${s.id}: counts do not add up to total_found`)
+  }
+  return problems
+}
