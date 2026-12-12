@@ -254,3 +254,81 @@ describe('RentCastClient request', () => {
     expect(client.ledger.recent()[0]?.outcome).toBe('error')
   })
 })
+
+describe('RentCastClient spend caps under pressure', () => {
+  it('never goes past the daily cap when many different searches run at once', async () => {
+    const { client, fetchImpl } = setup()
+    const results = await Promise.all(Array.from({ length: 40 }, (_, i) => client.search(nthQuery(i + 1))))
+    expect(fetchImpl).toHaveBeenCalledTimes(15)
+    expect(results.filter(r => r.source === 'live')).toHaveLength(15)
+    expect(results.filter(r => r.refused?.reason === 'daily-cap')).toHaveLength(25)
+    expect(client.ledger.totalCount()).toBe(15)
+  })
+
+  it('spends one request on identical searches that run at once', async () => {
+    const { client, fetchImpl } = setup()
+    const results = await Promise.all([1, 2, 3].map(() => client.search(nthQuery(1))))
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(results.every(r => r.source === 'live')).toBe(true)
+    expect(client.ledger.totalCount()).toBe(1)
+  })
+
+  it('shares one ledger between two connections to the same file (two server processes)', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'homes-ledger-'))
+    try {
+      const config = rentcastConfig({ dailyCap: 3 })
+      const fetchA = fakeFetch()
+      const fetchB = fakeFetch()
+      const storageA = Storage.openInDataDir(dir)
+      const storageB = Storage.openInDataDir(dir)
+      stores.push(storageA, storageB)
+      const a = new RentCastClient({ config, storage: storageA, fetch: fetchA })
+      const b = new RentCastClient({ config, storage: storageB, fetch: fetchB })
+      await Promise.all([1, 2, 3, 4, 5, 6].map(n => (n % 2 ? a : b).search(nthQuery(n))))
+      expect(fetchA.mock.calls.length + fetchB.mock.calls.length).toBe(3)
+    } finally {
+      for (const s of stores.splice(0)) s.close()
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('fails closed when a cap is not a usable number', async () => {
+    for (const bad of [Number.NaN, -1, Number.NEGATIVE_INFINITY]) {
+      const { client, fetchImpl } = setup(rentcastConfig({ monthlyCap: bad }))
+      expect((await client.search(nthQuery(1))).refused?.reason).toBe('monthly-cap')
+      expect(fetchImpl).not.toHaveBeenCalled()
+    }
+    const { client, fetchImpl } = setup(rentcastConfig({ dailyCap: Number.NaN }))
+    expect((await client.search(nthQuery(1))).refused?.reason).toBe('daily-cap')
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('still counts requests after the clock is set back', async () => {
+    const { client, clock, fetchImpl } = setup(rentcastConfig({ dailyCap: 2 }))
+    await client.search(nthQuery(1))
+    await client.search(nthQuery(2))
+    clock.advance(-7 * DAY)
+    expect((await client.search(nthQuery(3))).refused?.reason).toBe('daily-cap')
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
+  it('counts a request whose fetch throws synchronously', async () => {
+    const throwing = vi.fn<typeof fetch>(() => {
+      throw new TypeError('boom')
+    })
+    const { client } = setup(rentcastConfig(), throwing)
+    const result = await client.search(nthQuery(1))
+    expect(result.error).toMatch(/boom/)
+    expect(client.ledger.recent()[0]?.outcome).toBe('error')
+    expect(client.budget().daily.used).toBe(1)
+  })
+
+  it('treats a damaged cache entry as missing instead of throwing', async () => {
+    const { client, storage, fetchImpl } = setup()
+    await client.search(nthQuery(1))
+    storage.db.prepare('UPDATE rentcast_cache SET body = ?').run('{not json')
+    const result = await client.search(nthQuery(1))
+    expect(result.source).toBe('live')
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+})

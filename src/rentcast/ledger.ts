@@ -43,8 +43,16 @@ export interface LedgerRow {
   note: string | null
 }
 
+/** A cap that is not a finite, non-negative number counts as 0, so a bad value fails closed. */
+function safeCap(n: number): number {
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
+}
+
 export class RequestLedger {
-  constructor(private readonly storage: Storage, private readonly caps: Caps) {
+  private readonly caps: Caps
+
+  constructor(private readonly storage: Storage, caps: Caps) {
+    this.caps = { monthlyCap: safeCap(caps.monthlyCap), dailyCap: safeCap(caps.dailyCap) }
     storage.migrate(RENTCAST_NAMESPACE, rentcastMigrations)
   }
 
@@ -60,7 +68,7 @@ export class RequestLedger {
     const usage = (used: number, cap: number): WindowUsage => ({ used, cap, remaining: Math.max(0, cap - used) })
     const monthly = usage(this.countSince(t - MONTH_WINDOW_MS), this.caps.monthlyCap)
     const daily = usage(this.countSince(t - DAY_WINDOW_MS), this.caps.dailyCap)
-    const exhausted = monthly.remaining === 0 ? 'monthly-cap' : daily.remaining === 0 ? 'daily-cap' : null
+    const exhausted = monthly.remaining <= 0 ? 'monthly-cap' : daily.remaining <= 0 ? 'daily-cap' : null
     return { monthly, daily, exhausted }
   }
 

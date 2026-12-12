@@ -24,7 +24,13 @@ export class ResponseCache {
       .prepare('SELECT body, total_count, fetched_at, expires_ms FROM rentcast_cache WHERE query_key = ?')
       .get(queryKey) as { body: string, total_count: number | null, fetched_at: string, expires_ms: number } | undefined
     if (!row) return null
-    const parsed = listingArraySchema.safeParse(JSON.parse(row.body))
+    let body: unknown
+    try {
+      body = JSON.parse(row.body)
+    } catch {
+      return null // a damaged entry is treated as missing and replaced by the next fetch
+    }
+    const parsed = listingArraySchema.safeParse(body)
     if (!parsed.success) return null
     return {
       listings: parsed.data,

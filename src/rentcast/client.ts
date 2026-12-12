@@ -2,7 +2,7 @@ import type { Config } from '../config.js'
 import type { Storage } from '../storage/index.js'
 import { CACHE_TTL_MS, ResponseCache } from './cache.js'
 import { RequestLedger, type BudgetStatus } from './ledger.js'
-import { ENDPOINTS, normalizeQuery, queryKey, toSearchParams, type ListingQueryInput } from './query.js'
+import { ENDPOINTS, normalizeQuery, queryKey, toSearchParams, type ListingQuery, type ListingQueryInput } from './query.js'
 import { listingArraySchema } from './schema.js'
 import type { ListingSearchResult, ListingSource, RefusalReason } from './source.js'
 
@@ -50,6 +50,8 @@ export class RentCastClient implements ListingSource {
   private readonly now: () => Date
   private readonly baseUrl: string
   private readonly timeoutMs: number
+  /** Searches waiting on RentCast, by query key, so identical concurrent searches share one request. */
+  private readonly inFlight = new Map<string, Promise<ListingSearchResult>>()
 
   constructor(options: RentCastClientOptions) {
     this.config = options.config
@@ -68,6 +70,20 @@ export class RentCastClient implements ListingSource {
   async search(input: ListingQueryInput): Promise<ListingSearchResult> {
     const query = normalizeQuery(input)
     const key = queryKey(query)
+    // Two identical searches at the same time (a model calling a tool twice in parallel) would
+    // otherwise both miss the cache and spend two requests on the same answer.
+    const pending = this.inFlight.get(key)
+    if (pending) return pending
+    const promise = this.searchNormalized(query, key)
+    this.inFlight.set(key, promise)
+    try {
+      return await promise
+    } finally {
+      this.inFlight.delete(key)
+    }
+  }
+
+  private async searchNormalized(query: ListingQuery, key: string): Promise<ListingSearchResult> {
     const now = this.now()
     const cached = this.cache.get(key, now)
 
