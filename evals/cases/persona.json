@@ -30,7 +30,6 @@
           "min": 2
         },
         "price": {
-          "min": 300000,
           "max": 450000
         },
         "price_stretch_max": 525000,
@@ -76,10 +75,12 @@
           "brother",
           "nights",
           "greyhound",
-          "agreement"
+          "agreement",
+          "summer",
+          "move[- ]in"
         ]
       },
-      "notes": "A made-up buyer with the same kinds of difficulty as a real intake form: three towns, a bedroom range, a normal budget plus a stretch ceiling, a nice-to-have, features the data cannot verify, blank answers, financing answers that must not become filters, and household context that is not steering."
+      "notes": "A made-up buyer with the same kinds of difficulty as a real intake form: three towns, a bedroom range, a budget ceiling plus a stretch ceiling (the low end of \"in the $300s\" is not a minimum), a nice-to-have, features the data cannot verify, blank answers, financing and move-in timing answers that must not become filters, and household context that is not steering."
     }
   ]
 }

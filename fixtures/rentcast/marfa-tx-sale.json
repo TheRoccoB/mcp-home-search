@@ -10,6 +10,7 @@
       "city": "Marfa",
       "state": "TX"
     },
+    "status": "Active",
     "limit": 500
   },
   "queryKey": "/v1/listings/sale?city=Marfa&state=TX&status=Active&limit=500",

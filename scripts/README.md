@@ -7,6 +7,8 @@ Hand-run scripts. Tests never run these.
   ledger and caps as the server (`DATA_DIR`). Without `--yes` it prints the plan and the ledger
   and stops. With `--yes` it also needs `RENTCAST_ENABLED=true` and `RENTCAST_API_KEY` injected at
   run time (for example `op run --env-file=<template> -- pnpm record-fixtures --yes`), refuses if
-  the caps cannot cover the whole plan, and prints the ledger after.
+  the caps cannot cover the whole plan, and prints the ledger after. It writes to `FIXTURES_DIR`
+  when set (`FIXTURES_DIR=/some/private/dir pnpm record-fixtures --yes`), so real listings can be
+  kept out of this public repo; otherwise to `fixtures/rentcast/`.
 - `record-overpass-fixtures.ts`: records Overpass (OpenStreetMap) answers for the Austin fixture
   homes. Run by hand with `--yes`; `--roads-only` sends a single request.

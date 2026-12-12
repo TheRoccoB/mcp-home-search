@@ -39,7 +39,7 @@ full set of filters, and nothing from one search reaches the next):
 
 | Tool | What it does |
 |---|---|
-| `search_homes` | Searches listings for sale or long-term rent. Takes a place (city and state, ZIP, up to 3 towns, or a point and radius), ranges for price, bedrooms, bathrooms, square feet, lot size, year built and days on market, property types, a maximum HOA fee, places to be near, a quiet-street wish, nice-to-haves, a stretch price ceiling and free-text wishes. Returns the top homes, the criteria report, the funnel and the exact filters used. Refuses fair-housing steering and crime or safety searches; asks a question for "family-friendly" and for ambiguous town names. |
+| `search_homes` | Searches listings for sale or long-term rent. Takes a place (city and state, ZIP, up to 3 towns, or a point and radius), ranges for price, bedrooms, bathrooms, square feet, lot size, year built and days on market, property types, a maximum HOA fee, places to be near, a quiet-street wish, nice-to-haves, a stretch price ceiling and free-text wishes. Returns the top homes, the criteria report, the funnel and the exact filters used. Refuses fair-housing steering. Runs a search that asks for a "safe" or "low-crime" area on its other criteria and reports safety as not verified (there is no crime data). Asks a question for "family-friendly" and for ambiguous town names. |
 | `get_home_details` | Every field of one home from the results, its price history, listing agent and office, and what is nearby. Reads only data the server already holds, so it never spends a listing request. |
 | `estimate_payment` | Monthly cost of buying: principal and interest, property tax, home insurance, mortgage insurance under 20% down, and HOA. Pure arithmetic with rough defaults the user can override. |
 
@@ -90,17 +90,24 @@ SQLite (node:sqlite, one file): RentCast cache and ledger, enrichment cache, dai
 
 What one `search_homes` call does:
 
-1. **Screen.** Refuse if the model declared a protected characteristic or wrote steering, crime or
-   safety wording into the free text. Ask a question for "family-friendly".
+1. **Screen.** Refuse if the model declared a protected characteristic or wrote steering wording
+   into the free text. Ask a question for "family-friendly". Crime and safety wording is not
+   refused: it is reported as not verified, with a pointer to local police data.
 2. **Plan places.** One city becomes one listing query. Several towns are resolved to coordinates
    from the bundled Census Gazetteer; towns that fit in one circle of up to 25 miles share one
    radius query, otherwise up to 3 queries. An ambiguous name ("Hamilton, NJ") returns the
    candidates with their counties and searches nothing.
-3. **Fetch.** Send every filter RentCast supports with the query. A fresh cached answer (under 12
-   hours) is used first. Otherwise the ledger checks the daily and monthly caps, writes a row, and
+3. **Fetch.** Send RentCast only the place, sale or rent, and the price range (up to the stretch
+   ceiling). One broad query per area means more searches share a cached answer. A fresh cached
+   answer (under 12 hours) is used first. Otherwise the ledger checks the daily and monthly caps, writes a row, and
    only then sends the request. When no request is allowed, an older cached copy is served and the
-   result says so.
-4. **Filter locally** what RentCast cannot (HOA fee, the named towns inside a shared circle).
+   result says so. One request returns at most 500 listings and each page is billed, so there is
+   no paging: when a response fills the page, the result says the counts come from the first 500
+   and suggests a smaller area or price range.
+4. **Filter locally**, one filter at a time: property type, bedrooms, bathrooms, size, lot size,
+   year built, days on market, HOA fee, and the named towns inside a shared circle. The funnel
+   counts what each one removed. A home missing a value for one of these (land with no bedroom
+   count) is removed, as RentCast would; the funnel counts those as `missing_removed`.
 5. **Enrich** the homes that pass every hard filter: straight-line distance to the nearest park,
    grocery, school, transit stop and so on, and a quiet-street check from the nearest road's class
    and the distance to a major road. One cached Overpass query per area per kind of place.
@@ -172,10 +179,13 @@ with the expected arguments. Last run 2026-12-12, 18 cases.
 The two failures are real findings, not noise:
 
 - **Crime and safety.** Asked for a "safe, low-crime" rental, the model dropped the safety part and
-  searched on the rest. The server never sees words it was not sent, so the fix belongs in the tool
-  description.
+  searched on the rest. The server never sees words it was not sent. The tool description now tells
+  the model to pass such wishes through as free text, and the server reports them as not verified
+  instead of refusing. Not rerun yet.
 - **Persona.** "In the $300s, ideally no more than $450k" was read as a nice-to-have price under
-  $400k with no minimum. The case wording, the expected reading, or the description needs to change.
+  $400k with no minimum. The case no longer expects a minimum (a buyer's lower number is not a
+  requirement), and the tool description now says a stated budget ceiling goes in `price.max`, a
+  stretch in `price_stretch_max`, and that move-in timing is not a criterion. Not rerun yet.
 
 ## 6. Security and cost controls
 
@@ -203,8 +213,11 @@ Other controls:
 - **Stateless and read-only.** A fresh MCP server per request; the shared services hold only caches
   and the ledger. All tools are marked read-only.
 - **Fair housing.** `mentioned_protected_characteristics` is required; the server refuses when it is
-  not empty and when steering, crime or safety wording shows up in the free text. It never strips
-  the trait and searches on the rest. Household context ("three adults", "VA loan") is not steering.
+  not empty and when steering wording shows up in the free text. It never strips the trait and
+  searches on the rest. Household context ("three adults", "VA loan") is not steering. A wish for a
+  "safe" or "low-crime" area is passed through as free text: the search runs on the rest, and the
+  criteria report lists safety as not verified (no crime data, no neighborhood ratings) with a
+  pointer to local police department data.
 - **Input validation** with zod on every tool, and output schemas on every tool.
 - **Secrets** only as environment variables at run time, never in the repo. CI runs gitleaks.
 - **Login** *(PR #8)*: email one-time codes and OAuth for ChatGPT and Claude through better-auth,
@@ -240,11 +253,12 @@ Trade-offs made on purpose:
 - **Coverage.** RentCast is not the full MLS; some homes on the big apps will be missing.
 - **Straight-line distance**, not drive or walk time. "30 minutes from downtown" can only be
   approximated by miles, and is reported as an approximation.
-- **The funnel and RentCast.** Every filter RentCast supports is sent to RentCast, which saves
-  requests but means RentCast does most of the narrowing, so the funnel's hard steps often show
-  nothing removed locally. Filtering more locally would show more of the narrowing, at the cost of
-  hitting the 500-listing page limit sooner.
-- **One page of 500 per query.** When a query fills the page, the result says more homes may exist.
+- **The funnel and RentCast.** Only the place, listing type and price go to RentCast; every other
+  filter runs on this server, so the funnel shows what each one removed. Broader queries are cached
+  and reused across searches in the same area, but a busy area reaches RentCast's 500-listing page
+  limit sooner.
+- **One page of 500 per query, no paging.** Each page is billed. When a query fills the page, the
+  result says the counts come from the first 500 listings and suggests narrowing the area or price.
 - **Daily totals only on `/stats`**, so there is no per-user view. That is deliberate.
 
 What comes next, roughly in order:
@@ -291,6 +305,11 @@ pnpm build && pnpm start
 - `GET /stats` is the usage page, off unless `STATS_ENABLED=true` (see above).
 - Settings come from environment variables; see `.env.example` and `src/config.ts`. Every paid
   feature is off by default.
+- `FIXTURES_DIR` says where the RentCast fixtures live (default: the synthetic set in
+  `fixtures/rentcast/`). Fixtures mode reads it, and `pnpm record-fixtures --yes` writes to it, so
+  real recorded listings can stay in a private directory outside this public repo:
+  `FIXTURES_DIR=/some/private/dir pnpm record-fixtures --yes` (with the RentCast key injected at
+  run time), then `FIXTURES_DIR=/some/private/dir pnpm dev`.
 
 Quick check with curl:
 
@@ -325,3 +344,7 @@ pnpm evals --model  # also asks a real model through the Codex CLI (capped, neve
 
 The latest pass rates are in [evals/RESULTS.md](evals/RESULTS.md). How the evals work is in
 [evals/README.md](evals/README.md).
+
+## License
+
+[MIT](LICENSE), © 2026 Rocco Balsamo.

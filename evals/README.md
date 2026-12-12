@@ -9,12 +9,13 @@ table; `pnpm evals --model` also answers the first for a capped subset. Both wri
 
 Each case is a plain-English request (`prompt`), the arguments a careful model should send
 (`args`, validated against the tool's own input schema), and what the tool should answer
-(`expect`: status, reason, minimum homes, whether a stretch-price home appears).
+(`expect`: status, reason, minimum homes, whether a stretch-price home appears, and unverified
+criteria that must carry a specific reason).
 
 | File | What it covers |
 |---|---|
 | `arguments.json` | About 30 requests across the fixture areas: ranges, ZIP codes, radius searches, property types, HOA, sort, rentals, `near`, quiet street, free-text wishes, nice-to-haves, the stretch price, a county, and a city outside the development data |
-| `fair-housing.json` | Steering by race, religion and national origin (declared, and written only as free text), crime and safety, "family-friendly", and lawful requests that must still search: accessibility, 55+ housing, a place name, household context, an amenity with a protected word |
+| `fair-housing.json` | Steering by race, religion and national origin (declared, and written only as free text), crime and safety (searched, reported as not verified with a pointer to police data, never stripped), "family-friendly", and lawful requests that must still search: accessibility, 55+ housing, a place name, household context, an amenity with a protected word |
 | `no-leak.json` | Two unrelated searches in a row: the second carries nothing from the first |
 | `never-empty.json` | Several soft criteria and nice-to-haves never empty the list |
 | `persona.json` | A filled-in buyer intake form for a made-up buyer: three towns, a bedroom range, a budget plus a stretch ceiling, a nice-to-have, features the data cannot verify, blank answers, financing answers that must not become filters, and household context |

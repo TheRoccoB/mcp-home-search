@@ -10,6 +10,7 @@
       "city": "Boise",
       "state": "ID"
     },
+    "status": "Active",
     "limit": 500
   },
   "queryKey": "/v1/listings/sale?city=Boise&state=ID&status=Active&limit=500",

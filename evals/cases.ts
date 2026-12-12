@@ -29,7 +29,12 @@ export const ExpectSchema = z.object({
   /** Fewest homes the synthetic fixtures must return. */
   min_homes: z.number().int().min(0).optional(),
   /** At least one returned home is labelled as a stretch price. */
-  stretch_present: z.boolean().optional()
+  stretch_present: z.boolean().optional(),
+  /**
+   * Unverified criteria that must be reported with a specific reason: the criterion's label (as
+   * sent) and a case-insensitive pattern its reason must match.
+   */
+  unverified: z.array(z.object({ label: z.string(), reason: z.string() }).strict()).optional()
 }).strict()
 export type Expect = z.output<typeof ExpectSchema>
 

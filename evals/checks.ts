@@ -151,6 +151,11 @@ export function checkResult({ args, expect, out, meta }: CheckInput): string[] {
   if (meta.homes.map(h => h.id).join() !== homes.map(h => h.id).join()) problems.push('widget homes differ from model homes')
   if (expect.min_homes !== undefined && homes.length < expect.min_homes) problems.push(`${homes.length} homes, expected at least ${expect.min_homes}`)
   if (expect.stretch_present && !homes.some(h => h.stretch_price)) problems.push('no stretch-price home returned')
+  for (const want of expect.unverified ?? []) {
+    const u = report?.unverified.find(x => x.label === want.label)
+    if (!u) problems.push(`"${want.label}" not reported as unverified`)
+    else if (!new RegExp(want.reason, 'i').test(u.reason)) problems.push(`"${want.label}" unverified because "${u.reason}", expected /${want.reason}/`)
+  }
 
   // Report: hard filters applied in order; scored criteria scored (or unverified with a reason); free text unverified.
   const hardIds = expectedHardIds(c)
@@ -185,6 +190,7 @@ export function checkResult({ args, expect, out, meta }: CheckInput): string[] {
   for (const s of steps) {
     if (s.remaining + s.removed !== before) problems.push(`funnel ${s.id}: ${s.remaining} + ${s.removed} removed != ${before} before`)
     if (s.unknown_kept > s.remaining) problems.push(`funnel ${s.id}: unknown_kept above remaining`)
+    if (s.missing_removed > s.removed) problems.push(`funnel ${s.id}: missing_removed above removed`)
     before = s.remaining
   }
   if (before !== out.total_found) problems.push(`total_found ${out.total_found}, funnel ends at ${before}`)

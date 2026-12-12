@@ -1,8 +1,13 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 
 // All runtime settings, read once from environment variables. Every paid or limited feature
 // defaults to off or to its free allowance; turning one on or raising a cap is a deliberate
 // config change, never a code default.
+
+/** The fixtures bundled with this repo (synthetic). Same path from src/ and from dist/. */
+export const BUNDLED_FIXTURES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/rentcast')
 
 const DEFAULT_ALLOWED_HOSTS = [
   'localhost',
@@ -74,6 +79,10 @@ const envSchema = z.object({
   // with made-up map measurements: no key, no network, no spend. "live" uses RentCast (still subject
   // to RENTCAST_ENABLED and the caps) and OpenStreetMap.
   DATA_MODE: z.enum(['fixtures', 'live']).default('fixtures'),
+  // Where the RentCast fixtures live: read in fixtures mode, written by `pnpm record-fixtures`.
+  // Defaults to the synthetic set bundled in fixtures/rentcast/. Point it at a directory outside
+  // this repo to keep real recorded listings private.
+  FIXTURES_DIR: z.string().trim().optional(),
 
   // RentCast listings API. Paid past the free allowance, so off by default and capped.
   RENTCAST_ENABLED: bool(false),
@@ -113,6 +122,8 @@ export interface Config {
   dataDir: string
   logMcpRequests: boolean
   dataMode: 'fixtures' | 'live'
+  /** Absolute path of the RentCast fixtures directory. */
+  fixturesDir: string
   rentcast: { enabled: boolean, apiKey: string | undefined, monthlyCap: number, dailyCap: number, billingDay?: number }
   streetView: { enabled: boolean, apiKey: string | undefined, dailyCap: number }
   overpass: { enabled: boolean, url: string }
@@ -136,6 +147,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dataDir: e.DATA_DIR,
     logMcpRequests: e.LOG_MCP_REQUESTS,
     dataMode: e.DATA_MODE,
+    fixturesDir: e.FIXTURES_DIR ? path.resolve(e.FIXTURES_DIR) : BUNDLED_FIXTURES_DIR,
     rentcast: {
       enabled: e.RENTCAST_ENABLED,
       apiKey: e.RENTCAST_API_KEY,

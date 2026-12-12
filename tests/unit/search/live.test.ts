@@ -3,8 +3,8 @@
 // unverified rather than failing the search.
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../../../src/config.js'
-import type { SearchHomesInput } from '../../../src/core/index.js'
-import { loadFixtures } from '../../../src/rentcast/index.js'
+import { CAPPED_NOTICE, SOURCE_PAGE_LIMIT, type SearchHomesInput } from '../../../src/core/index.js'
+import { RENTCAST_MAX_LIMIT, loadFixtures } from '../../../src/rentcast/index.js'
 import { getHomeDetails, liveServices, searchHomes, toEnrichmentData } from '../../../src/search/index.js'
 import { Storage } from '../../../src/storage/index.js'
 
@@ -42,8 +42,10 @@ describe('live data mode', () => {
     expect(first.homes?.length).toBeGreaterThan(0)
     expect(first.from_cache).toBe(false)
     expect(calls).toHaveLength(1)
-    expect(calls[0]).toContain('city=Seattle&state=WA')
-    expect(calls[0]).toContain('bedrooms=3%3A*')
+    // Only location, status and the page size go to RentCast; bedrooms is filtered here.
+    expect(calls[0]).toBe('https://api.rentcast.io/v1/listings/sale?city=Seattle&state=WA&status=Active&limit=500')
+    expect(first.funnel?.hard.find(s => s.id === 'bedrooms')).toMatchObject({ ran_at: 'local' })
+    expect(first.funnel?.hard.find(s => s.id === 'bedrooms')?.removed).toBeGreaterThan(0)
     expect(first.criteria_report?.unverified.map(u => [u.id, u.reason])).toEqual([
       ['near:park', 'Could not be measured: map lookups are turned off on this server'],
       ['quiet_street', 'Could not be measured: map lookups are turned off on this server']
@@ -60,6 +62,35 @@ describe('live data mode', () => {
     expect(details.home?.id).toBe(id)
     expect(details.home?.nearby.every(n => n.status === 'unknown')).toBe(true)
     expect(calls).toHaveLength(1)
+  })
+
+  it('answers a search with different filters in the same area from the cached broad response', async () => {
+    const { services, calls } = setup({ RENTCAST_ENABLED: 'true', RENTCAST_API_KEY: 'test-key-not-real' })
+    await searchHomes(services, input)
+    const other = (await searchHomes(services, { ...input, bedrooms: { min: 2, max: 2 }, property_types: ['Condo'] })).structuredContent
+    expect(calls).toHaveLength(1)
+    expect(other.from_cache).toBe(true)
+    expect(other.homes?.every(h => h.bedrooms === 2 && h.property_type === 'Condo')).toBe(true)
+  })
+
+  it('says plainly when a response fills the 500-listing page, without asking for a second page', async () => {
+    const body = Array.from({ length: 500 }, (_, i) => ({ ...seattle.response.body[i % seattle.response.body.length]!, id: `full-page-${i}` }))
+    const calls: string[] = []
+    const fetchStub: typeof fetch = async (url) => {
+      calls.push(String(url))
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }
+    const config = loadConfig({ DATA_MODE: 'live', OVERPASS_ENABLED: 'false', LOG_MCP_REQUESTS: 'false', RENTCAST_ENABLED: 'true', RENTCAST_API_KEY: 'test-key-not-real' })
+    const services = liveServices(config, { storage: Storage.openInMemory(), fetch: fetchStub })
+    const out = (await searchHomes(services, input)).structuredContent
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).not.toContain('offset')
+    expect(out.capped).toBe(true)
+    expect(out.funnel?.fetched).toBe(500)
+    expect(out.notices).toContain(CAPPED_NOTICE)
+    expect(CAPPED_NOTICE).toMatch(/first 500 listings/)
+    expect(CAPPED_NOTICE).toMatch(/Narrow the area or the price range/)
+    expect(SOURCE_PAGE_LIMIT).toBe(RENTCAST_MAX_LIMIT)
   })
 
   it('makes no request when RentCast is off, and says so', async () => {

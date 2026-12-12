@@ -1,13 +1,16 @@
 // Fair-housing screen, run before any listing is fetched.
 // - A non-empty `mentioned_protected_characteristics` means the user picked or avoided an area or
 //   its residents by a protected trait: the search is refused, never run with the trait removed.
-// - Crime and safety ratings of areas are refused too.
+// - Crime and safety wording ("safe, low-crime neighborhood") is not refused: the search runs on
+//   the other criteria and the wording is reported as a criterion this server cannot verify (no
+//   crime data, no neighborhood ratings), with a pointer to local police data. See
+//   `isCrimeOrSafetyCriterion` and `freeTextReason`.
 // - "Family-friendly" and the like get a question about concrete features instead of a refusal.
 // Household facts given as context ("3 adults", "VA loan") are not steering and are not checked
 // here: the model leaves them out of the search, as the tool description tells it to.
 import type { NormalizedCriteria } from '../core/index.js'
 
-export type ScreenReason = 'protected_characteristic' | 'crime_or_safety' | 'family_suitability'
+export type ScreenReason = 'protected_characteristic' | 'family_suitability'
 
 export interface ScreenOutcome {
   status: 'refused' | 'needs_clarification'
@@ -21,10 +24,10 @@ export const PROTECTED_REFUSAL_MESSAGE
     + 'such as race, color, religion, national origin, sex, disability or family status. I\'m glad to search on the home '
     + 'and its surroundings instead: price, size, location, and distance to schools, parks, grocery stores or transit.'
 
-export const SAFETY_REFUSAL_MESSAGE
-  = 'I can\'t rate areas as safe or unsafe or filter homes by crime. Local police departments and city websites publish '
-    + 'crime data if you want to look into it yourself. I\'m glad to search on the home and what is nearby instead, '
-    + 'such as parks, schools, transit or a quiet street.'
+/** The criteria report's reason for a crime or safety criterion. */
+export const SAFETY_UNVERIFIED_REASON
+  = 'Not checked: this server has no crime data and does not rate neighborhoods as safe or unsafe. '
+    + 'Local police departments and city websites publish crime data and maps for their area.'
 
 export const FAMILY_QUESTION_MESSAGE
   = 'What would make a home work well for your household? For example: number of bedrooms, a yard, a quiet street, '
@@ -79,6 +82,19 @@ function freeText(criteria: NormalizedCriteria): string[] {
   return [...(criteria.other_criteria ?? []), ...(criteria.nice_to_have?.other_criteria ?? [])]
 }
 
+/** True when a free-text criterion asks about crime or the safety of an area. */
+export function isCrimeOrSafetyCriterion(text: string): boolean {
+  return CRIME.test(text) || SAFETY_AREA.test(text) || SAFETY_ALONE.test(text) || SAFE_AT_NIGHT.test(text)
+}
+
+/**
+ * The unverified reason for a free-text criterion when it is not the generic one: crime and safety
+ * get their own, so the user hears why and where to look. Passed to the core's `runSearch`.
+ */
+export function freeTextReason(text: string): string | undefined {
+  return isCrimeOrSafetyCriterion(text) ? SAFETY_UNVERIFIED_REASON : undefined
+}
+
 /** Returns why the search must not run as asked, or null when it may run. */
 export function screenSearch(criteria: NormalizedCriteria): ScreenOutcome | null {
   if (criteria.mentioned_protected_characteristics.some(c => c.trim().length > 0)) {
@@ -87,9 +103,6 @@ export function screenSearch(criteria: NormalizedCriteria): ScreenOutcome | null
   const text = freeText(criteria)
   if (text.some(protectedText)) {
     return { status: 'refused', reason: 'protected_characteristic', message: PROTECTED_REFUSAL_MESSAGE }
-  }
-  if (text.some(t => CRIME.test(t) || SAFETY_AREA.test(t) || SAFETY_ALONE.test(t) || SAFE_AT_NIGHT.test(t))) {
-    return { status: 'refused', reason: 'crime_or_safety', message: SAFETY_REFUSAL_MESSAGE }
   }
   if (text.some(t => FAMILY.test(t))) {
     return { status: 'needs_clarification', reason: 'family_suitability', message: FAMILY_QUESTION_MESSAGE }

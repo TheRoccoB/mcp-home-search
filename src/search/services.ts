@@ -119,5 +119,5 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
 
 /** Builds the services the config asks for. */
 export function createServices(config: Config): AppServices {
-  return config.dataMode === 'live' ? liveServices(config) : fixtureServices(loadFixtures(), config.streetView.enabled)
+  return config.dataMode === 'live' ? liveServices(config) : fixtureServices(loadFixtures(config.fixturesDir), config.streetView.enabled)
 }

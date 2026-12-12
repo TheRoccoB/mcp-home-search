@@ -58,7 +58,8 @@ export interface HardFilterResult {
 
 /**
  * Applies hard filters one at a time, in the order given, recording how many homes remain after
- * each. A listing missing the value a filter needs is kept and counted as `unknown_kept`.
+ * each. A listing missing the value a filter needs is removed (counted in `missing_removed`) when
+ * the filter says so (`missing: 'remove'`, as RentCast does), else kept and counted as `unknown_kept`.
  */
 export function applyHardFilters(listings: readonly Listing[], hard: readonly HardCriterion[]): HardFilterResult {
   let remaining = [...listings]
@@ -67,9 +68,14 @@ export function applyHardFilters(listings: readonly Listing[], hard: readonly Ha
   for (const criterion of hard) {
     const next: Listing[] = []
     let unknownKept = 0
+    let missingRemoved = 0
     for (const listing of remaining) {
       const result = criterion.check(listing)
       if (result === false) continue
+      if (result === null && criterion.missing === 'remove') {
+        missingRemoved++
+        continue
+      }
       if (result === null) {
         unknownKept++
         unknownByHome.set(listing.id, [...(unknownByHome.get(listing.id) ?? []), criterion.id])
@@ -82,7 +88,8 @@ export function applyHardFilters(listings: readonly Listing[], hard: readonly Ha
       ran_at: criterion.ranAt,
       remaining: next.length,
       removed: remaining.length - next.length,
-      unknown_kept: unknownKept
+      unknown_kept: unknownKept,
+      missing_removed: missingRemoved
     })
     remaining = next
   }
@@ -294,8 +301,10 @@ export interface RunSearchInput {
   enrichment?: EnrichmentData
   /** Facts about the fetch. Defaults: not cached, not capped, date unknown, cap not reached. */
   source?: Partial<SourceInfo>
-  /** Hard filters that were sent to RentCast. Defaults to every one it supports. */
+  /** Hard filters that were sent to RentCast. Defaults to location and price (`SENT_TO_SOURCE`). */
   remoteCriteria?: ReadonlySet<HardCriterionId>
+  /** See `ClassifyOptions.freeTextReason`. */
+  freeTextReason?: (text: string) => string | undefined
 }
 
 export interface RunSearchResult {
@@ -311,8 +320,12 @@ export interface RunSearchResult {
 /** Notice added when hard filters leave nothing. */
 export const EMPTY_RESULT_NOTICE
   = 'No home passed every filter. The funnel shows how many homes each filter removed; suggest loosening the one that removed the most.'
+/** Most listings the source returns for one request. There is no paging: each page is billed. */
+export const SOURCE_PAGE_LIMIT = 500
 /** Notice added when the source returned a full page. */
-export const CAPPED_NOTICE = 'The listings source returned its maximum page, so more matching homes may exist. A narrower search will see them.'
+export const CAPPED_NOTICE
+  = `This area has more listings than one request to the listings source returns, so every count here comes from the first ${SOURCE_PAGE_LIMIT} listings only. `
+    + 'More matching homes may exist. Narrow the area or the price range to see the rest.'
 
 /**
  * Runs the whole pure part of a search: normalize, classify, filter with a funnel, score, rank,
@@ -324,7 +337,8 @@ export function runSearch(input: RunSearchInput): RunSearchResult {
   const plan = classifyCriteria(criteria, {
     remoteCriteria: input.remoteCriteria,
     areas: input.areas,
-    enrichment: input.enrichment
+    enrichment: input.enrichment,
+    freeTextReason: input.freeTextReason
   })
   const fetched = dedupeListings(input.listings)
   const { kept, steps, unknownByHome } = applyHardFilters(fetched, plan.hard)

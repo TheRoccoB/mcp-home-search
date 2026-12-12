@@ -10,6 +10,7 @@
       "city": "Denver",
       "state": "CO"
     },
+    "status": "Active",
     "limit": 500
   },
   "queryKey": "/v1/listings/rental/long-term?city=Denver&state=CO&status=Active&limit=500",

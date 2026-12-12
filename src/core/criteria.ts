@@ -23,7 +23,10 @@ export const HARD_CRITERIA = [
 ] as const
 export type HardCriterionId = (typeof HARD_CRITERIA)[number]
 
-/** Hard filters the listings source (RentCast) can apply itself. `max_hoa` always runs locally. */
+/**
+ * Hard filters the listings source (RentCast) could apply itself. `max_hoa` always runs locally.
+ * Only `SENT_TO_SOURCE` are actually sent; the rest run on this server so the funnel counts them.
+ */
 export const REMOTE_CAPABLE_CRITERIA: ReadonlySet<HardCriterionId> = new Set<HardCriterionId>([
   'location',
   'property_types',
@@ -35,6 +38,12 @@ export const REMOTE_CAPABLE_CRITERIA: ReadonlySet<HardCriterionId> = new Set<Har
   'year_built',
   'days_on_market'
 ])
+
+/**
+ * Hard filters sent to the listings source: the location and the price range (up to the stretch
+ * ceiling). Everything else is checked on this server (src/search/queries.ts).
+ */
+export const SENT_TO_SOURCE: ReadonlySet<HardCriterionId> = new Set<HardCriterionId>(['location', 'price'])
 
 /** Weight of a stated requirement that is scored (`near`, `quiet_street`) in a home's score. */
 export const REQUIREMENT_WEIGHT = 2
@@ -50,6 +59,12 @@ export interface HardCriterion {
   label: string
   /** Where the filter first ran. It is re-checked locally either way. */
   ranAt: FilterStage
+  /**
+   * What happens to a listing that lacks the value. `remove` for the filters RentCast could apply
+   * itself (it drops such listings, so this keeps results the same now that they run here);
+   * `keep` (reported as unknown) for location and HOA, where a missing value is no evidence.
+   */
+  missing: 'keep' | 'remove'
   check: (listing: Listing) => CheckResult
 }
 
@@ -80,7 +95,7 @@ export interface CriteriaPlan {
 }
 
 export interface ClassifyOptions {
-  /** Hard filters sent to RentCast. Defaults to every filter it supports. */
+  /** Hard filters sent to RentCast. Defaults to `SENT_TO_SOURCE` (location and price). */
   remoteCriteria?: ReadonlySet<HardCriterionId>
   /** Resolved search circles (src/places). When given, location means "inside one of these". */
   areas?: readonly SearchArea[]
@@ -89,6 +104,11 @@ export interface ClassifyOptions {
    * criteria needing that key are reported as unverified instead of scored.
    */
   enrichment?: EnrichmentData
+  /**
+   * A specific unverified reason for a free-text criterion, or undefined for the generic
+   * `FREE_TEXT_REASON`. The search service uses it for crime and safety wording.
+   */
+  freeTextReason?: (text: string) => string | undefined
 }
 
 /** Reason given for free-text criteria. */
@@ -193,7 +213,7 @@ function priceLabel(criteria: NormalizedCriteria): string {
 }
 
 function hardCriteria(criteria: NormalizedCriteria, options: ClassifyOptions): HardCriterion[] {
-  const remote = options.remoteCriteria ?? REMOTE_CAPABLE_CRITERIA
+  const remote = options.remoteCriteria ?? SENT_TO_SOURCE
   const stage = (id: HardCriterionId): FilterStage => (remote.has(id) && REMOTE_CAPABLE_CRITERIA.has(id) ? 'rentcast' : 'local')
   const out: HardCriterion[] = []
   const areaLabels = options.areas?.map(a => a.label ?? locationLabel(a)) ?? []
@@ -201,6 +221,7 @@ function hardCriteria(criteria: NormalizedCriteria, options: ClassifyOptions): H
     id: 'location',
     label: `in ${joinOr(areaLabels.length > 0 ? areaLabels : criteria.locations.map(locationLabel))}`,
     ranAt: stage('location'),
+    missing: 'keep',
     check: locationCheck(criteria.locations, options.areas)
   })
   if (criteria.property_types) {
@@ -209,6 +230,7 @@ function hardCriteria(criteria: NormalizedCriteria, options: ClassifyOptions): H
       id: 'property_types',
       label: `property type ${joinOr(types)}`,
       ranAt: stage('property_types'),
+      missing: 'remove',
       check: l => (l.propertyType ? types.some(t => sameText(t, l.propertyType)) : null)
     })
   }
@@ -220,6 +242,7 @@ function hardCriteria(criteria: NormalizedCriteria, options: ClassifyOptions): H
       id: field,
       label: field === 'price' ? priceLabel(criteria) : rangeLabel(field, range, criteria.listing_type),
       ranAt: stage(field),
+      missing: 'remove',
       check: l => inRange(RANGE_FIELDS[field](l), effective)
     })
   }
@@ -229,6 +252,7 @@ function hardCriteria(criteria: NormalizedCriteria, options: ClassifyOptions): H
       id: 'max_hoa',
       label: `HOA up to ${formatMoney(max)} a month`,
       ranAt: 'local',
+      missing: 'keep',
       check: l => inRange(l.hoa?.fee, { max })
     })
   }
@@ -343,11 +367,12 @@ export function classifyCriteria(criteria: NormalizedCriteria, options: Classify
     if (problem) unverified.push({ id: c.id, label: c.label, preference: c.preference, reason: problem })
     else soft.push(c)
   }
+  const reason = (text: string) => options.freeTextReason?.(text) ?? FREE_TEXT_REASON
   ;(criteria.other_criteria ?? []).forEach((text, i) => {
-    unverified.push({ id: `other:${i + 1}`, label: text, preference: false, reason: FREE_TEXT_REASON })
+    unverified.push({ id: `other:${i + 1}`, label: text, preference: false, reason: reason(text) })
   })
   ;(nice?.other_criteria ?? []).forEach((text, i) => {
-    unverified.push({ id: `nice:other:${i + 1}`, label: text, preference: true, reason: FREE_TEXT_REASON })
+    unverified.push({ id: `nice:other:${i + 1}`, label: text, preference: true, reason: reason(text) })
   })
   return { hard, soft, unverified }
 }

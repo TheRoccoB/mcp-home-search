@@ -56,6 +56,7 @@ export async function recordFixtures(options: RecordOptions): Promise<RecordOutc
 
   log(`This will spend up to ${n} RentCast request${n === 1 ? '' : 's'} (fewer if a fresh cached response exists):`)
   for (const entry of plan) log(`  ${entry.name}: ${queryKey(normalizeQuery(entry.query))}`)
+  log(`Fixtures directory: ${options.outDir}`)
   printLedger(client, log, 'Ledger before')
 
   if (!options.yes) {

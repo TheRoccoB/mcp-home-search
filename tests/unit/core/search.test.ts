@@ -65,8 +65,8 @@ describe('runSearch: Seattle, five criteria', () => {
       'Listing type: for sale',
       'Filter (by the listings source): in Seattle, WA',
       'Filter (by the listings source): price up to $1,200,000',
-      'Filter (by the listings source): 3+ bedrooms',
-      'Filter (by the listings source): built 2000 or later',
+      'Filter (by this server): 3+ bedrooms',
+      'Filter (by this server): built 2000 or later',
       'Scored, not filtered: within 0.25 mi of a park',
       'Scored, not filtered: quiet street',
       'Not verified: pool',
@@ -204,9 +204,20 @@ describe('runSearch: edges', () => {
       listing({ id: 'r3', city: 'Marfa', state: 'TX', price: 1700, hoa: { fee: 300 } })
     ]
     const { output } = runSearch({ criteria: base, listings })
-    expect(output.funnel.hard.find(s => s.id === 'max_hoa')).toMatchObject({ ran_at: 'local', remaining: 2, removed: 1, unknown_kept: 1 })
+    expect(output.funnel.hard.find(s => s.id === 'max_hoa')).toMatchObject({ ran_at: 'local', remaining: 2, removed: 1, unknown_kept: 1, missing_removed: 0 })
     expect(output.homes.find(h => h.id === 'r2')?.unknown).toEqual(['max_hoa'])
     expect(output.homes[0]?.why).toMatch(/^\$1,500\/mo/)
+  })
+
+  it('removes homes missing a value for a filter RentCast could apply, as RentCast would, and counts them', () => {
+    const listings = [
+      listing({ id: 'b1', city: 'Marfa', state: 'TX', price: 1500, bedrooms: 3 }),
+      listing({ id: 'b2', city: 'Marfa', state: 'TX', price: 1600, bedrooms: null }),
+      listing({ id: 'b3', city: 'Marfa', state: 'TX', price: 1700, bedrooms: 1 })
+    ]
+    const { output } = runSearch({ criteria: { ...base, max_hoa: undefined, bedrooms: { min: 2 } }, listings })
+    expect(output.funnel.hard.find(s => s.id === 'bedrooms')).toMatchObject({ ran_at: 'local', remaining: 1, removed: 2, unknown_kept: 0, missing_removed: 1 })
+    expect(output.homes.map(h => h.id)).toEqual(['b1'])
   })
 
   it('applies the limit after ranking and reports the total', () => {
