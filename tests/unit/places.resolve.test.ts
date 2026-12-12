@@ -158,3 +158,128 @@ describe('Gazetteer with synthetic data', () => {
     expect(() => parseGazetteerTsv(`${header}\nA\tVT\tC\tcity\t44`)).toThrow(/bad row/)
   })
 })
+
+// Review of PR #2, finding 1: townships next to a same-name borough were merged away by the build.
+describe('same-name borough and township both kept', () => {
+  it.each([
+    ['Hopewell Township, Mercer County, NJ', 'Mercer County', 58],
+    ['Chester Township, Morris County, NJ', 'Morris County', 29],
+    ['Mendham Township, NJ', 'Morris County', 17],
+    ['Clinton Township, Lenawee County, MI', 'Lenawee County', 15],
+    // "Township" also finds a charter township.
+    ['Clinton Township, Macomb, MI', 'Macomb County', 25]
+  ])('finds %s as the township', (input, county, minSqMi) => {
+    const r = resolveTown(input)
+    expect(r.status).toBe('found')
+    if (r.status !== 'found') return
+    expect(r.place.type).toMatch(/township/)
+    expect(r.place.counties).toEqual([county])
+    expect(r.place.landSqMi).toBeGreaterThan(minSqMi)
+  })
+
+  it('lists every Washington township in New Jersey, including Warren County\'s', () => {
+    const r = resolveTown('Washington, NJ')
+    expect(r.status).toBe('ambiguous')
+    if (r.status !== 'ambiguous') return
+    const labels = r.candidates.map(c => c.label)
+    expect(labels).toContain('Washington township, Warren County, NJ')
+    expect(labels).toContain('Washington borough, Warren County, NJ')
+  })
+
+  it('still lists a town given as both a place and a county subdivision once', () => {
+    expect(getGazetteer().lookup('Hoboken', 'NJ')).toHaveLength(1)
+    const louisville = resolveTown('Louisville, KY')
+    expect(louisville.status).toBe('found')
+    if (louisville.status === 'found') expect(louisville.place.landSqMi).toBeGreaterThan(200)
+  })
+})
+
+// Finding 2: a borough or village was picked over larger same-name townships with no question.
+describe('borough or village next to same-name townships', () => {
+  it('asks which Franklin, New Jersey, with each county', () => {
+    const r = resolveTown('Franklin, NJ')
+    expect(r.status).toBe('ambiguous')
+    if (r.status !== 'ambiguous') return
+    const labels = r.candidates.map(c => c.label)
+    expect(labels).toContain('Franklin township, Somerset County, NJ')
+    expect(labels).toContain('Franklin borough, Sussex County, NJ')
+    expect(r.candidates.every(c => c.counties.length > 0)).toBe(true)
+  })
+
+  it.each(['Clinton, MI', 'Chester, NJ'])('asks about %s', (input) => {
+    expect(resolveTown(input).status).toBe('ambiguous')
+  })
+
+  it('tells the model to give the type when two candidates share a county', () => {
+    const r = resolveTown('Chester, NJ')
+    if (r.status !== 'ambiguous') throw new Error('expected ambiguous')
+    expect(r.message).toMatch(/"Chester (township|borough)"/)
+  })
+
+  it('keeps a city over a smaller same-name township in its own county', () => {
+    const r = resolveTown('Ann Arbor, MI')
+    expect(r.status).toBe('found')
+    if (r.status === 'found') expect(r.place.type).toBe('city')
+  })
+
+  const header = 'name\tstate\tcounties\ttype\tlat\tlon\tland_sqmi\tkind\taliases'
+  const gaz = new Gazetteer(parseGazetteerTsv([
+    header,
+    'Borotown\tNJ\tA County\tborough\t40.0\t-74.0\t1.5\tplace\t',
+    'Borotown\tNJ\tA County\ttownship\t40.01\t-74.01\t30\tcousub\t',
+    'Bigcity\tNJ\tA County\tcity\t40.5\t-74.5\t30\tplace\t',
+    'Bigcity\tNJ\tA County\ttownship\t40.55\t-74.55\t5\tcousub\t',
+    'Farcity\tNJ\tA County\tcity\t40.5\t-74.5\t30\tplace\t',
+    'Farcity\tNJ\tB County\ttownship\t41.5\t-74.5\t5\tcousub\t',
+    'Ohiocity\tOH\tA County\tcity\t40.0\t-83.0\t5\tplace\t',
+    'Ohiocity\tOH\tB County\ttownship\t40.5\t-83.5\t36\tcousub\t'
+  ].join('\n')))
+
+  it.each([
+    ['Borotown, NJ', 'ambiguous'],
+    ['Bigcity, NJ', 'found'],
+    ['Farcity, NJ', 'ambiguous'],
+    ['Ohiocity, OH', 'found']
+  ])('synthetic %s is %s', (input, status) => {
+    expect(resolveTown(input, gaz).status).toBe(status)
+  })
+})
+
+// Finding 5: common spellings.
+describe('spellings', () => {
+  it.each([
+    ['Hamilton Twp., Mercer, NJ', 'NJ', 'Hamilton'],
+    ['Hamilton, Mercer County, N.J.', 'NJ', 'Hamilton'],
+    ['Austin, Tex.', 'TX', 'Austin'],
+    ['Portland, Ore', 'OR', 'Portland'],
+    ['Seattle, Wash.', 'WA', 'Seattle'],
+    ['Sacramento, Calif.', 'CA', 'Sacramento'],
+    ['Charleston, W. Va.', 'WV', 'Charleston'],
+    ['Mc Allen, TX', 'TX', 'McAllen'],
+    ['De Kalb, IL', 'IL', 'DeKalb']
+  ])('finds %s', (input, state, name) => {
+    const r = resolveTown(input)
+    expect(r.status).toBe('found')
+    if (r.status !== 'found') return
+    expect(r.place.state).toBe(state)
+    expect(r.place.name).toBe(name)
+  })
+})
+
+// Finding 6: Connecticut's data uses planning regions, people use the old counties.
+describe('county that matches no town', () => {
+  it('finds a Connecticut town given its pre-2022 county, with a note', () => {
+    const r = resolveTown('Greenwich, Fairfield County, CT')
+    expect(r.status).toBe('found')
+    if (r.status !== 'found') return
+    expect(r.place.name).toBe('Greenwich')
+    expect(r.note).toMatch(/planning regions/)
+  })
+
+  it('reports a wrong county for a one-of-a-kind name as not found, with that town suggested', () => {
+    const r = resolveTown('Ewing, Bergen County, NJ')
+    expect(r.status).toBe('not_found')
+    if (r.status !== 'not_found') return
+    expect(r.suggestions.map(s => s.label)).toEqual(['Ewing township, Mercer County, NJ'])
+  })
+})

@@ -26,7 +26,15 @@ export interface TownCandidate {
 }
 
 export type TownResolution =
-  | { status: 'found', query: TownQuery, place: Place, candidate: TownCandidate, alternatives: TownCandidate[] }
+  | {
+    status: 'found'
+    query: TownQuery
+    place: Place
+    candidate: TownCandidate
+    alternatives: TownCandidate[]
+    /** Set when the query needed a correction to match, e.g. a pre-2022 Connecticut county. */
+    note?: string
+  }
   | { status: 'ambiguous', query: TownQuery, candidates: TownCandidate[], message: string }
   | { status: 'not_found', query: TownQuery, suggestions: TownCandidate[], message: string }
   | { status: 'invalid', input: string, message: string }
@@ -87,16 +95,71 @@ export function parseTownQuery(input: string): TownQuery | { error: string } {
   return county ? { name, state, county } : { name, state }
 }
 
-function countyMatches(place: Place, county: string): boolean {
-  const want = normalizeName(county).replace(/ (county|parish|borough|census area|planning region)$/, '')
-  return place.counties.some(c =>
-    normalizeName(c).replace(/ (county|parish|borough|census area|planning region)$/, '') === want)
+// Connecticut's eight counties were replaced by planning regions in 2022, and the data uses the
+// regions. People still say "Greenwich, Fairfield County, CT"; town names are unique in the state.
+const CT_LEGACY_COUNTIES: ReadonlySet<string> = new Set([
+  'fairfield',
+  'hartford',
+  'litchfield',
+  'middlesex',
+  'new haven',
+  'new london',
+  'tolland',
+  'windham'
+])
+
+// The twelve "strong MCD" states, as the Census Bureau defines them: their townships and towns
+// (county subdivisions) are full general-purpose governments, often larger and more populous than
+// a borough or village of the same name. Elsewhere (Ohio, Kansas, Illinois...) a township next to
+// a city of the same name is a rural remnant nobody means when naming the city.
+const STRONG_MCD_STATES: ReadonlySet<string> = new Set(
+  ['CT', 'ME', 'MA', 'MI', 'MN', 'NH', 'NJ', 'NY', 'PA', 'RI', 'VT', 'WI']
+)
+
+function bareCounty(county: string): string {
+  return normalizeName(county).replace(/ (county|parish|borough|census area|planning region)$/, '')
 }
 
-/** Incorporated places first, then townships and New England towns, then CDPs; larger first. */
+function countyMatches(place: Place, county: string): boolean {
+  const want = bareCounty(county)
+  return place.counties.some(c => bareCounty(c) === want)
+}
+
+/**
+ * Incorporated places, and townships and towns in strong-MCD states, first; then other townships;
+ * then CDPs. Two matches of standing 0 are never chosen between: the resolver asks.
+ */
 function standing(place: Place): number {
   if (place.kind === 'place') return STATISTICAL_PLACE_TYPES.has(place.type) ? 2 : 0
-  return 1
+  return STRONG_MCD_STATES.has(place.state) ? 0 : 1
+}
+
+/**
+ * The one town a name clearly means, or undefined when the user must be asked:
+ * - the only match;
+ * - the only government among weak-state townships and CDPs ("Springfield, OH": the city);
+ * - in a strong-MCD state, an incorporated place whose same-name townships or towns are all in its
+ *   own county and smaller than it ("Ann Arbor, MI": the city, not the small charter township).
+ * A borough next to a larger township ("Chester, NJ") or townships in other counties ("Franklin,
+ * NJ") is never picked: a paid search must not run on a guess.
+ */
+function clearChoice(matches: readonly Place[]): Place | undefined {
+  if (matches.length === 1) return matches[0]
+  const governments = matches.filter(p => standing(p) === 0)
+  if (governments.length === 1) return governments[0]
+  const places = governments.filter(p => p.kind === 'place')
+  const [city] = places
+  if (places.length !== 1 || !city) return undefined
+  const minor = (p: Place) => p === city
+    || (p.counties.some(c => city.counties.includes(c)) && p.landSqMi < city.landSqMi)
+  return governments.every(minor) ? city : undefined
+}
+
+/** When two candidates share a county, the county alone cannot tell them apart: say so. */
+function typeHint(matches: readonly Place[]): string {
+  const twin = matches.find((p, i) => p.type && matches.some((q, j) =>
+    j !== i && q.type !== p.type && q.counties.some(c => p.counties.includes(c))))
+  return twin ? ` Two of them share a county, so give the type too, such as "${twin.name} ${twin.type}".` : ''
 }
 
 function byStanding(a: Place, b: Place): number {
@@ -136,23 +199,34 @@ function suggestionsFor(gaz: Gazetteer, name: string, state: string): Place[] {
 function matchName(gaz: Gazetteer, name: string, state: string): Place[] {
   const direct = gaz.lookup(name, state)
   if (direct.length > 0) return direct
-  const lower = name.trim().toLowerCase()
+  // "Hamilton Twp., NJ": a trailing period or other punctuation must not hide the type word.
+  const trimmed = name.trim().replace(/[\s.,;:]+$/, '')
+  const lower = trimmed.toLowerCase()
   for (const word of QUERY_TYPE_WORDS) {
     if (!lower.endsWith(` ${word}`)) continue
-    const base = name.trim().slice(0, -word.length - 1)
-    const all = gaz.lookup(base, state)
+    const base = trimmed.slice(0, -word.length - 1)
+    const all = lookupLoose(gaz, base, state)
     const type = TYPE_WORD_TO_TYPE[word] ?? word
-    const typed = all.filter(p => p.type === type || p.type.startsWith(`${type} `))
+    // "Clinton Township" also finds Clinton charter township.
+    const typed = all.filter(p => p.type === type || p.type.startsWith(`${type} `) || p.type.endsWith(` ${type}`))
     return typed.length > 0 ? typed : all
   }
-  return []
+  return gaz.lookupCompact(name, state)
+}
+
+function lookupLoose(gaz: Gazetteer, name: string, state: string): Place[] {
+  const direct = gaz.lookup(name, state)
+  return direct.length > 0 ? direct : gaz.lookupCompact(name, state)
 }
 
 /**
  * Resolve a town. One match: `found`. Several towns of the same standing (two Hamilton townships
- * in New Jersey): `ambiguous`, with candidates and their counties. When exactly one match is an
- * incorporated place and the rest are townships or CDPs ("Springfield, OH": the city and a dozen
- * townships), the city is `found` and the others are listed as `alternatives`.
+ * in New Jersey, or Franklin borough and four Franklin townships): `ambiguous`, with candidates and
+ * their counties. When exactly one match is an incorporated place and the rest are townships outside
+ * the strong-MCD states or CDPs ("Springfield, OH": the city and a dozen townships), the city is
+ * `found` and the others are listed as `alternatives`. A county that matches none of the towns gives
+ * `not_found` with the one town of that name, or `ambiguous` with all of them; in Connecticut an
+ * old county name is ignored, with a `note`.
  */
 export function resolveTown(input: string | TownQuery, gaz: Gazetteer = getGazetteer()): TownResolution {
   let query: TownQuery
@@ -179,9 +253,23 @@ export function resolveTown(input: string | TownQuery, gaz: Gazetteer = getGazet
       message: `No town named "${query.name}" in ${stateName}.`
     }
   }
+  let note: string | undefined
   if (query.county) {
     const inCounty = matches.filter(p => countyMatches(p, query.county ?? ''))
-    if (inCounty.length === 0) {
+    if (inCounty.length > 0) {
+      matches = inCounty
+    } else if (query.state === 'CT' && CT_LEGACY_COUNTIES.has(bareCounty(query.county))) {
+      // Every match is still a candidate; the old county just cannot narrow them down.
+      note = `Connecticut replaced its counties with planning regions; "${query.county}" was not used to pick the town.`
+    } else if (matches.length === 1 && matches[0]) {
+      const only = matches[0]
+      return {
+        status: 'not_found',
+        query,
+        suggestions: [toCandidate(only)],
+        message: `No "${query.name}" in ${query.county}, ${stateName}; the only one in the state is ${placeLabel(only)}.`
+      }
+    } else {
       return {
         status: 'ambiguous',
         query,
@@ -189,22 +277,17 @@ export function resolveTown(input: string | TownQuery, gaz: Gazetteer = getGazet
         message: `No "${query.name}" in ${query.county}, ${stateName}; these are the towns with that name.`
       }
     }
-    matches = inCounty
   }
   matches.sort(byStanding)
-  const [first, ...rest] = matches
-  if (!first) throw new Error('unreachable')
-  const incorporated = matches.filter(p => standing(p) === 0)
-  const onlyOneTown = rest.length === 0
-  const cityAmongTownships = incorporated.length === 1 && incorporated[0] === first
-    && rest.every(p => standing(p) === 2 || /township/.test(p.type))
-  if (onlyOneTown || cityAmongTownships) {
+  const pick = clearChoice(matches)
+  if (pick) {
     return {
       status: 'found',
       query,
-      place: first,
-      candidate: toCandidate(first),
-      alternatives: rest.slice(0, MAX_CANDIDATES).map(toCandidate)
+      place: pick,
+      candidate: toCandidate(pick),
+      alternatives: matches.filter(p => p !== pick).slice(0, MAX_CANDIDATES).map(toCandidate),
+      ...(note ? { note } : {})
     }
   }
   return {
@@ -212,5 +295,6 @@ export function resolveTown(input: string | TownQuery, gaz: Gazetteer = getGazet
     query,
     candidates: matches.slice(0, MAX_CANDIDATES).map(toCandidate),
     message: `${matches.length} towns named "${query.name}" in ${stateName}. Ask which one, or pass the county.`
+      + typeHint(matches) + (note ? ` ${note}` : '')
   }
 }

@@ -1,4 +1,4 @@
-// Builds assets/gazetteer/places.tsv.gz from US Census Gazetteer files. Run by hand, never in tests:
+// Builds assets/gazetteer/places.tsv.gz from US Census Gazetteer files. Run by hand (tests import only sameTown):
 //
 //   pnpm tsx scripts/build-gazetteer.ts <dir with the unzipped Census files>
 //
@@ -7,6 +7,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { STATISTICAL_PLACE_TYPES, normalizeName, splitTypeSuffix } from '../src/places/normalize.js'
 import { haversineMiles } from '../src/places/geo.js'
@@ -21,9 +22,14 @@ const KEEP_COUSUB_FUNCSTAT = new Set(['A', 'B', 'C', 'G'])
 // Places: drop inactive (I) entries. Fictitious (F) ones are kept: they are the "balance" parts of
 // consolidated cities such as Nashville-Davidson and Indianapolis, the only entries for those cities.
 const DROP_PLACE_FUNCSTAT = new Set(['I'])
-// Two entries with the same name closer than this (or inside the larger one's radius) are the same
-// town; see the merge step below.
+// A statistical place (CDP) or a non-functioning one closer than this to a same-name town in the
+// same county (or inside that town's radius) is part of that town; see the merge step below.
 const SAME_TOWN_MILES = 5
+// Two governments are one town listed twice only when their internal points are this close and
+// their land areas nearly equal (Hoboken as a place and as a county subdivision: same point, same
+// area). A borough or village next to a larger township of the same name is a separate town.
+const TWIN_MILES = 1
+const TWIN_AREA_RATIO = 0.9
 // Names people use that differ from the Census name.
 const EXTRA_ALIASES: Readonly<Record<string, string[]>> = {
   'ID|Boise City': ['Boise'],
@@ -40,6 +46,8 @@ interface Row {
   landSqMi: number
   kind: PlaceKind
   aliases: string[]
+  /** Census functional status (A active, N non-functioning, S statistical and so on). Not written out. */
+  funcstat: string
 }
 
 function readPipeTable(path: string): Record<string, string>[] {
@@ -77,6 +85,29 @@ function aliasesFor(state: string, base: string, type: string): string[] {
   aliases.delete(base)
   return [...aliases]
 }
+
+/**
+ * Whether `row` (a same-name entry in the same state) is the town `kept` listed again, so it can be
+ * merged into `kept`. Only the same town, never a neighbour:
+ * - A statistical place (CDP) or a non-functioning place (Louisville city inside the Louisville metro
+ *   government) has no government of its own: it joins a same-name town in the same county within
+ *   SAME_TOWN_MILES or inside that town's radius.
+ * - Two governments are merged only when they are the same entity listed twice: same county, internal
+ *   points within TWIN_MILES and land areas within 10% (Hoboken city as a place and as a county
+ *   subdivision). Hopewell borough and the much larger Hopewell Township around it both stay.
+ */
+export function sameTown(kept: SameTownRow, row: SameTownRow): boolean {
+  if (kept.state !== row.state) return false
+  if (!kept.counties.some(c => row.counties.includes(c))) return false
+  const d = haversineMiles(kept, row)
+  const noGovernment = (row.kind === 'place' && STATISTICAL_PLACE_TYPES.has(row.type)) || row.funcstat === 'N'
+  if (noGovernment) return d < Math.max(SAME_TOWN_MILES, Math.sqrt(kept.landSqMi / Math.PI))
+  const small = Math.min(kept.landSqMi, row.landSqMi)
+  const large = Math.max(kept.landSqMi, row.landSqMi)
+  return d <= TWIN_MILES && (large === 0 || small / large >= TWIN_AREA_RATIO)
+}
+
+export type SameTownRow = Pick<Row, 'state' | 'counties' | 'type' | 'lat' | 'lon' | 'landSqMi' | 'kind' | 'funcstat'>
 
 function main(): void {
   const dir = process.argv[2]
@@ -122,7 +153,8 @@ function main(): void {
       lon,
       landSqMi: Number(field(r, 'ALAND_SQMI')),
       kind: 'cousub',
-      aliases: aliasesFor(state, base, type)
+      aliases: aliasesFor(state, base, type),
+      funcstat: field(r, 'FUNCSTAT')
     })
     cousubKept++
   }
@@ -157,16 +189,15 @@ function main(): void {
       lon,
       landSqMi: Number(field(r, 'ALAND_SQMI')),
       kind: 'place',
-      aliases: aliasesFor(state, base, type)
+      aliases: aliasesFor(state, base, type),
+      funcstat: field(r, 'FUNCSTAT')
     })
     placeCount++
   }
 
-  // Merge duplicates: two entries in one state that share a name (or alias) and whose centres are
-  // close are the same town. A New England or New Jersey city is often both a place and a county
-  // subdivision; Louisville is both a city and a consolidated metro government. Incorporated places
-  // win, then county subdivisions (real governments), then statistical places (CDPs), then the
-  // larger area; the loser's names become aliases of the winner.
+  // Merge duplicates: one town listed twice is kept once. Incorporated places win, then county
+  // subdivisions (real governments), then statistical places (CDPs), then the larger area; the
+  // loser's names become aliases of the winner. See sameTown for what counts as the same town.
   const rank = (r: Row) => r.kind === 'cousub' ? 1 : STATISTICAL_PLACE_TYPES.has(r.type) ? 2 : 0
   const preference = [...rows].sort((a, b) => rank(a) - rank(b) || b.landSqMi - a.landSqMi)
   const keptByKey = new Map<string, Row[]>()
@@ -174,10 +205,7 @@ function main(): void {
   let duplicates = 0
   const kept: Row[] = []
   for (const row of preference) {
-    const twin = keys(row).flatMap(k => keptByKey.get(k) ?? []).find((k) => {
-      const reach = Math.max(SAME_TOWN_MILES, Math.sqrt(k.landSqMi / Math.PI))
-      return haversineMiles(k, row) < reach
-    })
+    const twin = keys(row).flatMap(k => keptByKey.get(k) ?? []).find(k => sameTown(k, row))
     if (twin) {
       duplicates++
       for (const n of [row.name, ...row.aliases]) {
@@ -221,4 +249,5 @@ function main(): void {
   }, null, 2))
 }
 
-main()
+// Run only when invoked as a script, so tests can import sameTown without building anything.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()

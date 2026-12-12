@@ -14,6 +14,8 @@ export { normalizeName } from './normalize.js'
 export {
   DEFAULT_MAX_SEARCHES,
   DEFAULT_MAX_SEARCH_RADIUS_MILES,
+  MAX_SEARCH_RADIUS_MILES,
+  MAX_TOWNS,
   nearestNamedTown,
   planTownSearches,
   townArea,

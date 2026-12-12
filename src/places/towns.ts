@@ -3,7 +3,7 @@
 // clarify with the user, so no paid request is spent on a guess.
 
 import { getGazetteer, type Gazetteer, type Place } from './gazetteer.js'
-import { planTownSearches, type PlanOptions, type TownSearchPlan } from './plan.js'
+import { MAX_TOWNS, planTownSearches, type PlanOptions, type TownSearchPlan } from './plan.js'
 import { resolveTown, type TownQuery, type TownResolution } from './resolve.js'
 
 type Found = Extract<TownResolution, { status: 'found' }>
@@ -18,6 +18,7 @@ export function planSearchForTowns(
   options: PlanOptions & { gazetteer?: Gazetteer } = {}
 ): TownsPlanResult {
   if (inputs.length === 0) throw new Error('planSearchForTowns needs at least one town')
+  if (inputs.length > MAX_TOWNS) throw new RangeError(`planSearchForTowns takes at most ${MAX_TOWNS} towns`)
   const gaz = options.gazetteer ?? getGazetteer()
   const results = inputs.map(input => resolveTown(input, gaz))
   const resolved = results.filter((r): r is Found => r.status === 'found')

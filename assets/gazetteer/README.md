@@ -1,6 +1,6 @@
 # US towns with coordinates (from the Census Gazetteer)
 
-`places.tsv.gz` lists about 47,000 US towns with a point to search around. The server uses it to
+`places.tsv.gz` lists about 49,000 US towns with a point to search around. The server uses it to
 turn "Hamilton, NJ" into coordinates without calling a geocoding service, so there is nothing to
 pay for, rate-limit or leak. It is read from disk once, on first use (`src/places/gazetteer.ts`).
 
@@ -40,9 +40,14 @@ reads local files only, and the same inputs give a byte-identical output.
 - **County subdivisions:** only those with a working or legal government (functional status A, B, C
   or G): townships, and New England and New York towns. Statistical areas such as census county
   divisions are dropped; nobody names them, and they would make real town names ambiguous.
-- **Duplicates merged:** one town listed twice (a New Jersey or New England municipality appears as
-  both a place and a county subdivision) is kept once. Incorporated places win, then county
-  subdivisions, then CDPs; the other names become aliases.
+- **Duplicates merged:** only one town listed twice is kept once, never two neighbouring towns that
+  share a name. Two governments (a New Jersey or New England municipality appears as both a place and
+  a county subdivision) are the same town only when they are in the same county, their internal
+  points are within 1 mile and their land areas within 10%. A CDP, or a place whose government no
+  longer functions (Louisville city inside the Louisville metro government), joins a same-name town
+  in the same county within 5 miles or inside that town's radius. Incorporated places win, then
+  county subdivisions, then CDPs; the other names become aliases. A borough or village next to a
+  same-name township (Hopewell borough and Hopewell Township, Mercer County, NJ) stays as two towns.
 - **Aliases:** both parts of names such as "San Buenaventura (Ventura)", the first part of
   consolidated names ("Nashville" for "Nashville-Davidson"), plus "Boise" and "Honolulu".
 - **Counties:** Connecticut replaced its counties with planning regions after 2020; for those, and for

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   Gazetteer,
   haversineMiles,
+  MAX_SEARCH_RADIUS_MILES,
+  MAX_TOWNS,
   nearestNamedTown,
   normalizeName,
   planSearchForTowns,
@@ -152,5 +154,53 @@ describe('helpers', () => {
   it('measures distance', () => {
     // Seattle to Portland, Oregon: about 145 miles in a straight line.
     expect(haversineMiles({ lat: 47.62, lon: -122.35 }, { lat: 45.54, lon: -122.65 })).toBeCloseTo(144, -1)
+  })
+})
+
+// Review of PR #2, finding 3: the request cap and the radius limit must not be widened by callers.
+describe('planTownSearches limits', () => {
+  const far = [0, 1, 2, 3, 4].map(i => fakePlace(`T${i}`, 30 + i * 3, -100))
+
+  it.each([
+    [-1, 1],
+    [0, 1],
+    [2.7, 2],
+    [10, 3],
+    [Number.NaN, 3],
+    [Number.POSITIVE_INFINITY, 3]
+  ])('maxSearches %s plans %s searches', (maxSearches, expected) => {
+    const plan = planTownSearches(far, { maxSearches })
+    expect(plan.searches).toHaveLength(expected)
+    expect(plan.skipped).toHaveLength(5 - expected)
+  })
+
+  it('never plans a search wider than 100 miles', () => {
+    // Boston and Pittsburgh: one circle covering both would be about 250 miles wide.
+    const boston = fakePlace('Boston', 42.36, -71.06, 48)
+    const pittsburgh = fakePlace('Pittsburgh', 40.44, -79.98, 55)
+    for (const maxSearchRadiusMiles of [1000, Number.POSITIVE_INFINITY, Number.NaN, -5, 0]) {
+      const plan = planTownSearches([boston, pittsburgh], { maxSearchRadiusMiles })
+      expect(plan.searches).toHaveLength(2)
+      for (const s of plan.searches) expect(s.radiusMiles).toBeLessThanOrEqual(MAX_SEARCH_RADIUS_MILES)
+    }
+  })
+
+  it('passes the clamped limits through planSearchForTowns', () => {
+    const result = planSearchForTowns(['Boston, MA', 'Pittsburgh, PA'], { maxSearchRadiusMiles: 1000, maxSearches: -1 })
+    if (result.status !== 'planned') throw new Error('expected a plan')
+    expect(result.plan.searches).toHaveLength(1)
+    expect(result.plan.searches[0]?.radiusMiles).toBeLessThanOrEqual(MAX_SEARCH_RADIUS_MILES)
+    expect(result.plan.skipped).toHaveLength(1)
+  })
+})
+
+// Finding 4: the grouping is roughly cubic in the number of towns, so the list is capped.
+describe('town count limit', () => {
+  it(`rejects more than ${MAX_TOWNS} towns`, () => {
+    const many = Array.from({ length: MAX_TOWNS + 1 }, (_, i) => fakePlace(`M${i}`, 40 + i * 0.01, -72))
+    expect(() => planTownSearches(many)).toThrow(RangeError)
+    expect(planTownSearches(many.slice(0, MAX_TOWNS)).searches.length).toBeGreaterThan(0)
+    const names = Array.from({ length: MAX_TOWNS + 1 }, () => 'Ewing, NJ')
+    expect(() => planSearchForTowns(names)).toThrow(RangeError)
   })
 })
