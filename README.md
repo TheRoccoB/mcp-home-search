@@ -1,5 +1,39 @@
 # mcp-home-search
 
-An MCP server that lets ChatGPT and Claude search US homes for sale or rent by whatever criteria you give it, and tells you which criteria it applied, which it scored and which it could not verify.
+An MCP server that lets ChatGPT and Claude search US homes for sale or rent by whatever criteria you
+give it, and tells you which criteria it applied, which it scored and which it could not verify.
 
-Work in progress.
+Work in progress: the server runs with a placeholder `ping` tool while the search tools are built.
+
+## Run it locally
+
+Needs Node 22 or later and pnpm (versions pinned in `mise.toml`).
+
+```sh
+pnpm install
+pnpm dev            # http://127.0.0.1:3000/mcp, reloads on change
+# or
+pnpm build && pnpm start
+```
+
+- `GET /healthz` returns 200.
+- `POST /mcp` is the MCP endpoint (Streamable HTTP, stateless, JSON responses).
+- Settings come from environment variables; see `.env.example` and `src/config.ts`. Every paid
+  feature is off by default.
+
+Quick check with curl:
+
+```sh
+curl -s http://127.0.0.1:3000/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+## Checks
+
+```sh
+pnpm check          # lint, typecheck, tests, build
+```
+
+Tests cannot reach the network: `tests/setup/no-network.ts` blocks every connection that is not to
+loopback, and fails any test that tries.

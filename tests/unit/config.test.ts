@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { ConfigError, describeConfig, loadConfig } from '../../src/config.js'
+
+describe('loadConfig', () => {
+  it('has safe defaults: every paid feature off, caps at the free allowance', () => {
+    const config = loadConfig({})
+    expect(config.port).toBe(3000)
+    expect(config.bindHost).toBe('127.0.0.1')
+    expect(config.rentcast).toEqual({ enabled: false, apiKey: undefined, monthlyCap: 50, dailyCap: 15 })
+    expect(config.streetView).toEqual({ enabled: false, apiKey: undefined, dailyCap: 300 })
+    expect(config.auth).toEqual({ required: false, allowedEmails: [], mailMode: 'log' })
+    expect(config.allowedHosts).toEqual(expect.arrayContaining([
+      'localhost',
+      'homes.roccobalsamo.com',
+      'homes-dev.roccobalsamo.com'
+    ]))
+  })
+
+  it('reads values from the environment', () => {
+    const config = loadConfig({
+      PORT: '8080',
+      ALLOWED_HOSTS: 'Example.COM, .trycloudflare.com',
+      RENTCAST_ENABLED: 'true',
+      RENTCAST_API_KEY: '  test-key  ',
+      RENTCAST_MONTHLY_CAP: '10',
+      ALLOWED_EMAILS: 'a@example.com,B@example.com'
+    })
+    expect(config.port).toBe(8080)
+    expect(config.allowedHosts).toEqual(['example.com', '.trycloudflare.com'])
+    expect(config.rentcast).toEqual({ enabled: true, apiKey: 'test-key', monthlyCap: 10, dailyCap: 15 })
+    expect(config.auth.allowedEmails).toEqual(['a@example.com', 'b@example.com'])
+  })
+
+  it('rejects bad values instead of guessing', () => {
+    expect(() => loadConfig({ PORT: 'abc' })).toThrow(ConfigError)
+    expect(() => loadConfig({ PORT: '70000' })).toThrow(ConfigError)
+    expect(() => loadConfig({ RENTCAST_ENABLED: 'yes please' })).toThrow(ConfigError)
+    expect(() => loadConfig({ RENTCAST_MONTHLY_CAP: '-1' })).toThrow(ConfigError)
+    expect(() => loadConfig({ MAIL_MODE: 'carrier-pigeon' })).toThrow(ConfigError)
+  })
+
+  it('never shows secrets or the email allowlist when described', () => {
+    const config = loadConfig({
+      RENTCAST_API_KEY: 'rc-secret',
+      STREET_VIEW_API_KEY: 'sv-secret',
+      ALLOWED_EMAILS: 'someone@example.com'
+    })
+    const text = JSON.stringify(describeConfig(config))
+    expect(text).not.toContain('rc-secret')
+    expect(text).not.toContain('sv-secret')
+    expect(text).not.toContain('someone@example.com')
+    expect(text).toContain('(set)')
+  })
+})
