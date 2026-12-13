@@ -282,6 +282,24 @@ describe('runSearch: edges', () => {
     expect(output.total_found).toBe(4)
     expect(output.returned).toBe(2)
     expect(returned.map(l => l.id)).toEqual(output.homes.map(h => h.id))
+    // The model-visible summary states the same two numbers the widget header shows ("Top 2 of 4").
+    expect(output.summary).toBe('4 homes for rent matched every filter; the top 2 are shown. Say "4 matches, showing 2", not the number of listings fetched.')
+  })
+
+  it('summarises the match count with total_found and returned, never the listings fetched', () => {
+    const listings = [
+      ...[1, 2, 3].map(i => listing({ id: `s${i}`, city: 'Marfa', state: 'TX', price: 1000 + i })),
+      ...[1, 2, 3, 4].map(i => listing({ id: `x${i}`, city: 'Marfa', state: 'TX', price: 9000 + i }))
+    ]
+    const all = runSearch({ criteria: { ...base, limit: 10 }, listings }).output
+    expect(all.funnel.fetched).toBe(7)
+    expect(all.total_found).toBe(3)
+    expect(all.summary).toBe('3 homes for rent matched every filter, all shown. Say "3 matches", not the number of listings fetched.')
+    expect(all.summary).not.toMatch(/\b7\b/)
+    const one = runSearch({ criteria: { ...base, listing_type: 'sale', price: { max: 1001 } }, listings }).output
+    expect(one.summary).toBe('1 home for sale matched every filter, all shown. Say "1 match", not the number of listings fetched.')
+    const none = runSearch({ criteria: { ...base, price: { max: 10 } }, listings }).output
+    expect(none.summary).toBe('No homes for rent matched every filter.')
   })
 
   it('drops duplicate listings from overlapping requests', () => {

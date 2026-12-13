@@ -379,6 +379,21 @@ export function dropUnmeasuredEnrichment(plan: CriteriaPlan, homes: readonly Sco
   }
 }
 
+/**
+ * The match count in words, with the numbers the widget's header shows ("Top 4 of 7 homes for
+ * sale"): homes that passed every filter, and how many of them are shown. The model reads many
+ * counts (listings fetched, each funnel step); this one line is the one to repeat.
+ */
+export function matchSummary(totalFound: number, returned: number, listingType: NormalizedCriteria['listing_type']): string {
+  const what = listingType === 'rent' ? 'for rent' : 'for sale'
+  const homes = (n: number) => `${formatNumber(n)} ${n === 1 ? 'home' : 'homes'}`
+  if (totalFound === 0) return `No homes ${what} matched every filter.`
+  if (returned < totalFound) {
+    return `${homes(totalFound)} ${what} matched every filter; the top ${formatNumber(returned)} are shown. Say "${formatNumber(totalFound)} matches, showing ${formatNumber(returned)}", not the number of listings fetched.`
+  }
+  return `${homes(totalFound)} ${what} matched every filter, all shown. Say "${formatNumber(totalFound)} ${totalFound === 1 ? 'match' : 'matches'}", not the number of listings fetched.`
+}
+
 /** Notice added when hard filters leave nothing. */
 export const EMPTY_RESULT_NOTICE
   = 'No home passed every filter. The funnel shows how many homes each filter removed; suggest loosening the one that removed the most.'
@@ -424,6 +439,7 @@ export function runSearch(input: RunSearchInput): RunSearchResult {
     criteria_report: buildCriteriaReport(plan, returned),
     funnel,
     applied_filters: buildAppliedFilters(criteria, plan),
+    summary: matchSummary(kept.length, returned.length, criteria.listing_type),
     total_found: kept.length,
     returned: returned.length,
     capped,

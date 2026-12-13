@@ -149,6 +149,7 @@ export const SearchHomesOutputSchema = z.object({
   criteria_report: CriteriaReportSchema,
   funnel: FunnelSchema,
   applied_filters: AppliedFiltersSchema,
+  summary: z.string().describe('The match count in words, the same numbers the user sees in the widget. Use it when saying how many homes were found.'),
   total_found: z.number().int().min(0).describe('Homes that passed every hard filter, before the limit.'),
   returned: z.number().int().min(0),
   capped: z.boolean().describe('True when the source returned a full page (500 listings): the counts cover only those 500 and more homes may exist. Suggest a smaller area or price range.'),

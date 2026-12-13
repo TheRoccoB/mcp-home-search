@@ -134,10 +134,12 @@ describe('result checks catch a wrong answer', () => {
     out.homes![0]!.bedrooms = null
     out.criteria_report!.unverified = []
     out.funnel!.hard[1]!.removed += 1
+    out.summary = `${out.funnel!.fetched} homes for sale matched every filter, all shown.`
     const problems = checkResult({ args, expect: { status: 'ok' }, out, meta: r.meta }).join('\n')
     expect(problems).toMatch(/bedrooms is missing but not reported as unknown/)
     expect(problems).toMatch(/"pool" not reported as unverified/)
     expect(problems).toMatch(/funnel price: /)
+    expect(problems).toMatch(/summary ".*" does not state/)
   })
 
   it('keeps condos under a lot filter as not applicable, and flags a condo or a house reported the wrong way', async () => {

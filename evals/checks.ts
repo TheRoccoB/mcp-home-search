@@ -273,6 +273,12 @@ export function checkResult({ args, expect, out, meta }: CheckInput): string[] {
   }
   if (before !== out.total_found) problems.push(`total_found ${out.total_found}, funnel ends at ${before}`)
   if (homes.length !== Math.min(out.total_found, c.limit)) problems.push(`${homes.length} homes for total_found ${out.total_found} and limit ${c.limit}`)
+  // The model-visible count must be the one the widget shows: total_found matched, homes.length shown.
+  const counts = (out.summary ?? '').match(/\d[\d,]*/g)?.map(n => Number(n.replace(/,/g, ''))) ?? []
+  const expectedCounts = out.total_found === 0 ? [] : homes.length < out.total_found ? [out.total_found, homes.length] : [out.total_found]
+  if (!expectedCounts.every(n => counts.includes(n)) || counts.some(n => !expectedCounts.includes(n))) {
+    problems.push(`summary "${out.summary}" does not state ${expectedCounts.join(' and ') || 'no matches'}`)
+  }
   const softFunnel = funnel.soft.map(s => s.id)
   for (const id of scored) if (!softFunnel.includes(id)) problems.push(`scored ${id} missing from the funnel`)
   for (const s of funnel.soft) {
