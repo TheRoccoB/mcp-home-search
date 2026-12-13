@@ -42,7 +42,11 @@ function result(structured: object, meta?: Record<string, unknown>): CallToolRes
   }
 }
 
-export function registerTools(server: McpServer, services: AppServices): void {
+/**
+ * `toolMeta` is added to every tool's `_meta`: with login on and discovery open, the
+ * `securitySchemes` that tell the host each tool needs OAuth.
+ */
+export function registerTools(server: McpServer, services: AppServices, toolMeta: Record<string, unknown> = {}): void {
   server.registerTool(
     'search_homes',
     {
@@ -51,7 +55,7 @@ export function registerTools(server: McpServer, services: AppServices): void {
       inputSchema: SearchHomesInputSchema,
       outputSchema: SearchHomesToolOutputSchema,
       annotations: { ...READ_ONLY, openWorldHint: true },
-      _meta: { ...widgetToolMeta('Searching homes…', 'Homes found'), ...WIDGET_CALLABLE }
+      _meta: { ...widgetToolMeta('Searching homes…', 'Homes found'), ...WIDGET_CALLABLE, ...toolMeta }
     },
     async (args, extra) => {
       const out = await searchHomes(services, args, { signal: extra.signal })
@@ -67,7 +71,7 @@ export function registerTools(server: McpServer, services: AppServices): void {
       inputSchema: GetHomeDetailsInputSchema,
       outputSchema: GetHomeDetailsOutputSchema,
       annotations: { ...READ_ONLY, openWorldHint: true },
-      _meta: { ...widgetToolMeta('Loading home details…', 'Home details loaded'), ...WIDGET_CALLABLE }
+      _meta: { ...widgetToolMeta('Loading home details…', 'Home details loaded'), ...WIDGET_CALLABLE, ...toolMeta }
     },
     async (args, extra) => {
       const out = await getHomeDetails(services, args, { signal: extra.signal })
@@ -83,7 +87,7 @@ export function registerTools(server: McpServer, services: AppServices): void {
       inputSchema: EstimatePaymentInputSchema,
       outputSchema: EstimatePaymentOutputSchema,
       annotations: { ...READ_ONLY, openWorldHint: false },
-      _meta: WIDGET_CALLABLE
+      _meta: { ...WIDGET_CALLABLE, ...toolMeta }
     },
     async args => result(estimatePayment(args))
   )

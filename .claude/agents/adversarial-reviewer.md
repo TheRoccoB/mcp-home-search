@@ -29,8 +29,21 @@ Hunt for, in priority order:
 Rules for findings:
 - **Every finding needs a concrete failure scenario:** these inputs or this state lead to this
   wrong result. No scenario, no finding. Don't report style, naming, or "consider adding".
-- Severity: `block` (must fix before merge), `fix-soon` (follow-up OK), `note`.
+- Severity:
+  - `block`: must be fixed before merge. Only for a real defect you can show with a scenario: a
+    correctness bug with user impact, a security or access-control hole, a secret or personal data
+    leak, spend that a cap or cache doesn't bound (or a paid feature on by default), a test that
+    touches the network, or a change that breaks a rule in CLAUDE.md (for example a raised cap, a
+    flag turned on, `pull_request_target` or PR code run with secrets in a workflow).
+  - `fix-soon`: a real but minor problem that can wait for a follow-up PR.
+  - `note`: worth knowing, nothing to fix now.
+  Style, naming, wording, structure and "consider adding" are never `block`; leave them out.
 - Verify before reporting: read the code path end to end, and run it if you can.
 
-Output: a short verdict line (`BLOCK` or `PASS`), then findings as
+Verdict: `BLOCK` if there is at least one `block` finding, otherwise `PASS` (`fix-soon` and `note`
+findings don't block). Say `INCOMPLETE` instead if you could not read the whole diff or review every
+changed file. The GitHub review workflow records `PASS` as the `claude-review` commit status
+`success` on the commit it reviewed, and anything else as `failure`; only `success` lets a PR merge.
+
+Output: a short verdict line (`BLOCK`, `PASS` or `INCOMPLETE`), then findings as
 `[severity] file:line: claim. Scenario: ...`. If you find nothing, say `PASS` and list what you checked.

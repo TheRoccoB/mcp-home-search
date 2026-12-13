@@ -3,7 +3,8 @@ import type { AddressInfo } from 'node:net'
 import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js'
 import type { OAuthClientInformationMixed, OAuthClientMetadata, OAuthTokens } from '@modelcontextprotocol/sdk/shared/auth.js'
 import { createAuthFromConfig, type AuthRuntime } from '../../src/auth/index.js'
-import { loadConfig } from '../../src/config.js'
+import { loadConfig, type Config } from '../../src/config.js'
+import type { AppServices } from '../../src/search/index.js'
 import { createApp } from '../../src/server.js'
 import { Storage } from '../../src/storage/index.js'
 
@@ -23,7 +24,10 @@ export interface AuthTestServer {
   close(): Promise<void>
 }
 
-export async function startAuthServer(env: Record<string, string> = {}): Promise<AuthTestServer> {
+export async function startAuthServer(
+  env: Record<string, string> = {},
+  makeServices?: (config: Config) => AppServices
+): Promise<AuthTestServer> {
   const server: Server = http.createServer()
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -40,7 +44,7 @@ export async function startAuthServer(env: Record<string, string> = {}): Promise
   const storage = Storage.openInMemory()
   const auth = await createAuthFromConfig(config, { storage, log: line => logLines.push(line) })
   if (!auth) throw new Error('auth should be on')
-  server.on('request', createApp(config, undefined, auth.runtime))
+  server.on('request', createApp(config, makeServices?.(config), auth.runtime))
 
   const codeFor = (email: string): string | undefined => {
     const [local = '', domain = ''] = email.toLowerCase().split('@')
@@ -163,4 +167,25 @@ export class TestBrowser {
     this.remember(res)
     return res
   }
+}
+
+/**
+ * Runs the whole login (registration, PKCE authorize, emailed code, consent, token) for `email`
+ * and returns the access token.
+ */
+export async function loginForToken(server: AuthTestServer, email: string = INVITED): Promise<string> {
+  const { auth } = await import('@modelcontextprotocol/sdk/client/auth.js')
+  const provider = new TestOAuthProvider()
+  const serverUrl = `${server.base}/mcp`
+  if (await auth(provider, { serverUrl }) !== 'REDIRECT') throw new Error('expected a redirect to log in')
+  const browser = new TestBrowser(server.base)
+  const start = await browser.get(provider.authorizationUrl!)
+  const loginUrl = new URL(start.headers.get('location')!, server.base)
+  await browser.postJson('/api/auth/email-otp/send-verification-otp', { email, type: 'sign-in' })
+  const signIn = await browser.postJson('/api/auth/sign-in/email-otp', { email, otp: server.codeFor(email), oauth_query: loginUrl.search.slice(1) })
+  const consentUrl = new URL((await signIn.json() as { url: string }).url, server.base)
+  const consent = await browser.postJson('/api/auth/oauth2/consent', { accept: true, oauth_query: consentUrl.search.slice(1) })
+  const code = new URL((await consent.json() as { url: string }).url).searchParams.get('code')!
+  if (await auth(provider, { serverUrl, authorizationCode: code }) !== 'AUTHORIZED') throw new Error('token exchange failed')
+  return provider.tokens()!.access_token
 }
