@@ -166,6 +166,31 @@
     }
   }
 
+  // Contact links are built only from values of a known shape, never from the raw string: an email
+  // of plain address characters (no "?", "&", "%", "#", spaces or quotes), and a phone number of
+  // digits with the usual separators, sent as +<digits>. Anything else is shown as text only.
+  const EMAIL_RE = /^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/
+
+  function mailtoHref(v) {
+    if (typeof v !== 'string') return null
+    const email = v.trim()
+    if (email.length > 254 || !EMAIL_RE.test(email)) return null
+    return 'mailto:' + email
+  }
+
+  function telHref(v) {
+    if (typeof v !== 'string') return null
+    const raw = v.trim()
+    if (raw.length > 32 || !/^\+?[0-9 ().-]+$/.test(raw)) return null
+    const digits = raw.replace(/\D/g, '')
+    // US numbers (the listings are US homes): 10 digits, or 11 starting with the country code 1.
+    if (digits.length === 10 && raw[0] !== '+') return 'tel:+1' + digits
+    if (digits.length === 11 && digits[0] === '1') return 'tel:+' + digits
+    // Another country's number, written with its "+".
+    if (raw[0] === '+' && digits.length >= 8 && digits.length <= 15) return 'tel:+' + digits
+    return null
+  }
+
   function placeName(kind) {
     return PLACE_NAMES[kind] || String(kind).replace(/_/g, ' ')
   }
@@ -212,7 +237,13 @@
 
   function openLink(url) {
     const safe = safeUrl(url)
-    if (!safe) return
+    if (safe) openHref(safe)
+  }
+
+  // Opens an href that is already checked: an http(s) URL from safeUrl, or a mailto: or tel: link
+  // from mailtoHref or telHref. The host opens it (ui/open-link, or window.openai.openExternal in
+  // ChatGPT); without a host, or when the host refuses, a new window.
+  function openHref(safe) {
     const fallback = function () {
       window.open(safe, '_blank', 'noopener,noreferrer')
     }
@@ -224,7 +255,11 @@
     }
     const oa = openai()
     if (oa && typeof oa.openExternal === 'function') {
-      oa.openExternal({ href: safe })
+      try {
+        Promise.resolve(oa.openExternal({ href: safe })).catch(fallback)
+      } catch {
+        fallback()
+      }
       return
     }
     fallback()
@@ -484,33 +519,87 @@
     ])
   }
 
+  // A photo still being looked up when the result was sent (image.pending): the server answers 404
+  // until the photo is stored, so the slot tries again after each of these waits (ms) and shows
+  // "No photo available" after the last. The dev harness shortens them (scripts/widget-harness.ts).
+  const PHOTO_RETRY_MS = [2000, 3000, 5000, 8000, 10000, 15000, 20000, 30000]
+  const LOOKING_LABEL = 'Looking for a photo…'
+  // Per pending image URL, kept across re-renders (details and back): tries made, the URL that
+  // loaded, and whether it gave up.
+  const photoTries = new Map()
+
+  function retryUrl(url, n) {
+    const u = new URL(url)
+    u.searchParams.set('try', String(n))
+    return u.href
+  }
+
   function imageSlot(image, address) {
     const slot = h('div', { class: 'media' })
-    const placeholder = function () {
-      const label = image && image.kind === 'placeholder' && image.label ? image.label : 'No photo available'
+    const placeholder = function (label) {
       return h('div', { class: 'ph' }, [
         svg(['M3 10.5 12 3l9 7.5', 'M5 9.5V20h14V9.5', 'M10 20v-6h4v6']),
         h('span', { text: label })
       ])
     }
+    const finalLabel = image && image.kind === 'placeholder' && image.label ? image.label : 'No photo available'
     const url = image && (image.kind === 'street_view' || image.kind === 'photo') ? safeUrl(image.url) : null
     const fallbackLabel = image && image.kind === 'photo' ? 'Photo from web search' : 'Street view'
     if (!url) {
-      slot.appendChild(placeholder())
+      slot.appendChild(placeholder(finalLabel))
       return slot
     }
-    const img = h('img', {
-      src: url,
-      alt: (image.label || fallbackLabel) + (address ? ': ' + address : ''),
-      loading: 'lazy',
-      decoding: 'async',
-      referrerpolicy: 'no-referrer'
-    })
-    img.addEventListener('error', function () {
-      slot.replaceChildren(placeholder())
-    })
-    slot.appendChild(img)
-    slot.appendChild(h('span', { class: 'caption', text: image.label || fallbackLabel }))
+    let tries = null
+    if (image.kind === 'photo' && image.pending === true) {
+      tries = photoTries.get(url)
+      if (!tries) {
+        tries = { n: 0, loaded: null, gaveUp: false }
+        photoTries.set(url, tries)
+      }
+      if (tries.gaveUp) {
+        slot.appendChild(placeholder(finalLabel))
+        return slot
+      }
+    }
+    const caption = function () {
+      return h('span', { class: 'caption', text: image.label || fallbackLabel })
+    }
+    // first: the slot's own image, loaded lazily in place. Later tries load out of sight and
+    // replace the "looking" placeholder only once they have loaded.
+    const load = function (src, first) {
+      const img = h('img', {
+        alt: (image.label || fallbackLabel) + (address ? ': ' + address : ''),
+        loading: first ? 'lazy' : null,
+        decoding: 'async',
+        referrerpolicy: 'no-referrer'
+      })
+      img.addEventListener('load', function () {
+        if (tries) tries.loaded = src
+        if (!first && slot.isConnected) slot.replaceChildren(img, caption())
+      })
+      img.addEventListener('error', function () {
+        // Re-rendered meanwhile: the new slot carries on from the same count.
+        if (!first && !slot.isConnected) return
+        if (!tries || tries.n >= PHOTO_RETRY_MS.length) {
+          if (tries) tries.gaveUp = true
+          slot.replaceChildren(placeholder(finalLabel))
+          return
+        }
+        if (first) slot.replaceChildren(placeholder(LOOKING_LABEL))
+        const wait = PHOTO_RETRY_MS[tries.n]
+        tries.n++
+        setTimeout(function () {
+          if (slot.isConnected) load(retryUrl(url, tries.n), false)
+        }, wait)
+      })
+      img.src = src
+      if (first) slot.replaceChildren(img, caption())
+    }
+    if (tries && tries.loaded) load(tries.loaded, true)
+    else if (tries && tries.n > 0) {
+      slot.appendChild(placeholder(LOOKING_LABEL))
+      load(retryUrl(url, tries.n), false)
+    } else load(url, true)
     return slot
   }
 
@@ -1441,8 +1530,8 @@
     return h('div', null, [
       h('h3', { text: title }),
       c.name ? h('div', { text: c.name }) : null,
-      c.phone ? h('div', { class: 'muted', text: fmtPhone(c.phone) }) : null,
-      c.email ? h('div', { class: 'muted', text: c.email }) : null,
+      c.phone ? contactLine(fmtPhone(c.phone), telHref(c.phone), 'Call ') : null,
+      c.email ? contactLine(c.email, mailtoHref(c.email), 'Email ') : null,
       site
         ? h('div', null, h('button', {
             type: 'button',
@@ -1453,6 +1542,21 @@
           }, 'Website ↗'))
         : null
     ])
+  }
+
+  // A phone number or email address: a link when its value has a known shape (href from telHref
+  // or mailtoHref), otherwise plain text. The host opens the link, as for "See photos".
+  function contactLine(text, href, verb) {
+    if (!href) return h('div', { class: 'muted', text: text })
+    return h('div', null, h('a', {
+      'class': 'contact-link',
+      'href': href,
+      'aria-label': verb + text,
+      'onclick': function (event) {
+        event.preventDefault()
+        openHref(href)
+      }
+    }, text))
   }
 
   render()

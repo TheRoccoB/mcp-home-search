@@ -278,6 +278,21 @@ describe('home images', () => {
     expect(homeImage({ imageBaseUrl: null, photos }, { id: 'has photo' }).kind).toBe('placeholder')
   })
 
+  it('names the photo route, marked pending, for a home whose lookup is still queued or running', () => {
+    const photos = { hasPhoto: (id: string) => id === 'stored', pending: (id: string) => id === 'looking up' }
+    const base = 'https://homes.example.com'
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: false, photos }, { id: 'looking up' })).toEqual({
+      url: `${base}${HOME_PHOTO_PATH}/looking%20up`,
+      kind: 'photo',
+      label: 'Photo from web search',
+      pending: true
+    })
+    // A stored photo is never pending; a home not being looked up falls back as before.
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: false, photos }, { id: 'stored' }).pending).toBeUndefined()
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: false, photos }, { id: 'other' }).kind).toBe('placeholder')
+    expect(homeImage({ imageBaseUrl: null, photos }, { id: 'looking up' }).kind).toBe('placeholder')
+  })
+
   it('search results carry placeholder images in the widget _meta by default', async () => {
     const result = await withClient(fixtureServices(), c => c.callTool({
       name: 'search_homes',
@@ -302,6 +317,66 @@ describe('home images', () => {
       credit_url: 'https://www.openstreetmap.org/copyright'
     })
     expect(meta.homes.every(h => typeof h.latitude === 'number' && typeof h.longitude === 'number')).toBe(true)
+  })
+})
+
+// The widget's contact link builders, taken from its source and run on their own.
+function widgetContactHelpers(): { mailtoHref: (v: unknown) => string | null, telHref: (v: unknown) => string | null } {
+  const src = readFileSync(new URL('../../widget/src/widget.js', import.meta.url), 'utf8')
+  const start = src.indexOf('  const EMAIL_RE =')
+  const end = src.indexOf('  function placeName(')
+  expect(start).toBeGreaterThan(0)
+  expect(end).toBeGreaterThan(start)
+
+  return new Function(`${src.slice(start, end)}\nreturn { mailtoHref, telHref }`)() as ReturnType<typeof widgetContactHelpers>
+}
+
+describe('widget contact links', () => {
+  const { mailtoHref, telHref } = widgetContactHelpers()
+
+  it('makes a mailto: link only from a plain email address', () => {
+    expect(mailtoHref('agent.one+homes@example.com')).toBe('mailto:agent.one+homes@example.com')
+    expect(mailtoHref('  office@sub.example.com ')).toBe('mailto:office@sub.example.com')
+    for (const bad of [
+      'agent@example.com?cc=x@example.com',
+      'agent@example.com&body=hi',
+      'a%40b@example.com',
+      'agent@example.com#x',
+      'javascript:alert(1)//@example.com',
+      'two words@example.com',
+      '"q"@example.com',
+      'agent@localhost',
+      'agent@-example.com',
+      'agent@example..com',
+      '@example.com',
+      'agent@',
+      '',
+      `${'a'.repeat(65)}@example.com`,
+      42,
+      null,
+      undefined
+    ]) expect(mailtoHref(bad)).toBeNull()
+  })
+
+  it('makes a tel: link only from a phone number, as +<digits>', () => {
+    expect(telHref('2065550102')).toBe('tel:+12065550102')
+    expect(telHref('(206) 555-0102')).toBe('tel:+12065550102')
+    expect(telHref('206.555.0102')).toBe('tel:+12065550102')
+    expect(telHref('1-206-555-0102')).toBe('tel:+12065550102')
+    expect(telHref('+44 20 7946 0000')).toBe('tel:+442079460000')
+    for (const bad of [
+      '555-0102',
+      '2065550102 ext 4',
+      '206555010299',
+      'javascript:alert(1)',
+      '206;555;0102',
+      '+1 206 555 0102?x',
+      '+12',
+      '',
+      '1'.repeat(40),
+      2065550102,
+      null
+    ]) expect(telHref(bad)).toBeNull()
   })
 })
 

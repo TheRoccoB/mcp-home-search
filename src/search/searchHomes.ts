@@ -268,8 +268,9 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
     unverified: run.output.criteria_report.unverified.map(u => ({ label: u.label, freeText: u.id.includes('other:') }))
   })
 
-  // Photo lookups for the homes being returned, within a short time budget; a home whose lookup
-  // is still running shows the placeholder now and its photo on a later search. Never throws.
+  // Photo lookups for the homes being returned, within a short time budget. A home whose lookup is
+  // still queued or running gets its image URL marked pending (see homeImage): the widget asks the
+  // image route again until the photo is stored, or shows the placeholder. Never throws.
   if (services.photos && !services.syntheticListings) await services.photos.prepare(run.listings)
 
   const mapSource = enrichment?.source ?? null

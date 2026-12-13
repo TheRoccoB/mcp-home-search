@@ -9,8 +9,9 @@
 // Every search goes through the ledger and its caps (rolling day, all time) before it is sent, and
 // one search_homes call starts at most `perSearch` new lookups in total. Lookups are started only by
 // search_homes: it waits a short time budget for them, and the rest of its list carries on in the
-// background (4 at a time across all searches, each home once). The image route only serves what
-// is stored here and never starts one.
+// background (4 at a time across all searches, each home once). A home still queued or running
+// when the result is sent is reported as pending, so the result names its image URL and the widget
+// asks again until it is stored. The image route only serves what is stored here and never starts one.
 import type { Config } from '../config.js'
 import type { Listing } from '../core/index.js'
 import type { Storage } from '../storage/index.js'
@@ -40,6 +41,12 @@ export interface PhotoService {
   hasPhoto(id: string): boolean
   /** The stored photo, or null. Reads only: never starts a lookup. */
   photo(id: string): StoredPhoto | null
+  /**
+   * True while a lookup for this listing is queued or running, so its photo may be stored soon.
+   * Reads only. A search result is sent after a short wait, before the background lookups finish;
+   * this lets it name the image route for those homes, and the widget asks again until it loads.
+   */
+  pending(id: string): boolean
   /**
    * Queues lookups for listings with nothing stored yet (up to the per-search limit) and waits for
    * them up to the time budget. The rest carry on in the background. Never throws.
@@ -130,6 +137,10 @@ export class HomePhotos implements PhotoService {
       WHERE listing_id = ? AND status = 'found'`).get(id) as { content_type: string | null, bytes: Uint8Array | null, source: string | null } | undefined
     if (!row?.content_type || !row.bytes) return null
     return { contentType: row.content_type, bytes: row.bytes, source: row.source }
+  }
+
+  pending(id: string): boolean {
+    return this.inFlight.has(id) || this.queued.has(id)
   }
 
   /** Resolves when no lookup is queued or running (for tests and shutdown). */

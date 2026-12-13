@@ -22,7 +22,7 @@
   <label>Scenario <select id="scenario"></select></label>
   <label>Theme <select id="theme"><option>light</option><option>dark</option></select></label>
   <label>Width <select id="width"><option>360</option><option>420</option><option>600</option><option>760</option><option>1000</option></select></label>
-  <label>Images <select id="images"><option>off</option><option>on</option><option>broken</option><option>photo</option></select></label>
+  <label>Images <select id="images"><option>off</option><option>on</option><option>broken</option><option>photo</option><option>pending</option><option>pending-none</option></select></label>
   <label>Map <select id="map"><option>on</option><option>off</option><option>broken</option></select></label>
   <label><input type="checkbox" id="photos"> Photo links</label>
   <label><input type="checkbox" id="osm"> OSM credit</label>
@@ -56,6 +56,8 @@
     // the widget's own waits (see harnessWidgetHtml in scripts/widget-harness.ts).
     initDelay: Math.max(0, Number(params.get('init_delay')) || 0),
     slowMs: params.get('slow_ms'),
+    // Milliseconds between the widget's retries of a pending photo (see harnessWidgetHtml).
+    retryMs: params.get('retry_ms'),
     noHostMs: params.get('nohost_ms')
   }
   const harness = { cfg: cfg, log: [], initialized: false, initAnsweredAt: null, resultSent: false, links: [], messages: [], height: 0 }
@@ -181,6 +183,7 @@
 
   const widgetQuery = new URLSearchParams({ images: cfg.images, map: cfg.map, photos: cfg.photos ? '1' : '0' })
   if (cfg.slowMs) widgetQuery.set('slow_ms', cfg.slowMs)
+  if (cfg.retryMs) widgetQuery.set('retry_ms', cfg.retryMs)
   if (cfg.noHostMs) widgetQuery.set('nohost_ms', cfg.noHostMs)
   frame.src = '/widget.html?' + widgetQuery.toString()
 })()
