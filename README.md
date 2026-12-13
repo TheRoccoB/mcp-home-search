@@ -113,8 +113,8 @@ MCP server, built fresh for every request
        ├─ enrichment: places file on disk (OSM + NCES), no network src/enrich/
        ├─ home photos (off by default): Serper.dev, capped          src/photos/
        └─ criteria core: filters, scoring, funnel, report        src/core/ (pure functions)
-SQLite (node:sqlite): homes.sqlite holds the RentCast cache and ledger, daily usage totals and
-login data (when login is on); places.sqlite (read-only, built by `pnpm places:build`) holds the
+SQLite (node:sqlite): homes.sqlite holds the RentCast cache and ledger, the photo ledger and stored
+photos, alert state, daily usage totals and login data (when login is on); places.sqlite (read-only, built by `pnpm places:build`) holds the
 places and roads the map checks read
 ```
 
@@ -130,12 +130,14 @@ What one `search_homes` call does:
    borough and four townships) returns the candidates with their counties, and their type when two
    share a county ("Chester borough" and "Chester township"), and searches nothing.
 3. **Fetch.** Send RentCast only the place, sale or rent, and the price range (up to the stretch
-   ceiling). One broad query per area means more searches share a cached answer. A fresh cached
+   ceiling). The cache key is the place, sale or rent, and the price range, so searches in the same
+   area and price range share a cached answer whatever their other filters. A fresh cached
    answer (under 12 hours) is used first. Otherwise the ledger checks the daily and monthly caps, writes a row, and
    only then sends the request. When no request is allowed, an older cached copy is served and the
    result says so. One request returns at most 500 listings and each page is billed, so there is
-   no paging: when a response fills the page, the result says the counts come from the first 500
-   and suggests a smaller area or price range.
+   no paging: only the place and the price narrow the fetch, and property type, bedrooms and the
+   other filters run on the page of up to 500 that comes back. When a response fills the page, the
+   result says the counts come from the first 500 and suggests a smaller area or price range.
 4. **Filter locally**, one filter at a time: property type, bedrooms, bathrooms, size, lot size,
    year built, days on market, HOA fee, and the named towns inside a shared circle. The funnel
    counts what each one removed. A home missing a value for one of these (land with no bedroom
@@ -152,8 +154,9 @@ What one `search_homes` call does:
    on (to a park's outline, not its centre), and a quiet-street check from the home's road class and
    the distance to a major road. Answered from the places file on the server's own disk (no map
    service is called at run time; see "Map data" below). **The production data covers California
-   only** (schools: the whole US, from NCES): for a home anywhere else these checks come back "not
-   verified: map data covers California only", never "nothing nearby". Every home comes back "not
+   only** (schools: the whole US, from NCES, any level; level and quality are not checked): for a
+   home anywhere else these checks are listed as "Not verified", with the reason "Could not be
+   measured: map data covers California only", never "nothing nearby". Every home comes back "not
    verified" when the file is not installed. Map data is credited to OpenStreetMap contributors
    (ODbL) in the result and the widget, with its date.
 6. **Score and report.** Rank by soft criteria, label homes above the price maximum but under the
@@ -246,7 +249,7 @@ turning one on or raising a cap is a config change, never a code default.
 | Service | Brake in the code | Default |
 |---|---|---|
 | RentCast listings (billed per request past the free allowance; RentCast never cuts a key off) | Request ledger in SQLite. A row is written **before** each request, so a crash still counts. Rolling 31-day cap (covers any billing month) and rolling 24-hour cap; when either is hit, the client serves cached data only and the result says so. Responses cached 12 hours by normalized query, and identical requests in flight share one call. Home details never spend a request. | `RENTCAST_ENABLED=false`, 50 a month, 15 a day |
-| Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once, waiting at most about 2.5 s, the rest in the background); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days, a failure holds the home back 24 hours). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 per search |
+| Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once, waiting at most about 2.5 s, the rest in the background); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days, a failure holds the home back 24 hours). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 new lookups per search (only for the homes returned) |
 | Google Street View images | Feature flag and daily cap in config. The Google call is not built: the image route answers 404 while the flag is off and 501 if it is turned on, and the widget shows a placeholder. | Off |
 | Model evals (`codex exec`) | Every run is written before it starts to a per-user ledger outside the repo (`~/.local/state/mcp-home-search/`), under a lock; the runner stops at 20 runs in any 24 hours. Never runs in CI. | Run by hand |
 | Login mail | Caps per UTC day: in total, per address and per IP, checked before a code is created. `MAIL_MODE=log` prints the code to the server log and sends nothing. | Login off (`AUTH_REQUIRED=false`); 50 a day, 5 per address, 10 per IP |
@@ -392,6 +395,10 @@ Trade-offs made on purpose:
 - **Missing home features.** Stories, basement, garage and pool are not in the listing data. They
   are reported as unverified, not filtered.
 - **Coverage.** RentCast is not the full MLS; some homes on the big apps will be missing.
+- **Map checks are limited.** Only the first 50 homes that pass every hard filter (in result
+  order) are measured; the rest say "not checked". The nearest-place lookup searches the requested
+  distance (at least a quarter mile) and never beyond 5 miles; a place farther out is reported as
+  none within that distance.
 - **Straight-line distance**, not drive or walk time. "30 minutes from downtown" can only be
   approximated by miles, and is reported as an approximation.
 - **The funnel and RentCast.** Only the place, listing type and price go to RentCast; every other
@@ -402,7 +409,8 @@ Trade-offs made on purpose:
   result says the counts come from the first 500 listings and suggests narrowing the area or price.
 - **Map data covers California only.** Parks, groceries, transit, quiet street and the other map
   checks are measured only in California; schools come from NCES for the whole US. Elsewhere those
-  checks say "not verified", never "nothing nearby". More states is a rebuild of the places file
+  checks are listed as "Not verified" ("Could not be measured: map data covers California only"),
+  never "nothing nearby". There is no beach kind: "near the beach" is not verified anywhere. More states is a rebuild of the places file
   (see "Map data"), not a code change.
 - **The widget is vanilla JavaScript in one file**, with no framework; `pnpm widget:build` inlines
   its HTML, CSS and JS into `widget/widget.html`.
@@ -566,7 +574,7 @@ API banned the production server). It is built on a laptop and copied up separat
 
 **Coverage: California only for now.** OpenStreetMap places and roads are built for California;
 schools come from the NCES lists for the whole US. A home outside the covered area gets "not
-verified: map data covers California only" for parks, groceries, transit, quiet street and the
+verified" with the reason "Could not be measured: map data covers California only" for parks, groceries, transit, quiet street and the
 rest. The file records what it covers (a `coverage` meta row and a table of the 0.1-degree cells
 that hold roads), so adding states is a rebuild with a longer `--region` list, not a code change:
 

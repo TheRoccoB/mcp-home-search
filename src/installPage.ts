@@ -205,8 +205,8 @@ It is a demo: only invited email addresses can sign in.</p>
     and whether the home is on a quiet street.</li>
 </ul>
 <p>So in California each home comes back with measured distances. The distances to the places you asked for show on its card and rank the homes (they never remove one); a home's details list the nearest place of each kind.
-Outside California the listings still come back, but those criteria say "not verified: map data covers California only" (schools are still measured).
-There is no data for beaches, crime or school ratings, so such wishes are listed as not verified.</p>
+Outside California the listings still come back, but those criteria are listed as "Not verified", with the reason "Could not be measured: map data covers California only" (schools are still measured).
+Schools are any school of any level: level and quality are not checked. There is no data for beaches, crime or school ratings, so such wishes are listed as not verified, in California too.</p>
 
 <h2>Try asking</h2>
 <ul>

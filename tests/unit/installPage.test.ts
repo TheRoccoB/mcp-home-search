@@ -75,7 +75,7 @@ describe('install page HTML', () => {
 
   it('says where the data comes from and that map data covers California only', () => {
     const html = installPageHtml(options())
-    for (const text of ['RentCast', 'NCES', 'OpenStreetMap extract of California dated 2026-12-12', 'not verified: map data covers California only']) {
+    for (const text of ['RentCast', 'NCES', 'OpenStreetMap extract of California dated 2026-12-12', 'Could not be measured: map data covers California only']) {
       expect(html, text).toContain(text)
     }
     const prompts = html.slice(html.indexOf('<h2>Try asking</h2>'), html.indexOf('<h2>What to expect</h2>'))
