@@ -3,3 +3,5 @@
 31d0acc9533d6c4e04fdc12236e286641d51647a:.env.example:generic-api-key:11
 # False positive: a made-up Cloudflare Access audience tag ('aud0123...') in a unit test.
 c63fbde4de64f318020b23e9c0468c6eabfcbb3b:tests/unit/stats.test.ts:generic-api-key:210
+# Made-up Cloudflare Access audience tag in a test on the w22-monitor branch (not a secret; replaced there).
+5d19cd913d38b69fa1ea097402b967bf567767fe:tests/unit/stats.test.ts:generic-api-key:211
