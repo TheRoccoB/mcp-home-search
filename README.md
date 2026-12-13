@@ -431,7 +431,7 @@ server's public origin.
 ## Checks
 
 ```sh
-pnpm check          # lint, typecheck, unit and integration tests (518 tests in 41 files), build
+pnpm check          # lint, typecheck, unit and integration tests (519 tests in 41 files), build
 pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium (313 checks)
 tests/deploy/run.sh # the deploy scripts against the local Docker (26 checks)
 ```

@@ -136,6 +136,21 @@ describe('widget version in tool results', () => {
     expect((refused.structuredContent as { status: string }).status).toBe('refused')
     expect(refused._meta?.[WIDGET_META_KEY]).toMatchObject({ widget_version: WIDGET_VERSION })
   })
+
+  it('keeps it in the widget-only _meta, out of what the model reads', async () => {
+    await withClient(fixtureServices(), async (c) => {
+      const search = await c.callTool({ name: 'search_homes', arguments: SEATTLE })
+      const id = (search.structuredContent as { homes: { id: string }[] }).homes[0]?.id
+      const details = await c.callTool({ name: 'get_home_details', arguments: { id } })
+      const payment = await c.callTool({ name: 'estimate_payment', arguments: { price: 500000, down_payment_percent: 20, interest_rate_percent: 6.5 } })
+      for (const r of [search, details, payment]) {
+        expect(JSON.stringify(r.content)).not.toContain('widget_version')
+        expect(JSON.stringify(r.structuredContent)).not.toContain('widget_version')
+        expect(Object.keys(r._meta ?? {}).filter(k => k !== WIDGET_META_KEY)).toEqual([])
+      }
+      expect(payment._meta?.[WIDGET_META_KEY]).toBeUndefined()
+    })
+  })
 })
 
 describe('widget resource CSP', () => {
