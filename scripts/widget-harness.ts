@@ -31,6 +31,16 @@ export interface Scenario {
   title: string
   tool: 'search_homes' | 'get_home_details'
   args: Record<string, unknown>
+  /** Harness options this scenario always uses (they win over the page's query). */
+  options?: Partial<HarnessOptions>
+}
+
+const twoCities = {
+  locations: [{ city: 'Seattle', state: 'WA' }, { city: 'Austin', state: 'TX' }],
+  listing_type: 'sale',
+  bedrooms: { min: 3 },
+  mentioned_protected_characteristics: [],
+  limit: 8
 }
 
 const seattleFive = {
@@ -105,7 +115,19 @@ export const SCENARIOS: Record<string, Scenario> = {
     tool: 'search_homes',
     args: { locations: [{ city: 'Marfa', state: 'TX' }], listing_type: 'sale', mentioned_protected_characteristics: ['religion of the neighbors'] }
   },
-  'details': { title: 'Details called by the model', tool: 'get_home_details', args: { id: '$first-seattle' } }
+  'details': { title: 'Details called by the model', tool: 'get_home_details', args: { id: '$first-seattle' } },
+  'source-down': {
+    title: 'Listings service down',
+    tool: 'search_homes',
+    args: seattleFive,
+    options: { listings: 'fail' }
+  },
+  'source-partial': {
+    title: 'Listings service down for one city',
+    tool: 'search_homes',
+    args: twoCities,
+    options: { listings: 'partial' }
+  }
 }
 
 export interface HarnessOptions {
@@ -133,13 +155,38 @@ export interface HarnessOptions {
    * before it was added sent.
    */
   serverVersion: 'same' | 'newer' | 'older' | 'none'
+  /** The server commit results name (a short hex hash), or null for none, as in dev and tests. */
+  commit: string | null
+  /**
+   * ok: the fixtures answer; fail: every listings request fails, as when RentCast times out;
+   * partial: the first request of each search answers and the rest fail.
+   */
+  listings: 'ok' | 'fail' | 'partial'
 }
 
 function parseOptions(q: Record<string, unknown>): HarnessOptions {
   const images = q.images === 'on' || q.images === 'broken' || q.images === 'photo' ? q.images : 'off'
   const on = (v: unknown) => v === '1' || v === 'true' || v === true
   const serverVersion = q.server_version === 'newer' || q.server_version === 'older' || q.server_version === 'none' ? q.server_version : 'same'
-  return { images, photos: on(q.photos), osm: on(q.osm), capped: on(q.capped), map: q.map === 'off' || q.map === 'broken' ? q.map : 'on', serverVersion }
+  const commit = typeof q.commit === 'string' && /^[0-9a-f]{7,40}$/i.test(q.commit) ? q.commit : null
+  const listings = q.listings === 'fail' || q.listings === 'partial' ? q.listings : 'ok'
+  return { images, photos: on(q.photos), osm: on(q.osm), capped: on(q.capped), map: q.map === 'off' || q.map === 'broken' ? q.map : 'on', serverVersion, commit, listings }
+}
+
+/** A listings answer for a request that failed, as RentCastClient gives on a timeout. */
+function failedSearch(query: Parameters<ListingSource['search']>[0]): Awaited<ReturnType<ListingSource['search']>> {
+  return {
+    query: query as never,
+    queryKey: 'harness-failed',
+    listings: [],
+    source: 'none',
+    dataAsOf: null,
+    fullPage: false,
+    totalCount: null,
+    refused: null,
+    error: 'RentCast request timed out (harness)',
+    budget: null
+  }
 }
 
 const HANDSHAKE_LINE = 'const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }'
@@ -209,9 +256,15 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
           measure: async (listings, request, measureOptions) => ({ ...await base.enrichment.measure(listings, request, measureOptions), source: { ...OSM_SOURCE } })
         }
       : base.enrichment
-    const listings: ListingSource = options.capped
-      ? { search: async q => ({ ...await base.listings.search(q), fullPage: true }) }
-      : base.listings
+    let calls = 0
+    const listings: ListingSource = {
+      search: async (q) => {
+        calls++
+        if (options.listings === 'fail' || (options.listings === 'partial' && calls > 1)) return failedSearch(q)
+        const r = await base.listings.search(q)
+        return options.capped ? { ...r, fullPage: true } : r
+      }
+    }
     // The map's tiles come from this harness (a drawn grid), never from a real tile server.
     const mapTileUrl = options.map === 'off' ? null : `${origin}/${options.map === 'broken' ? 'no-tiles' : 'tiles'}/{z}/{x}/{y}.png`
     // Photo mode: every home "has" a stored photo; no lookup ever runs here.
@@ -230,7 +283,7 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
   }
 
   async function withClient<T>(options: HarnessOptions, fn: (client: Client) => Promise<T>): Promise<T> {
-    const server = buildMcpServer(services(options))
+    const server = buildMcpServer(services(options), {}, { commit: options.commit ?? undefined })
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
     const client = new Client({ name: 'widget-harness', version: '0.0.0' })
     await server.connect(serverSide)
@@ -299,7 +352,7 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
           res.status(404).json({ error: 'unknown scenario' })
           return
         }
-        res.json({ tool: s.tool, arguments: s.args, result: await callTool(s.tool, { ...s.args }, options) })
+        res.json({ tool: s.tool, arguments: s.args, result: await callTool(s.tool, { ...s.args }, { ...options, ...s.options }) })
         return
       }
       if (typeof body.name !== 'string' || !body.arguments || typeof body.arguments !== 'object') {

@@ -49,6 +49,8 @@
     osm: params.get('osm') === '1',
     capped: params.get('capped') === '1',
     serverVersion: params.get('server_version') || 'same',
+    commit: params.get('commit') || '',
+    listings: params.get('listings') || 'ok',
     bridge: params.get('bridge') === 'none' ? 'none' : 'mcp',
     // Milliseconds before answering ui/initialize (a slow host); slow_ms and nohost_ms shorten
     // the widget's own waits (see harnessWidgetHtml in scripts/widget-harness.ts).
@@ -68,7 +70,7 @@
 
   document.documentElement.setAttribute('data-theme', cfg.theme)
   frame.style.width = cfg.width + 'px'
-  const options = { images: cfg.images, map: cfg.map, photos: cfg.photos, osm: cfg.osm, capped: cfg.capped, server_version: cfg.serverVersion }
+  const options = { images: cfg.images, map: cfg.map, photos: cfg.photos, osm: cfg.osm, capped: cfg.capped, server_version: cfg.serverVersion, commit: cfg.commit, listings: cfg.listings }
 
   function send(msg) {
     frame.contentWindow.postMessage(msg, '*')

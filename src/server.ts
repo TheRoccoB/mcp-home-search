@@ -16,17 +16,18 @@ import { registerImageRoutes } from './images.js'
 import { INSTALL_IMAGE_DIR, installPublicUrl, registerInstallPage, repositoryUrlFromPackageJson } from './installPage.js'
 import { createServices, type AppServices } from './search/index.js'
 import { registerMonitorHostGate, registerStatsRoute, type StatsRouteOptions, type StatsSources } from './stats/index.js'
-import { registerTools } from './tools/index.js'
+import { registerTools, type ToolBuildInfo } from './tools/index.js'
 import { SERVER_NAME, SERVER_VERSION } from './version.js'
 import { registerWidget, widgetCsp } from './widget.js'
 
 // A fresh MCP server per request: the server is stateless, so nothing from one call can leak
 // into the next. `services` (listing source, caches, spend ledger) is built once per process.
 // `toolMeta` is added to every tool's _meta (the OAuth securitySchemes while discovery is open).
-export function buildMcpServer(services: AppServices, toolMeta: Record<string, unknown> = {}): McpServer {
+// `build.commit` is the server's short commit hash (config.commit), shown small in the widget.
+export function buildMcpServer(services: AppServices, toolMeta: Record<string, unknown> = {}, build: ToolBuildInfo = {}): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION })
   registerWidget(server, widgetCsp({ imageOrigin: services.imageBaseUrl, mapTileUrl: services.mapTileUrl ?? null }))
-  registerTools(server, services, toolMeta)
+  registerTools(server, services, toolMeta, build)
   return server
 }
 
@@ -120,7 +121,7 @@ export function createApp(config: Config, services: AppServices = createServices
 
   app.post('/mcp', async (req: Request, res: Response) => {
     if (config.logMcpRequests) logMcpRequest(req.body)
-    const server = buildMcpServer(services, toolMeta)
+    const server = buildMcpServer(services, toolMeta, { commit: config.commit?.slice(0, 7) })
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true

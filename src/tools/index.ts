@@ -24,13 +24,20 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: 
 // The widget may call these tools itself (details view, "search this area").
 const WIDGET_CALLABLE = { 'openai/widgetAccessible': true }
 
+/** What the server knows about its own build. */
+export interface ToolBuildInfo {
+  /** Short hash of the commit the server was built from; unset when unknown (dev, tests). */
+  commit?: string | undefined
+}
+
 /**
  * The tool result's widget-only `_meta`: the view's data plus the widget version this server
- * serves now. A widget built as an older version (a host that has not refreshed its copy of the
- * tool list) compares the two and tells the user a newer view is available.
+ * serves now and the server's commit. A widget built as an older version (a host that has not
+ * refreshed its copy of the tool list) compares the versions and tells the user a newer view is
+ * available; it shows both, small, under "How this search was performed". Never in `content`.
  */
-function widgetMeta(data: object): Record<string, unknown> {
-  return { [WIDGET_META_KEY]: { ...data, widget_version: WIDGET_VERSION } }
+function widgetMeta(data: object, build: ToolBuildInfo): Record<string, unknown> {
+  return { [WIDGET_META_KEY]: { ...data, widget_version: WIDGET_VERSION, server_commit: build.commit ?? null } }
 }
 
 /** Text content mirrors the structured result, for clients that read only `content`. */
@@ -46,7 +53,7 @@ function result(structured: object, meta?: Record<string, unknown>): CallToolRes
  * `toolMeta` is added to every tool's `_meta`: with login on and discovery open, the
  * `securitySchemes` that tell the host each tool needs OAuth.
  */
-export function registerTools(server: McpServer, services: AppServices, toolMeta: Record<string, unknown> = {}): void {
+export function registerTools(server: McpServer, services: AppServices, toolMeta: Record<string, unknown> = {}, build: ToolBuildInfo = {}): void {
   server.registerTool(
     'search_homes',
     {
@@ -59,7 +66,7 @@ export function registerTools(server: McpServer, services: AppServices, toolMeta
     },
     async (args, extra) => {
       const out = await searchHomes(services, args, { signal: extra.signal })
-      return result(out.structuredContent, widgetMeta(out.meta))
+      return result(out.structuredContent, widgetMeta(out.meta, build))
     }
   )
 
@@ -75,7 +82,7 @@ export function registerTools(server: McpServer, services: AppServices, toolMeta
     },
     async (args, extra) => {
       const out = await getHomeDetails(services, args, { signal: extra.signal })
-      return result(out.structuredContent, widgetMeta(out.meta))
+      return result(out.structuredContent, widgetMeta(out.meta, build))
     }
   )
 

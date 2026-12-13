@@ -19,6 +19,7 @@ RETURNS
 - How filtering works: only the location, sale or rent, and the price range (up to price_stretch_max) go to the listings source. Every other filter (property type, bedrooms, bathrooms, size, lot, year built, days on market, HOA) runs on this server, one after another, and the funnel shows how many homes each one removed. A home missing the value a filter needs is removed, except that lot size does not apply to condos and apartments: they are kept, and the home lists \`lot_size\` under \`not_applicable\`.
 - One request to the listings source returns at most 500 listings. When \`capped\` is true the area had more, and every count comes from the first 500: tell the user, and suggest a smaller area or a tighter price range.
 - status "refused" or "needs_clarification": nothing was searched; relay \`message\` to the user (for unclear towns, \`location_problems\` lists the candidates).
+- status "listings_unavailable": the listings service did not answer, so nothing was searched. Say so and suggest trying again in a minute; never tell the user there are no homes. \`listings_service_failed\` "part" on an "ok" result: part of the area could not be searched; say the results are incomplete.
 - \`synthetic_data\` true means the listings are made up for development: say so.
 
 KEY RULES
