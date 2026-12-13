@@ -208,7 +208,7 @@ async function serve(env: Record<string, string>, services?: AppServices): Promi
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 }
 
-const ACCESS_ENV = { ACCESS_TEAM_DOMAIN: 'example-team.cloudflareaccess.com', ACCESS_AUD: 'aud0123456789abcdef', MONITOR_HOST: 'homes-monitor.example.com' }
+const ACCESS_ENV = { ACCESS_TEAM_DOMAIN: 'example-team.cloudflareaccess.com', ACCESS_AUD: 'example-aud-tag-0123', MONITOR_HOST: 'homes-monitor.example.com' }
 
 describe('/stats route', () => {
   it('does not exist unless STATS_ENABLED is on', async () => {
