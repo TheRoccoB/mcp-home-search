@@ -7,7 +7,7 @@
 // Realtor.com holds because the full-size image and the page are never requested).
 //
 // Every search goes through the ledger and its caps (rolling day, all time) before it is sent, and
-// one search_homes call queues at most `perSearch` new lookups. Lookups are started only by
+// one search_homes call starts at most `perSearch` new lookups in total. Lookups are started only by
 // search_homes: it waits a short time budget for them, and the rest of its list carries on in the
 // background (4 at a time across all searches, each home once). The image route only serves what
 // is stored here and never starts one.

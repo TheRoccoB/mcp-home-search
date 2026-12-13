@@ -182,12 +182,13 @@ const envSchema = z.object({
   HOME_PHOTOS_ENABLED: bool(false),
   SERPER_API_KEY: secret,
   // Searches sent to Serper (every attempt counts, failed ones too): over a rolling 24 hours, over
-  // all time, and the most new lookups one search may queue. The default covers a full result list
-  // (search_homes returns at most 50 homes, MAX_LIMIT in src/core/schema.ts); the search waits
-  // about 2.5 s and the rest are looked up in the background, all within the two caps above.
+  // all time, and the most new lookups one search may start in total (the ones it waits for about
+  // 2.5 s plus the ones left to finish in the background), all within the two caps above. The range
+  // reaches a full result list (search_homes returns at most 50 homes, MAX_LIMIT in
+  // src/core/schema.ts); raising the default is the maintainer's call, made in config.
   HOME_PHOTOS_DAILY_CAP: int(100, 0, 10_000),
   HOME_PHOTOS_TOTAL_CAP: int(2000, 0, 100_000),
-  HOME_PHOTOS_PER_SEARCH: int(50, 0, 50),
+  HOME_PHOTOS_PER_SEARCH: int(12, 0, 50),
 
   // OpenStreetMap Overpass (free, rate-limited): enrichment for "near a park", "quiet street".
   OVERPASS_ENABLED: bool(true),

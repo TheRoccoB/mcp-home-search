@@ -377,6 +377,26 @@ describe('caps', () => {
     expect(searches(s)).toBe(8)
   })
 
+  it('with the default limit, starts at most 12 lookups per search in total, waited-for and background together', async () => {
+    const s = stub(async () => {
+      await new Promise(resolve => setTimeout(resolve, 15))
+      return new Response('{"images":[]}', { status: 200 })
+    })
+    const storage = Storage.openInMemory()
+    // A budget shorter than one lookup: the search returns with most of its share still queued.
+    const photos = new HomePhotos({ config: photoConfig(), storage, fetch: s.fetch, now: () => new Date('2026-06-01T12:00:00Z'), budgetMs: 5 })
+    expect(photoConfig().perSearch).toBe(12)
+    await photos.prepare(homes(50))
+    expect(searches(s)).toBeLessThan(12)
+    await photos.idle()
+    expect(searches(s)).toBe(12)
+    expect(photos.budget().total.used).toBe(12)
+    // The next search over the same list starts the next 12, never the rest of the list at once.
+    await photos.prepare(homes(50))
+    await photos.idle()
+    expect(searches(s)).toBe(24)
+  })
+
   it('waits only the time budget, then looks up the rest of the list in the background', async () => {
     let running = 0
     let peak = 0

@@ -226,7 +226,7 @@ turning one on or raising a cap is a config change, never a code default.
 | Service | Brake in the code | Default |
 |---|---|---|
 | RentCast listings (billed per request past the free allowance; RentCast never cuts a key off) | Request ledger in SQLite. A row is written **before** each request, so a crash still counts. Rolling 31-day cap (covers any billing month) and rolling 24-hour cap; when either is hit, the client serves cached data only and the result says so. Responses cached 12 hours by normalized query, and identical requests in flight share one call. Home details never spend a request. | `RENTCAST_ENABLED=false`, 50 a month, 15 a day |
-| Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once, waiting at most about 2.5 s, the rest in the background); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days, a failure holds the home back 24 hours). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 50 per search |
+| Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once, waiting at most about 2.5 s, the rest in the background); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days, a failure holds the home back 24 hours). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 per search |
 | Google Street View images | Feature flag and daily cap in config. The Google call is not built: the image route answers 404 while the flag is off and 501 if it is turned on, and the widget shows a placeholder. | Off |
 | OpenStreetMap Overpass (free, but rate-limited) | Hard caps on requests sent, counted in SQLite so a restart keeps them: per rolling hour, per rolling day and per search. A per-search time limit. Map checks only for the best 50 homes. Answers cached 30 days; identical queries share one request; one request at a time with a pause between; backs off after a failure; refuses oversized answers; a descriptive User-Agent. When a check fails, is capped or runs out of time, the criterion is reported as not verified instead of failing the search. | On in `DATA_MODE=live` (150 an hour, 1,000 a day, 10 per search, 12 s per search); unused in fixtures mode |
 | Model evals (`codex exec`) | Every run is written before it starts to a per-user ledger outside the repo (`~/.local/state/mcp-home-search/`), under a lock; the runner stops at 20 runs in any 24 hours. Never runs in CI. | Run by hand |
@@ -286,11 +286,17 @@ start), each `search_homes` call looks up photos for the homes it returns that h
   never starts a lookup. The caption says "Photo from web search": it may not be the current
   listing photo.
 - **Caps**: `HOME_PHOTOS_DAILY_CAP` (100, rolling 24 hours), `HOME_PHOTOS_TOTAL_CAP` (2,000, all
-  time, under Serper's one-off 2,500 free credits) and `HOME_PHOTOS_PER_SEARCH` (50, a full result
-  list). Every search sent counts, failed ones too. At most 4 lookups run at a time across all
-  searches and a search waits for them at most about 2.5 s; the rest of its list is looked up in the
-  background (each home once) and those photos show on the next search. A failure never fails the
-  search. A search that found nothing is not repeated for 30 days, a failed one for 24 hours.
+  time, under Serper's one-off 2,500 free credits) and `HOME_PHOTOS_PER_SEARCH` (12 new lookups
+  per search in total, waited-for and background together). Every search sent counts, failed ones
+  too. At most 4 lookups run at a time across all searches and a search waits for them at most about
+  2.5 s; the rest of its share is looked up in the background (each home once) and those photos show
+  on the next search. A failure never fails the search. A search that found nothing is not repeated
+  for 30 days, a failed one for 24 hours.
+- **A photo on every card**: a deployment that wants every home of a large result to get a photo
+  sets `HOME_PHOTOS_PER_SEARCH` as high as 50 (the most homes one search returns). Then one search
+  of 50 new homes can spend 50 Serper searches, half of the default daily cap of 100, and about 40
+  such searches use up the 2,000 all-time cap; the two caps still stop it, and photos stop showing
+  for new homes once either is reached.
 
 ### Usage page (`/stats`)
 
@@ -437,7 +443,7 @@ all with their defaults. Every paid feature and every optional page is off by de
 | Data | `DATA_MODE` (`fixtures` or `live`), `FIXTURES_DIR` |
 | RentCast | `RENTCAST_ENABLED` (false), `RENTCAST_MONTHLY_CAP` (50), `RENTCAST_DAILY_CAP` (15), `RENTCAST_BILLING_DAY` (11, read by `pnpm usage` only) |
 | Street View | `STREET_VIEW_ENABLED` (false), `STREET_VIEW_DAILY_CAP` (300) |
-| Home photos | `HOME_PHOTOS_ENABLED` (false), `HOME_PHOTOS_DAILY_CAP` (100), `HOME_PHOTOS_TOTAL_CAP` (2000), `HOME_PHOTOS_PER_SEARCH` (50) |
+| Home photos | `HOME_PHOTOS_ENABLED` (false), `HOME_PHOTOS_DAILY_CAP` (100), `HOME_PHOTOS_TOTAL_CAP` (2000), `HOME_PHOTOS_PER_SEARCH` (12) |
 | OpenStreetMap | `OVERPASS_ENABLED` (true), `OVERPASS_URL`, `OVERPASS_HOURLY_CAP` (150), `OVERPASS_DAILY_CAP` (1000), `OVERPASS_MAX_REQUESTS_PER_SEARCH` (10), `OVERPASS_SEARCH_TIMEOUT_MS` (12000) |
 | Usage page | `STATS_ENABLED` (false), `STATS_REQUIRE_ACCESS_HEADER` (true), `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` |
 | Login | `AUTH_REQUIRED` (false), `ALLOWED_EMAILS`, `PUBLIC_URL`, `MAIL_MODE` (`log`), `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `MAIL_FROM`, `MAIL_DAILY_CAP` (50), `MAIL_PER_ADDRESS_DAILY` (5), `MAIL_PER_IP_DAILY` (10), `AUTH_LIST_TOOLS_WITHOUT_TOKEN` (false), `AUTH_TOOL_CALL_CHALLENGE` (`tool-result`) |
