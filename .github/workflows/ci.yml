@@ -1,9 +1,9 @@
 name: ci
 
 # Lint, typecheck, unit tests and build on Node 22 (the minimum we support) and the pinned Node in
-# mise.toml, plus a secret scan of the whole history. Runs on every PR (drafts too: Actions minutes
-# are free on a public repo) and on every push to main. Never pull_request_target: PR code runs with
-# a read-only token and no secrets.
+# mise.toml, plus a secret scan (the commits a PR adds; all of main's history on a push to main).
+# Runs on every PR (drafts too: Actions minutes are free on a public repo) and on every push to
+# main. Never pull_request_target: PR code runs with a read-only token and no secrets.
 on:
   pull_request:
   push:
@@ -62,6 +62,11 @@ jobs:
           docker version --format 'docker {{.Server.Version}}' && docker compose version
       - run: tests/deploy/run.sh
 
+  # gitleaks over only what this run is responsible for (scripts/secret-scan.sh): on a PR, the
+  # commits it adds over its base; on a push to main, every commit reachable from main. Never other
+  # branches, so one branch's finding cannot fail every PR. The job name is a required check on main.
+  # Only SHAs reach the script, through env (never ${{ }} in run:); it validates them and fails when
+  # it cannot work out the range. The full fetch is needed to compute it.
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -73,4 +78,13 @@ jobs:
       - uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
         with:
           install_args: gitleaks
-      - run: gitleaks git --redact --no-banner --verbose
+      - name: gitleaks
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # On pull_request, the test merge commit checked out above; on push, the pushed commit.
+          MERGE_SHA: ${{ github.event_name == 'pull_request' && github.sha || '' }}
+          PUSH_SHA: ${{ github.event_name == 'push' && github.sha || '' }}
+          PUSH_REF: ${{ github.event_name == 'push' && github.ref || '' }}
+        run: scripts/secret-scan.sh
