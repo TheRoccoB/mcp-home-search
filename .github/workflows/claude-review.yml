@@ -12,7 +12,17 @@
 #   INCOMPLETE and fails the job, never as PASS. A diff over MAX_DIFF_LINES isn't reviewed by AI.
 # - Auth: the CLAUDE_CODE_OAUTH_TOKEN repo secret and this job's short-lived GITHUB_TOKEN. Without
 #   the secret the Claude step fails and the review is posted as INCOMPLETE.
+#
+# Verdict as a commit status: the job records its result as the `claude-review` commit status on the
+# exact PR head SHA it resolved at the start (steps.pr.outputs.head), so a later push has no status
+# and needs a new review. A ruleset on main requires it. Mapping (the last step, if: always()):
+#   pending  while the review runs
+#   success  only a PASS with the whole diff read, every changed file reviewed and no `block` finding
+#   failure  BLOCK, INCOMPLETE, a PASS that contradicts itself, any failed step, cancel or timeout
+# If the job dies before the last step, the status stays pending, which also blocks a merge.
+# scripts/review-pr.sh dispatches this and waits for the status.
 name: claude-review
+run-name: "claude-review PR #${{ inputs.pr }}"
 
 on:
   workflow_dispatch:
@@ -35,6 +45,7 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
+      statuses: write
     steps:
       - name: Resolve the PR
         id: pr
@@ -46,7 +57,19 @@ jobs:
           [[ "$PR" =~ ^[0-9]+$ ]] || { echo "bad PR number"; exit 1; }
           [ "$(gh pr view "$PR" --json state -q .state)" = OPEN ] || { echo "PR $PR is not open"; exit 1; }
           echo "number=$PR" >> "$GITHUB_OUTPUT"
-          echo "head=$(gh pr view "$PR" --json headRefOid -q .headRefOid)" >> "$GITHUB_OUTPUT"
+          head=$(gh pr view "$PR" --json headRefOid -q .headRefOid)
+          [[ "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "could not resolve the PR head"; exit 1; }
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+
+      - name: "Mark the reviewed commit: claude-review pending"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD: ${{ steps.pr.outputs.head }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api --silent "repos/$GH_REPO/statuses/$HEAD" -f state=pending -f context=claude-review \
+            -f description="Claude review running" -f target_url="$RUN_URL"
 
       - name: "Check out main (trusted: workflow, reviewer instructions, Claude config)"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,6 +117,8 @@ jobs:
           echo "long_lines=$(awk 'length > 2000 { n++ } END { print n + 0 }' review/pr.diff)" >> "$GITHUB_OUTPUT"
 
       - id: claude
+        # Below the job's 30 minutes, so a slow review fails this step and the status steps still run.
+        timeout-minutes: 24
         uses: anthropics/claude-code-action@5eb090f3c3afd701a0672cd32981197ca27688f6 # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -103,7 +128,7 @@ jobs:
             --max-turns 80
             --allowedTools "Read,Grep,Glob"
             --disallowedTools "Bash,Edit,Write,WebFetch,WebSearch,Read(./.git/**),Read(./pr-head/.git/**),Read(//proc/**),Read(//tmp/**),Read(//home/runner/work/_temp/**),Read(//home/runner/.*/**)"
-            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["PASS","BLOCK","INCOMPLETE"]},"diff_read":{"type":"boolean"},"files_reviewed":{"type":"array","items":{"type":"string","maxLength":1000},"maxItems":2000},"body":{"type":"string","maxLength":20000}},"required":["verdict","diff_read","files_reviewed","body"]}'
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["PASS","BLOCK","INCOMPLETE"]},"blocking_findings":{"type":"integer","minimum":0},"diff_read":{"type":"boolean"},"files_reviewed":{"type":"array","items":{"type":"string","maxLength":1000},"maxItems":2000},"body":{"type":"string","maxLength":20000}},"required":["verdict","blocking_findings","diff_read","files_reviewed","body"]}'
           prompt: |
             You are reviewing pull request #${{ steps.pr.outputs.number }} in ${{ github.repository }}.
 
@@ -122,23 +147,37 @@ jobs:
             Return your result as the structured output:
             - `diff_read`: true only if you read every line of review/pr.diff.
             - `files_reviewed`: every path from review/files.txt whose changes you reviewed, spelled exactly as listed there.
-            - `verdict`: PASS or BLOCK. Use INCOMPLETE if you couldn't read the whole diff or review every file (say why in body).
+            - `blocking_findings`: how many of your findings have severity `block`.
+            - `verdict`: BLOCK if blocking_findings is 1 or more, otherwise PASS (`fix-soon` and `note` findings don't
+              block). Use INCOMPLETE if you couldn't read the whole diff or review every file (say why in body).
             - `body`: the review comment in markdown: the findings in the reviewer format, then a short "Checked" list.
               Don't include the verdict line; it's added for you.
-            A PASS without the whole diff read and every file reviewed is posted as INCOMPLETE and fails.
+            A PASS without the whole diff read and every file reviewed is posted as INCOMPLETE and fails. A PASS with a
+            `block` finding is posted as BLOCK.
 
       - name: Post the review (no Claude in this step)
+        id: post
         # Also when the Claude step failed (no output): that's posted as INCOMPLETE, never silently skipped.
         if: ${{ !cancelled() && steps.diff.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ steps.pr.outputs.number }}
+          HEAD: ${{ steps.pr.outputs.head }}
           RESULT: ${{ steps.claude.outputs.structured_output }}
           OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
+          short=${HEAD:0:7}
+          # Posts the comment and records the verdict and the comment's URL for the status step.
+          post() {
+            local url
+            echo "verdict=$1" >> "$GITHUB_OUTPUT"
+            url=$(printf '**Claude review: %s** on commit %s\n\n%s\n' "$1" "$HEAD" "$2" | gh pr comment "$PR" --body-file -) \
+              || { echo "::error::could not post the review comment"; exit 1; }
+            echo "url=$(grep -oE '^https://github\.com/[^[:space:]]+$' <<<"$url" | head -1)" >> "$GITHUB_OUTPUT"
+          }
           incomplete() {
-            printf '**Claude review: INCOMPLETE**\n\n%s Dispatch another round, or review it by hand.\n' "$1" | gh pr comment "$PR" --body-file -
+            post INCOMPLETE "$1 Dispatch another round, or review it by hand."
             echo "::error::$1"; exit 1
           }
           jq -e 'type == "object"' >/dev/null 2>&1 <<<"$RESULT" || incomplete "The reviewer returned no result."
@@ -155,5 +194,49 @@ jobs:
             echo "::error::the review contained something that looks like a credential; not posting it"
             exit 1
           fi
-          printf '**Claude review: %s**\n\n%s\n' "$verdict" "$body" | gh pr comment "$PR" --body-file -
+          # Fail closed: a PASS that reports a blocking finding (count or a [block] line) is a BLOCK.
+          blocking=$(jq -r '.blocking_findings // 0' <<<"$RESULT")
+          if [ "$verdict" = PASS ] && { [ "$blocking" != 0 ] || grep -qiE '^[[:space:]]*([-*][[:space:]]*)?`?\[block\]' <<<"$body"; }; then
+            verdict=BLOCK
+            # shellcheck disable=SC2016 # literal backticks (markdown), not a command substitution
+            body=$(printf '%s\n\n_The reviewer said PASS but reported a `block` finding, so this is recorded as BLOCK._' "$body")
+          fi
+          now=$(gh pr view "$PR" --json headRefOid -q .headRefOid || echo unknown)
+          if [ "$now" != "$HEAD" ]; then
+            body=$(printf '%s\n\n_The PR head moved to %s during this review; this verdict applies to %s only. Review the new head again._' "$body" "${now:0:7}" "$short")
+          fi
+          post "$verdict" "$body"
           [ "$verdict" = PASS ] || { echo "::error::review verdict: $verdict"; exit 1; }
+
+      # Runs on success, failure, cancel and the Claude step's timeout. Only a posted PASS with every
+      # step green gives success; everything else is failure. Always on the SHA resolved at the start.
+      - name: "Record the verdict: claude-review status on the reviewed commit"
+        if: ${{ always() && steps.pr.outputs.head != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.number }}
+          HEAD: ${{ steps.pr.outputs.head }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB_STATUS: ${{ job.status }}
+          POST_OUTCOME: ${{ steps.post.outcome }}
+          VERDICT: ${{ steps.post.outputs.verdict }}
+          COMMENT_URL: ${{ steps.post.outputs.url }}
+        run: |
+          state=failure
+          case "$VERDICT" in
+            PASS) desc="PASS: no blocking findings" ;;
+            BLOCK) desc="BLOCK: findings to fix, see the review" ;;
+            INCOMPLETE) desc="INCOMPLETE: review did not finish" ;;
+            *) desc="Review failed or was cancelled ($JOB_STATUS), see the run" ;;
+          esac
+          if [ "$VERDICT" = PASS ]; then
+            if [ "$POST_OUTCOME" = success ] && [ "$JOB_STATUS" = success ]; then state=success; else desc="PASS posted but a step failed, see the run"; fi
+          fi
+          target=$RUN_URL
+          [[ "$COMMENT_URL" =~ ^https://github\.com/[^[:space:]]+$ ]] && target=$COMMENT_URL
+          now=$(gh pr view "$PR" --json headRefOid -q .headRefOid || echo unknown)
+          [ "$now" = "$HEAD" ] || desc="$desc; head moved to ${now:0:7}, review again"
+          echo "claude-review on $HEAD: $state ($desc)"
+          gh api --silent "repos/$GH_REPO/statuses/$HEAD" -f state="$state" -f context=claude-review \
+            -f description="${desc:0:140}" -f target_url="$target"
