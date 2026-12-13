@@ -2,7 +2,7 @@
 
 Two questions: does a model call `search_homes` with the right arguments, and is the tool's answer
 right? `pnpm evals` (or `npm run evals`) answers the second for every case and prints a pass-rate
-table; `pnpm evals --model` also answers the first for a capped subset. Both write
+table; `pnpm evals --model` also answers the first for a chosen subset. Both write
 [RESULTS.md](RESULTS.md).
 
 ## Cases (`cases/*.json`)
@@ -60,12 +60,20 @@ if any search ran. A run counts only if the model fetched this server's tool lis
 during it; otherwise it is marked invalid, because the model never had the tool. The shell is off;
 a run that used it anyway fails, and its reply is not saved.
 
-Every run is recorded before it starts in a per-user ledger outside the repo,
-`$XDG_STATE_HOME/mcp-home-search/codex-ledger.json` (or `~/.local/state/mcp-home-search/` when
-`XDG_STATE_HOME` is not set), under an exclusive lock, so every checkout and worktree on the machine
-shares one count and git cannot reset it. The runner stops at 20 runs in any 24 hours, and checks
-`codex --version` before reserving a run. The model layer never runs in CI or in tests. The last run's details are in
-`results/model-latest.json`.
+The model layer runs only when asked (`--model`, or `--only id,id` with `--model`), never in CI or in
+tests. It checks `codex --version` before the first run, so a missing CLI runs nothing. One
+invocation runs each selected case at most once, with no retries, so it makes at most one
+`codex exec` run per case (18 today); `--model-dry-run` prints the prompts and runs nothing. Each run
+is appended before it starts to a run log outside the repo,
+`$XDG_STATE_HOME/mcp-home-search/codex-runs.jsonl` (or `~/.local/state/mcp-home-search/` when
+`XDG_STATE_HOME` is not set): a record of when runs happened, which nothing reads to limit runs. The
+last run's details are in `results/model-latest.json`.
+
+There used to be a cap of 20 runs in any 24 hours, counted in a per-user ledger
+(`codex-ledger.json`, no longer read or written). It existed so that an unattended overnight agent
+could not spend the ChatGPT plan's Codex allowance by surprise. The maintainer removed it on
+2026-12-12: a full run is a small share of that allowance, and the cap mostly got in the way of
+rerunning after a change. The per-invocation limit above still keeps one command from looping.
 
 Each stored result keeps a fingerprint of its case (the prompt the model saw, `args`, `compare` and
 the expected status) and the run keeps one of the tool descriptions and input schemas

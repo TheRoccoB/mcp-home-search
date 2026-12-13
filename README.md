@@ -191,7 +191,7 @@ criteria report and the funnel arithmetic.
 | Buyer intake form (made-up persona) | 1 | 1 | 100% |
 | **Total** | 47 | 47 | 100% |
 
-**Model layer** (run by hand, capped at 20 runs a day): a real model gets the plain-English request
+**Model layer** (run by hand, never in CI): a real model gets the plain-English request
 with only this server's tools, through `codex exec`, and its first `search_homes` call is compared
 with the expected arguments. Last run 2026-12-13 (UTC): all 18 model cases, once each, with no
 reruns. Every run was valid: the model fetched this server's tool list each time. The earlier
@@ -232,7 +232,7 @@ turning one on or raising a cap is a config change, never a code default.
 | Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once, waiting at most about 2.5 s, the rest in the background); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days, a failure holds the home back 24 hours). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 per search |
 | Google Street View images | Feature flag and daily cap in config. The Google call is not built: the image route answers 404 while the flag is off and 501 if it is turned on, and the widget shows a placeholder. | Off |
 | OpenStreetMap Overpass (free, but rate-limited) | Hard caps on requests sent, counted in SQLite so a restart keeps them: per rolling hour, per rolling day and per search. A per-search time limit. Map checks only for the best 50 homes. Answers cached 30 days; identical queries share one request; one request at a time with a pause between; backs off after a failure; refuses oversized answers; a descriptive User-Agent. When a check fails, is capped or runs out of time, the criterion is reported as not verified instead of failing the search. | On in `DATA_MODE=live` (150 an hour, 1,000 a day, 10 per search, 12 s per search); unused in fixtures mode |
-| Model evals (`codex exec`) | Every run is written before it starts to a per-user ledger outside the repo (`~/.local/state/mcp-home-search/`), under a lock; the runner stops at 20 runs in any 24 hours. Never runs in CI. | Run by hand |
+| Model evals (`codex exec`, uses the ChatGPT plan's Codex allowance) | Only on `pnpm evals --model`, never in CI or tests. One invocation runs each model case at most once, with no retries. Each run is logged to a per-user file outside the repo (`~/.local/state/mcp-home-search/`). The earlier 20-runs-a-day cap was removed by the maintainer (see [evals/README.md](evals/README.md#model-layer-modelts-comparets)). | Run by hand |
 | Login mail | Caps per UTC day: in total, per address and per IP, checked before a code is created. `MAIL_MODE=log` prints the code to the server log and sends nothing. | Login off (`AUTH_REQUIRED=false`); 50 a day, 5 per address, 10 per IP |
 
 `pnpm usage` prints the RentCast ledger's counts next to the caps (rolling 31 days and 24 hours) and the count for the current billing period (`RENTCAST_BILLING_DAY`), and, once the photo ledger exists, home photo searches against `HOME_PHOTOS_DAILY_CAP` and `HOME_PHOTOS_TOTAL_CAP`. It opens the database read-only, needs no key, and refuses when there is no ledger in `DATA_DIR` rather than report zero; run it with the server's settings, since the caps shown are the shell's. RentCast's dashboard is the authority: the ledger cannot see requests made elsewhere with the same key.
@@ -491,7 +491,7 @@ is run by hand before a widget change.
 
 ```sh
 pnpm evals          # deterministic layer: pass-rate table, writes evals/RESULTS.md
-pnpm evals --model  # also asks a real model through the Codex CLI (capped, never in CI)
+pnpm evals --model  # also asks a real model through the Codex CLI (run by hand, never in CI)
 ```
 
 The latest pass rates are in [evals/RESULTS.md](evals/RESULTS.md). How the evals work is in
