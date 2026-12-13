@@ -236,6 +236,46 @@ describe('runSearch: edges', () => {
     expect(output.homes.map(h => h.id)).toEqual(['b1'])
   })
 
+  it('keeps condos and apartments under a lot-size filter, reported as not applicable', () => {
+    const listings = [
+      listing({ id: 'l1', city: 'Marfa', state: 'TX', price: 1500, propertyType: 'Single Family', lotSize: 6000 }),
+      listing({ id: 'l2', city: 'Marfa', state: 'TX', price: 1500, propertyType: 'Single Family', lotSize: 2000 }),
+      listing({ id: 'l3', city: 'Marfa', state: 'TX', price: 1500, propertyType: 'Single Family', lotSize: null }),
+      listing({ id: 'l4', city: 'Marfa', state: 'TX', price: 1500, propertyType: 'Condo', lotSize: null }),
+      listing({ id: 'l5', city: 'Marfa', state: 'TX', price: 1500, propertyType: 'Apartment', lotSize: null }),
+      listing({ id: 'l6', city: 'Marfa', state: 'TX', price: 1500, propertyType: 'Townhouse', lotSize: null })
+    ]
+    const { output } = runSearch({ criteria: { ...base, max_hoa: undefined, limit: 10, lot_size: { min: 5000 } }, listings })
+    expect(SearchHomesOutputSchema.parse(output)).toEqual(output)
+    expect(output.homes.map(h => h.id).sort()).toEqual(['l1', 'l4', 'l5'])
+    const step = output.funnel.hard.find(s => s.id === 'lot_size')
+    // l2 is too small; l3 (a house) and l6 (a townhouse) lack a lot size and are removed as before.
+    expect(step).toMatchObject({ remaining: 3, removed: 3, missing_removed: 2, unknown_kept: 0, not_applicable_kept: 2 })
+    expect(step?.label).toBe('lot 5,000+ sq ft (not applicable to condos and apartments, which are kept)')
+    expect(output.criteria_report.applied.find(a => a.id === 'lot_size')?.label).toBe(step?.label)
+    expect(output.applied_filters.lines).toContain(`Filter (by this server): ${step?.label}`)
+    expect(output.homes.find(h => h.id === 'l4')).toMatchObject({ not_applicable: ['lot_size'], unknown: [] })
+    expect(output.homes.find(h => h.id === 'l1')?.not_applicable).toEqual([])
+  })
+
+  it('applies a lot filter to every home, with the plain label, when the types searched have lots', () => {
+    const listings = [
+      listing({ id: 'k1', city: 'Marfa', state: 'TX', price: 1500, propertyType: 'Single Family', lotSize: 6000 }),
+      listing({ id: 'k2', city: 'Marfa', state: 'TX', price: 1500, propertyType: 'Condo', lotSize: null })
+    ]
+    const { output } = runSearch({ criteria: { ...base, max_hoa: undefined, property_types: ['Single Family'], lot_size: { min: 5000 } }, listings })
+    const step = output.funnel.hard.find(s => s.id === 'lot_size')
+    expect(step).toMatchObject({ label: 'lot 5,000+ sq ft', not_applicable_kept: 0 })
+    expect(output.homes.map(h => h.id)).toEqual(['k1'])
+  })
+
+  it('keeps today\'s rule for other fields: a condo with no bedroom count is still removed', () => {
+    const listings = [listing({ id: 'c1', city: 'Marfa', state: 'TX', price: 1500, propertyType: 'Condo', bedrooms: null })]
+    const { output } = runSearch({ criteria: { ...base, max_hoa: undefined, bedrooms: { min: 1 } }, listings })
+    expect(output.homes).toEqual([])
+    expect(output.funnel.hard.find(s => s.id === 'bedrooms')).toMatchObject({ missing_removed: 1, not_applicable_kept: 0 })
+  })
+
   it('applies the limit after ranking and reports the total', () => {
     const listings = [1, 2, 3, 4].map(i => listing({ id: `m${i}`, city: 'Marfa', state: 'TX', price: 1000 + i }))
     const { output, listings: returned } = runSearch({ criteria: base, listings })

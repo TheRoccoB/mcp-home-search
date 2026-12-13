@@ -30,7 +30,8 @@ steering written into `other_criteria` instead of being declared.
 Runs each case's `args` through the real handler (`searchHomes`) on the synthetic fixtures, with
 no network and no model. For every returned home it re-checks every hard filter from the
 arguments (location, property type, price and stretch label, every range, HOA, distances); a
-missing value passes only if the home lists that criterion as unknown. Location is judged from the
+missing value passes only if the home lists that criterion as unknown (a condo or apartment under a
+lot-size filter must list it as not applicable instead). Location is judged from the
 arguments, never from the circles the planner chose: a ZIP by ZIP, a point by its radius, a single
 town by name, and a town with a radius or a county, or one of several towns, by distance from the
 case's reference centre. Each such town must also have a planned circle within a few miles of

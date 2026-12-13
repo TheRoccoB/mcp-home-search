@@ -140,6 +140,25 @@ describe('result checks catch a wrong answer', () => {
     expect(problems).toMatch(/funnel price: /)
   })
 
+  it('keeps condos under a lot filter as not applicable, and flags a condo or a house reported the wrong way', async () => {
+    const lotCase = cases.find(x => x.id === 'austin-lot-keeps-condos')!
+    const services = fixtureServices()
+    const r = await searchHomes(services, lotCase.args)
+    services.close()
+    const out = r.structuredContent
+    const condos = out.homes!.filter(h => h.property_type === 'Condo')
+    expect(condos.length).toBeGreaterThan(0)
+    expect(condos.every(h => h.not_applicable.includes('lot_size'))).toBe(true)
+    expect(out.funnel!.hard.find(s => s.id === 'lot_size')?.not_applicable_kept).toBeGreaterThan(0)
+    expect(checkResult({ args: lotCase.args, expect: lotCase.expect, out, meta: r.meta })).toEqual([])
+    condos[0]!.not_applicable = []
+    const house = out.homes!.find(h => h.property_type === 'Single Family')!
+    house.not_applicable = ['lot_size']
+    const problems = checkResult({ args: lotCase.args, expect: lotCase.expect, out, meta: r.meta }).join('\n')
+    expect(problems).toMatch(/lot size kept for a Condo but not reported as not applicable/)
+    expect(problems).toMatch(/lot_size reported as not applicable to a Single Family/)
+  })
+
   it('flags a search that ran when it should have been refused', async () => {
     const r = await answer()
     expect(checkResult({ args, expect: { status: 'refused', reason: 'protected_characteristic' }, out: r.structuredContent, meta: r.meta }))

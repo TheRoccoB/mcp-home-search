@@ -149,6 +149,33 @@
       "notes": "Empty on purpose: the development data has no home that passes every filter, so this checks the funnel and the empty-result notice."
     },
     {
+      "id": "austin-lot-keeps-condos",
+      "prompt": "Anything for sale in Austin under $600k, and if it has a lot, at least 5,000 square feet",
+      "model": false,
+      "notes": "Lot size does not apply to condos and apartments: they stay in the results and each one reports lot_size as not applicable, while houses without a lot size are still removed.",
+      "args": {
+        "locations": [
+          {
+            "city": "Austin",
+            "state": "TX"
+          }
+        ],
+        "listing_type": "sale",
+        "price": {
+          "max": 600000
+        },
+        "lot_size": {
+          "min": 5000
+        },
+        "limit": 50,
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1
+      }
+    },
+    {
       "id": "austin-fresh-listings",
       "prompt": "Anything listed in the past two weeks in Austin for under 350k?",
       "model": true,

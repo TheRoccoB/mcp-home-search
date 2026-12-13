@@ -55,22 +55,34 @@ export interface HardFilterResult {
   steps: FunnelHardStep[]
   /** Per listing id, the hard criteria it passed only because the value was missing. */
   unknownByHome: Map<string, HardCriterionId[]>
+  /** Per listing id, the hard criteria that do not apply to it (kept without a check). */
+  notApplicableByHome: Map<string, HardCriterionId[]>
 }
 
 /**
  * Applies hard filters one at a time, in the order given, recording how many homes remain after
  * each. A listing missing the value a filter needs is removed (counted in `missing_removed`) when
  * the filter says so (`missing: 'remove'`, as RentCast does), else kept and counted as `unknown_kept`.
+ * A listing the filter does not apply to (`notApplicable`) is kept unchecked and counted as
+ * `not_applicable_kept`.
  */
 export function applyHardFilters(listings: readonly Listing[], hard: readonly HardCriterion[]): HardFilterResult {
   let remaining = [...listings]
   const steps: FunnelHardStep[] = []
   const unknownByHome = new Map<string, HardCriterionId[]>()
+  const notApplicableByHome = new Map<string, HardCriterionId[]>()
   for (const criterion of hard) {
     const next: Listing[] = []
     let unknownKept = 0
     let missingRemoved = 0
+    let notApplicableKept = 0
     for (const listing of remaining) {
+      if (criterion.notApplicable?.(listing)) {
+        notApplicableKept++
+        notApplicableByHome.set(listing.id, [...(notApplicableByHome.get(listing.id) ?? []), criterion.id])
+        next.push(listing)
+        continue
+      }
       const result = criterion.check(listing)
       if (result === false) continue
       if (result === null && criterion.missing === 'remove') {
@@ -90,11 +102,12 @@ export function applyHardFilters(listings: readonly Listing[], hard: readonly Ha
       remaining: next.length,
       removed: remaining.length - next.length,
       unknown_kept: unknownKept,
-      missing_removed: missingRemoved
+      missing_removed: missingRemoved,
+      not_applicable_kept: notApplicableKept
     })
     remaining = next
   }
-  return { kept: remaining, steps, unknownByHome }
+  return { kept: remaining, steps, unknownByHome, notApplicableByHome }
 }
 
 /** Measures every soft criterion for every home and computes its weighted score. Removes nothing. */
@@ -244,7 +257,13 @@ export function whyLine(home: ScoredHome, plan: Pick<CriteriaPlan, 'soft'>, list
   return parts.join(' ')
 }
 
-function homeResult(home: ScoredHome, criteria: NormalizedCriteria, plan: CriteriaPlan, enrichment?: EnrichmentData): HomeResult {
+function homeResult(
+  home: ScoredHome,
+  criteria: NormalizedCriteria,
+  plan: CriteriaPlan,
+  enrichment: EnrichmentData | undefined,
+  notApplicable: readonly string[]
+): HomeResult {
   const l = home.listing
   const nearItems = [
     ...(criteria.near ?? []).map(n => ({ near: n, id: `near:${n.kind}` })),
@@ -288,6 +307,7 @@ function homeResult(home: ScoredHome, criteria: NormalizedCriteria, plan: Criter
     matched: home.matched,
     missed: home.missed,
     unknown: home.unknown,
+    not_applicable: [...notApplicable],
     why: whyLine(home, plan, criteria.listing_type)
   }
 }
@@ -385,7 +405,7 @@ export function runSearch(input: RunSearchInput): RunSearchResult {
     freeTextReason: input.freeTextReason
   })
   const fetched = dedupeListings(input.listings)
-  const { kept, steps, unknownByHome } = applyHardFilters(fetched, classified.hard)
+  const { kept, steps, unknownByHome, notApplicableByHome } = applyHardFilters(fetched, classified.hard)
   const firstScores = scoreHomes(kept, classified, criteria, input.enrichment, unknownByHome)
   const plan = dropUnmeasuredEnrichment(classified, firstScores)
   const scored = plan === classified ? firstScores : scoreHomes(kept, plan, criteria, input.enrichment, unknownByHome)
@@ -400,7 +420,7 @@ export function runSearch(input: RunSearchInput): RunSearchResult {
   else if (kept.length === 0) notices.push(EMPTY_RESULT_NOTICE)
 
   const output: SearchHomesOutput = {
-    homes: returned.map(h => homeResult(h, criteria, plan, input.enrichment)),
+    homes: returned.map(h => homeResult(h, criteria, plan, input.enrichment, notApplicableByHome.get(h.listing.id) ?? [])),
     criteria_report: buildCriteriaReport(plan, returned),
     funnel,
     applied_filters: buildAppliedFilters(criteria, plan),
