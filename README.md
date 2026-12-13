@@ -50,12 +50,12 @@ summary of any criterion that could not be checked, a map with a numbered pin fo
 result cards in one sideways-scrolling row ("Show all" switches to a grid), then a collapsed "How
 this search was performed" section with the criteria chips, the funnel and the widget and server
 versions; also a details view, a town picker when a place is ambiguous, and an error (not "no
-homes") when the listings service did not answer. The only thing it loads from the network is the map's tile images (OpenStreetMap's
-public tiles by default; `MAP_TILE_URL` changes the server or, when empty, removes the map). It
-follows the host's light or dark theme, and credits OpenStreetMap wherever real map data
-(distances, place names, quiet-street verdicts) is shown. Home images are placeholders by default;
-with home photos turned on (see [Home photos](#home-photos)) a card shows a photo found by a web
-image search, served from this server.
+homes") when the listings service did not answer. The only thing it loads from the network is the
+map's tile images (OpenStreetMap's public tiles by default; `MAP_TILE_URL` changes the server or,
+when empty, removes the map). It follows the host's light or dark theme, and credits OpenStreetMap
+wherever real map data (distances, place names, quiet-street verdicts) is shown. Home images are
+placeholders by default; with home photos turned on (see [Home photos](#home-photos)) a card shows a
+photo found by a web image search, served from this server.
 
 The widget's address carries its version (`ui://widget/homes-v<N>.html`). Hosts keep the address
 from their last tool-list refresh, so every older address serves the current widget, and a widget
