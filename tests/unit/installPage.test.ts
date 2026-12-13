@@ -16,6 +16,7 @@ import {
 } from '../../src/installPage.js'
 import { createApp } from '../../src/server.js'
 import { startAuthServer, type AuthTestServer } from '../helpers/authServer.js'
+import { hostRequest } from '../helpers/hostRequest.js'
 
 async function listen(app: express.Express): Promise<{ base: string, close: () => Promise<void> }> {
   const server = await new Promise<Server>((resolve) => {
@@ -174,6 +175,38 @@ describe('install page in the app', () => {
     try {
       expect(await getWithHost(srv.base, '/', 'evil.example.org')).toBe(403)
       expect(await getWithHost(srv.base, '/', 'localhost')).toBe(200)
+    } finally {
+      await srv.close()
+    }
+  })
+
+  it('with the usage monitor on its own host: `/` is the install page on the main host and a redirect to /stats on the monitor host', async () => {
+    const config = loadConfig({
+      LOG_MCP_REQUESTS: 'false',
+      ALLOWED_HOSTS: 'homes.example.com',
+      PUBLIC_URL: 'https://homes.example.com',
+      MONITOR_URL: 'https://homes-monitor.example.com',
+      STATS_ENABLED: 'true',
+      ACCESS_TEAM_DOMAIN: 'example-team.cloudflareaccess.com',
+      ACCESS_AUD: 'example-aud-tag-0123',
+      MONITOR_HOST: 'homes-monitor.example.com'
+    })
+    const srv = await listen(createApp(config))
+    try {
+      const main = await hostRequest(srv.base, '/', { host: 'homes.example.com' })
+      expect(main.status).toBe(200)
+      expect(main.body).toContain('https://homes.example.com/mcp')
+      expect(main.body).toContain('href="https://homes-monitor.example.com/"')
+      expect((await hostRequest(srv.base, '/stats', { host: 'homes.example.com' })).status).toBe(404)
+      expect((await hostRequest(srv.base, '/stats.json', { host: 'homes.example.com' })).status).toBe(404)
+
+      const monitor = await hostRequest(srv.base, '/', { host: 'homes-monitor.example.com' })
+      expect(monitor.status).toBe(302)
+      expect(monitor.headers.location).toBe('/stats')
+      expect(monitor.body).not.toContain('/mcp')
+      for (const p of ['/mcp', '/install/step-1.png', '/img/home/x']) {
+        expect((await hostRequest(srv.base, p, { host: 'homes-monitor.example.com' })).status, p).toBe(404)
+      }
     } finally {
       await srv.close()
     }

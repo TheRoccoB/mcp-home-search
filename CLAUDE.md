@@ -23,8 +23,9 @@ This repo is **public**. Every push is visible at once.
 - `src/auth/` is login, behind `AUTH_REQUIRED` (off by default): better-auth with the `emailOTP`
   and `@better-auth/mcp` plugins (`createAuthFromConfig`, `mountAuthRoutes`, `requireAccessToken`),
   the email allowlist, the mail caps and the login and consent pages. See `docs/auth-research.md`.
-- `src/stats/` is the daily usage log and the `/stats` page (off by default, daily totals only, meant
-  to sit behind Cloudflare Access).
+- `src/stats/` is the daily usage log, the `/stats` usage monitor (off by default; counts against
+  caps and daily totals only; served on its own `MONITOR_HOST` behind Cloudflare Access) and the
+  optional usage alerts (`ALERT_WEBHOOK_URL`, empty by default).
 - `widget/` is the widget (sources in `widget/src/`, built file `widget/widget.html`, dev harness in
   `widget/dev/`); `src/images.ts` holds the image routes: stored home photos (`/img/home/:id`,
   read-only) and Street View (a 404 stub while the flag is off); `evals/`, `fixtures/`, `scripts/`

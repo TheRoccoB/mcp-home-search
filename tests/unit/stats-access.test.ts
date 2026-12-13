@@ -15,12 +15,14 @@ import {
   registerStatsRoute,
   type AccessKeyFetcher
 } from '../../src/stats/index.js'
+import { hostRequest } from '../helpers/hostRequest.js'
 
 // Every key here is generated in the test; the key fetcher is injected. No network.
 
 const TEAM = 'example-team.cloudflareaccess.com'
 const ISSUER = `https://${TEAM}`
 const AUD = 'aud0123456789abcdef'
+const MONITOR = 'homes-monitor.example.com'
 const NOW = Date.parse('2026-12-11T12:00:00Z')
 const nowS = NOW / 1000
 
@@ -129,7 +131,7 @@ describe('Access config', () => {
 
   it('accepts the team as a name, a host or an https URL, and rejects anything else', () => {
     for (const value of ['example-team', 'example-team.cloudflareaccess.com', 'https://Example-Team.cloudflareaccess.com/']) {
-      expect(loadConfig({ STATS_ENABLED: 'true', ACCESS_TEAM_DOMAIN: value, ACCESS_AUD: AUD }).stats.access)
+      expect(loadConfig({ STATS_ENABLED: 'true', ACCESS_TEAM_DOMAIN: value, ACCESS_AUD: AUD, MONITOR_HOST: MONITOR }).stats.access)
         .toEqual({ teamDomain: TEAM, aud: AUD })
     }
     for (const value of ['evil.example.com/x', 'team.evil.com', 'a b']) {
@@ -146,7 +148,7 @@ describe('/stats with Access verification', () => {
   })
 
   async function serve(f: AccessKeyFetcher): Promise<string> {
-    const config = loadConfig({ STATS_ENABLED: 'true', ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD })
+    const config = loadConfig({ STATS_ENABLED: 'true', ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, MONITOR_HOST: MONITOR })
     const app = express()
     registerStatsRoute(app, config, { dataMode: 'fixtures', rentcastEnabled: false }, { fetchAccessKeys: f, now: () => NOW })
     const server = await new Promise<Server>((resolve) => {
@@ -158,21 +160,21 @@ describe('/stats with Access verification', () => {
 
   it('serves the page for a valid token and refuses a header that is merely present', async () => {
     const base = await serve(fetcher(() => [main.jwk]))
-    const ok = await fetch(`${base}/stats`, { headers: { [ACCESS_HEADER]: token(good) } })
+    const ok = await hostRequest(base, '/stats', { host: MONITOR, headers: { [ACCESS_HEADER]: token(good) } })
     expect(ok.status).toBe(200)
-    expect(await ok.text()).toContain('Home search: usage')
+    expect(ok.body).toContain('Home search: usage')
 
     for (const value of ['x', 'token-checked-by-cloudflare', token({ ...good, aud: ['another-app-aud'] }), token(good, { key: other })]) {
-      const res = await fetch(`${base}/stats`, { headers: { [ACCESS_HEADER]: value } })
+      const res = await hostRequest(base, '/stats', { host: MONITOR, headers: { [ACCESS_HEADER]: value } })
       expect(res.status).toBe(403)
-      expect(await res.text()).not.toContain('Home search: usage')
+      expect(res.body).not.toContain('Home search: usage')
     }
   })
 
   it('refuses /STATS and /stats/ even with a valid token', async () => {
     const base = await serve(fetcher(() => [main.jwk]))
     for (const p of ['/STATS', '/Stats/', '/stats/']) {
-      expect((await fetch(`${base}${p}`, { headers: { [ACCESS_HEADER]: token(good) } })).status, p).toBe(404)
+      expect((await hostRequest(base, p, { host: MONITOR, headers: { [ACCESS_HEADER]: token(good) } })).status, p).toBe(404)
     }
   })
 
@@ -180,19 +182,19 @@ describe('/stats with Access verification', () => {
     const base = await serve(async () => {
       throw new Error('certs unreachable')
     })
-    const res = await fetch(`${base}/stats`, { headers: { [ACCESS_HEADER]: token(good) } })
+    const res = await hostRequest(base, '/stats', { host: MONITOR, headers: { [ACCESS_HEADER]: token(good) } })
     expect(res.status).toBe(503)
-    expect(await res.text()).not.toContain('Home search: usage')
+    expect(res.body).not.toContain('Home search: usage')
   })
 
   it('createApp with the real fetcher refuses a forged header without any network call', async () => {
-    const app = createApp(loadConfig({ LOG_MCP_REQUESTS: 'false', STATS_ENABLED: 'true', ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD }))
+    const app = createApp(loadConfig({ LOG_MCP_REQUESTS: 'false', STATS_ENABLED: 'true', ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, MONITOR_HOST: MONITOR }))
     const server = await new Promise<Server>((resolve) => {
       const s = app.listen(0, '127.0.0.1', () => resolve(s))
     })
     servers.push(server)
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
     // Not a JWT: refused before any key is needed.
-    expect((await fetch(`${base}/stats`, { headers: { [ACCESS_HEADER]: 'x' } })).status).toBe(403)
+    expect((await hostRequest(base, '/stats', { host: MONITOR, headers: { [ACCESS_HEADER]: 'x' } })).status).toBe(403)
   })
 })
