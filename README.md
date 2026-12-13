@@ -16,10 +16,9 @@ list, and the user is not told which one. This server treats every criterion exp
 
 It is a two-day build. Read the "Trade-offs" section before relying on it.
 
-> **Status, 2026-12-12 (UTC).** Works locally against synthetic development listings, and the
-> deploy path is tested against a local Docker. Not deployed yet, and not yet tried inside ChatGPT
-> or Claude. Login has not been tried with real mail, and no live RentCast search has
-> been run through the full server.
+> **Status, 2026-12-13 (UTC).** Deployed at `https://homes.roccobalsamo.com` behind a Cloudflare
+> Tunnel, with login on for an allowlist of email addresses. Tested end to end in ChatGPT, with
+> live RentCast searches; barely tested in Claude.
 
 ## Contents
 
@@ -31,7 +30,7 @@ It is a two-day build. Read the "Trade-offs" section before relying on it.
 6. [Security and cost controls](#6-security-and-cost-controls)
 7. [Trade-offs and what comes next](#7-trade-offs-and-what-comes-next)
 8. [How this maps to job search](#8-how-this-maps-to-job-search)
-9. [Run it locally](#run-it-locally), [Settings](#settings), [Checks](#checks), [Evals](#evals),
+9. [Run it locally](#run-it-locally), [Settings](#settings), [Checks](#checks), [Review](#review), [Evals](#evals),
    [Deploy](#deploy), [Usage monitor](#usage-monitor-stats)
 
 ## 1. What it is and how to install it
@@ -64,8 +63,8 @@ that sees results from a newer version asks the user to refresh the tools.
 
 ### Install in ChatGPT and Claude
 
-> **Placeholder.** No public deployment exists yet, so there is no address to install. When there
-> is one, it will be listed here, behind an email login for an allowlist (`AUTH_REQUIRED`, below).
+The production server is at `https://homes.roccobalsamo.com`: its front page has the ChatGPT install
+steps. Only invited email addresses can sign in (`AUTH_REQUIRED`, below).
 
 To try it against your own copy:
 
@@ -98,6 +97,9 @@ ChatGPT / Claude
       │  MCP over Streamable HTTP, POST /mcp (stateless)
       ▼
 Express app ── Host header allowlist ── /healthz, /stats (off by default), login routes (off by default)
+  ├─ /                install page (when PUBLIC_URL or PUBLIC_BASE_URL is set)  src/installPage.ts
+  ├─ /img/home/:id    stored home photos, read-only                         src/images.ts
+  └─ /mcp ── rate limit (per user, or per address without a token)          src/rateLimit.ts
       │
       ▼
 MCP server, built fresh for every request
@@ -109,6 +111,7 @@ MCP server, built fresh for every request
        ├─ listings: RentCast client or fixtures                  src/rentcast/
        │    └─ response cache, request ledger, spend caps
        ├─ enrichment: places file on disk (OSM + NCES), no network src/enrich/
+       ├─ home photos (off by default): Serper.dev, capped          src/photos/
        └─ criteria core: filters, scoring, funnel, report        src/core/ (pure functions)
 SQLite (node:sqlite): homes.sqlite holds the RentCast cache and ledger, daily usage totals and
 login data (when login is on); places.sqlite (read-only, built by `pnpm places:build`) holds the
@@ -183,9 +186,9 @@ search has many criteria, and in how much it tells you about what it did.
 | Austin, 3+ beds under $500k | 982 | 30, with the earlier Seattle filters still attached | 407 | *Placeholder.* Each call is stateless, so nothing carries over (checked by the no-leak eval) |
 | Marfa, TX under $300k | 44 | 0, with pool, 3 beds and garage carried over from earlier searches | 38 | *Placeholder* |
 
-The "This server" counts are left as placeholders on purpose: tonight the server runs on synthetic
-listings, and a count from made-up data would not be comparable. They will be filled in from a run
-on real RentCast data.
+The "This server" counts are still placeholders: they came from synthetic development listings, and
+a count from made-up data is not comparable. They will be filled in from a run on real RentCast data
+(production now searches RentCast live).
 
 ## 5. Eval results
 
@@ -198,12 +201,12 @@ criteria report and the funnel arithmetic.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
-| Arguments | 33 | 33 | 100% |
+| Arguments | 34 | 34 | 100% |
 | Fair housing | 11 | 11 | 100% |
 | No leak between searches | 1 | 1 | 100% |
 | Never empty on soft criteria | 1 | 1 | 100% |
 | Buyer intake form (made-up persona) | 1 | 1 | 100% |
-| **Total** | 47 | 47 | 100% |
+| **Total** | 48 | 48 | 100% |
 
 **Model layer** (run by hand, capped at 20 runs a day): a real model gets the plain-English request
 with only this server's tools, through `codex exec`, and its first `search_homes` call is compared
@@ -256,6 +259,10 @@ Other controls:
   connection, DNS lookup and fetch, and fails the test even if the code catches the error.
 - **Default data is synthetic.** `DATA_MODE=fixtures` serves made-up listings and made-up map
   measurements with no key and no network. Every result then says `synthetic_data: true`.
+- **Rate limit on `/mcp`**: a fixed one-minute window kept in memory, 120 requests a minute per
+  signed-in user (`MCP_RATE_LIMIT_PER_USER`) and 300 a minute per address for requests without a
+  valid token (`MCP_RATE_LIMIT_PER_IP`). Past it, HTTP 429 with `Retry-After`. It only stops floods:
+  spend is bounded by each paid service's own caps.
 - **Host allowlist** on every route but `/healthz` (DNS rebinding protection). The app binds
   `127.0.0.1` and is meant to be reached through a tunnel.
 - **Errors without internals.** A malformed request gets a short JSON-RPC error, never a stack
@@ -393,6 +400,12 @@ Trade-offs made on purpose:
   limit sooner.
 - **One page of 500 per query, no paging.** Each page is billed. When a query fills the page, the
   result says the counts come from the first 500 listings and suggests narrowing the area or price.
+- **Map data covers California only.** Parks, groceries, transit, quiet street and the other map
+  checks are measured only in California; schools come from NCES for the whole US. Elsewhere those
+  checks say "not verified", never "nothing nearby". More states is a rebuild of the places file
+  (see "Map data"), not a code change.
+- **The widget is vanilla JavaScript in one file**, with no framework; `pnpm widget:build` inlines
+  its HTML, CSS and JS into `widget/widget.html`.
 - **Daily totals only on `/stats`**, so there is no per-user view. That is deliberate.
 
 What comes next, roughly in order:
@@ -401,10 +414,11 @@ What comes next, roughly in order:
    server's column in the comparison table.
 2. Rerun the model layer whenever the tool description or a model case changes. The 2026-12-13 run
    confirmed the crime-and-safety and buyer intake fixes, but each case ran only once.
-3. Deploy behind the tunnel, turn on login, and test in new chats in both ChatGPT and Claude.
+3. Test in Claude as thoroughly as in ChatGPT.
 4. A photo and description source, which closes the biggest gap.
-5. More enrichment: drive and walk times from a routing service, school data, noise.
-6. The map in the widget, and Street View images behind their own cap.
+5. More enrichment: drive and walk times from a routing service, school ratings, noise, and map
+   data beyond California.
+6. Street View images behind their own cap.
 
 ## 8. How this maps to job search
 
@@ -476,7 +490,7 @@ all with their defaults. Every paid feature and every optional page is off by de
 
 | Group | Settings |
 |---|---|
-| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS`, `MCP_RATE_LIMIT_PER_USER` (120 requests a minute per signed-in user; 0 is off), `MCP_RATE_LIMIT_PER_IP` (300 a minute per address for requests without a valid token; 0 is off), `PUBLIC_BASE_URL` (image origin for the widget), `MONITOR_URL` (optional usage monitor link on `/`), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
+| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS` (true: one log line per MCP message with its method, plus the tool name or resource URI; never arguments or results), `GIT_COMMIT` or `GIT_SHA` (the commit shown on the usage monitor; the Dockerfile sets `GIT_SHA`), `MCP_RATE_LIMIT_PER_USER` (120 requests a minute per signed-in user; 0 is off), `MCP_RATE_LIMIT_PER_IP` (300 a minute per address for requests without a valid token; 0 is off), `PUBLIC_BASE_URL` (image origin for the widget), `MONITOR_URL` (optional usage monitor link on `/`), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
 | Data | `DATA_MODE` (`fixtures` or `live`), `FIXTURES_DIR` |
 | RentCast | `RENTCAST_ENABLED` (false), `RENTCAST_MONTHLY_CAP` (50), `RENTCAST_DAILY_CAP` (15), `RENTCAST_BILLING_DAY` (11, read by `pnpm usage` only) |
 | Street View | `STREET_VIEW_ENABLED` (false), `STREET_VIEW_DAILY_CAP` (300) |
@@ -502,6 +516,13 @@ Tests cannot reach the network: `tests/setup/no-network.ts` blocks every connect
 loopback, and fails any test that tries. CI runs `pnpm check` (which includes the deterministic
 evals), shellcheck and the deploy test, and gitleaks. `pnpm widget:check` needs a local Chromium and
 is run by hand before a widget change.
+
+## Review
+
+Every pull request gets CI and an adversarial AI review: `scripts/review-pr.sh <pr>` dispatches
+`.github/workflows/claude-review.yml`, which always runs from `main` with read-only tools and records
+a `claude-review` commit status on the PR's exact head commit. A later push needs a new review. A
+human merges. The rules agents follow in this repo are in [CLAUDE.md](CLAUDE.md).
 
 ## Evals
 
@@ -530,7 +551,7 @@ Production runs as a container on a small server behind a Cloudflare Tunnel. The
   `PRAGMA integrity_check`, with rotation.
 
 Secrets reach the server only through 1Password's `op run` at deploy time (`AUTH_SECRET`,
-`RENTCAST_API_KEY`, `SMTP_PASSWORD`, `STREET_VIEW_API_KEY`, `SERPER_API_KEY`); every other setting comes from a
+`RENTCAST_API_KEY`, `SMTP_PASSWORD`, `STREET_VIEW_API_KEY`, `SERPER_API_KEY`, `ALERT_WEBHOOK_URL`); every other setting comes from a
 private settings file whose names must appear in `.env.example`. The script refuses a feature that
 is turned on without its secret, and never turns anything on by itself.
 
