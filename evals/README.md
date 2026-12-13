@@ -65,3 +65,9 @@ Every run is recorded before it starts in a per-user ledger outside the repo,
 shares one count and git cannot reset it. The runner stops at 20 runs in any 24 hours, and checks
 `codex --version` before reserving a run. The model layer never runs in CI or in tests. The last run's details are in
 `results/model-latest.json`.
+
+Each stored result keeps a fingerprint of its case (the prompt the model saw, `args`, `compare` and
+the expected status) and the run keeps one of the tool descriptions and input schemas
+(`fingerprint.ts`). When either no longer matches, RESULTS.md marks the result "stale" and says the
+run is out of date: it needs `pnpm evals --model` again before its pass rate means anything. The
+fingerprints of the 2026-12-12 run were filled in afterwards from the commit that recorded it.

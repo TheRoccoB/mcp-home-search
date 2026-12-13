@@ -189,14 +189,14 @@ describe('search_homes', () => {
     const { out } = await search({
       locations: [{ city: 'Denver', state: 'CO' }],
       listing_type: 'rent',
-      bedrooms: { min: 2, max: 2 },
+      bedrooms: { min: 2 },
       price: { max: 2500 },
       near: [{ kind: 'transit_stop', max_miles: 0.5 }],
       mentioned_protected_characteristics: []
     })
     expect(out.status).toBe('ok')
     expect(out.homes?.length).toBeGreaterThan(0)
-    expect(out.homes?.every(h => h.bedrooms === 2 && (h.price ?? 0) <= 2500)).toBe(true)
+    expect(out.homes?.every(h => (h.bedrooms ?? 0) >= 2 && (h.price ?? 0) <= 2500)).toBe(true)
     expect(out.homes?.[0]?.why).toContain('/mo')
   })
 

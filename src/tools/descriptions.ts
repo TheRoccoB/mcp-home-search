@@ -29,6 +29,7 @@ KEY RULES
 4. Each call stands alone: the server remembers nothing between calls. Repeat every criterion that still applies and leave out the ones the user dropped.
 5. Several towns: one \`locations\` entry per town, up to 3. If the result says a town is ambiguous or unknown (even a single town), ask the user which one and search again with the chosen candidate's \`city\` and \`county\` exactly as listed.
 6. "2-3 bedrooms" is bedrooms {min:2,max:3}. "Under 400k, up to 450k for the right one" is price {max:400000} with price_stretch_max 450000.
+   - Bedrooms and bathrooms mean "at least", for sale and for rent: "3 bed house", "a 2 bedroom rental" and "2 baths" are {min:N} with no max, so bigger homes still show. Set a max only when the user limits it: "exactly 2 bedrooms" or "2 bedrooms only" is {min:2,max:2}, "no more than 3 bedrooms" is {max:3}, and a stated range is both bounds.
    - Budget: the user's budget ceiling goes in \`price.max\`, even when worded softly ("ideally no more than 450k", "comfortable up to 450k"). A higher top price they would pay for the right home ("absolute top price", "could stretch to") goes in \`price_stretch_max\`. Neither is a nice-to-have: do not put a price in \`nice_to_have\` unless the user names a second, optional price preference.
    - The low end of a rough budget ("somewhere in the $300s", "around 400k") is not a requirement: do not set \`price.min\` from it. Set \`price.min\` only for an explicit range ("between 700k and 1.1 million") or when the user rules out cheaper homes.
    - Timing ("move in by early summer", "our lease ends in spring", "no rush") is not a search criterion. Do not turn it into a filter, \`days_on_market\`, or \`other_criteria\`.
@@ -42,7 +43,7 @@ COMMON FOLLOW-UPS
 
 EXAMPLES
 - "3 bed house in Austin under 500k near a park, a yard would be nice" -> locations [{city:"Austin",state:"TX"}], listing_type "sale", bedrooms {min:3}, price {max:500000}, property_types ["Single Family"], near [{kind:"park",max_miles:1}], nice_to_have {other_criteria:["yard"]}, mentioned_protected_characteristics [].
-- "Two-bedroom apartment to rent in Denver, up to $2,500 a month, close to transit" -> locations [{city:"Denver",state:"CO"}], listing_type "rent", bedrooms {min:2,max:2}, price {max:2500}, property_types ["Apartment"], near [{kind:"transit_stop",max_miles:0.5}], mentioned_protected_characteristics [].
+- "Two-bedroom apartment to rent in Denver, up to $2,500 a month, close to transit" -> locations [{city:"Denver",state:"CO"}], listing_type "rent", bedrooms {min:2}, price {max:2500}, property_types ["Apartment"], near [{kind:"transit_stop",max_miles:0.5}], mentioned_protected_characteristics [].
 - "Homes in Hamilton, Lawrence or Ewing NJ, 2-3 beds, 200k to 400k but 500k max, pool would be nice" -> locations [{city:"Hamilton",state:"NJ",county:"Mercer"},{city:"Lawrence",state:"NJ",county:"Mercer"},{city:"Ewing",state:"NJ"}], listing_type "sale", bedrooms {min:2,max:3}, price {min:200000,max:400000}, price_stretch_max 500000, nice_to_have {other_criteria:["pool"]}, mentioned_protected_characteristics [].`
 
 export const GET_HOME_DETAILS_DESCRIPTION = `Show everything known about one home from earlier search results: all listing fields, price history, the listing agent and office, and distances to nearby places.
