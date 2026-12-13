@@ -18,13 +18,24 @@ You should get a reply within a few days.
   `<PUBLIC_URL>/mcp` (signature, issuer, audience and expiry are checked) whose user is still on
   `ALLOWED_EMAILS`. Login is by emailed code, mailed only to listed addresses and capped per day,
   per address and per IP. Codes go only to ChatGPT's and Claude's callbacks or to loopback.
-- Paid APIs are off by default and sit behind a response cache and hard daily and monthly caps.
-- The `/stats` usage page is off by default (`STATS_ENABLED=false`) and answers only on the exact
-  path `/stats`. It is meant to sit behind Cloudflare Access (protect both `/stats` and
-  `/stats/*`). While it is on, the app also verifies Access's `Cf-Access-Jwt-Assertion` token itself:
-  RS256 signature against the team's public keys, issuer, audience (`ACCESS_AUD`) and expiry. The
-  server will not start with the page on and `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` unset.
-- The usage log behind `/stats` keeps, per UTC day: search counts by outcome, listing lookups by
+- Paid APIs are off by default and sit behind a cache and hard caps: RentCast per day and per
+  month, Street View per day, home photo searches per rolling day and in all time.
+- Home photos (`HOME_PHOTOS_ENABLED`, off by default) are looked up only by `search_homes`: one
+  capped Serper.dev image search per home, and a download only from Google's thumbnail host
+  (`encrypted-tbn<N>.gstatic.com`, size-limited, no redirects), never from a result's page or
+  full-size image. Found photos are stored and served read-only at `/img/home/:id`; that route
+  never starts a lookup.
+- `/mcp` has a coarse in-memory flood guard (fixed one-minute window): `MCP_RATE_LIMIT_PER_USER`
+  requests per signed-in user and `MCP_RATE_LIMIT_PER_IP` per address for requests without a valid
+  token. Over the limit it answers 429 with `Retry-After`.
+- The usage monitor is off by default (`STATS_ENABLED=false`). When on, it answers on its own
+  hostname, `MONITOR_HOST`, and only on the exact paths `/stats` (page) and `/stats.json` (data);
+  that hostname serves nothing else (no `/mcp`, no login, no images) and is meant to sit behind its
+  own Cloudflare Access application. With the check on (the default), the app also verifies Access's `Cf-Access-Jwt-Assertion` token
+  itself: RS256 signature against the team's public keys, issuer, audience (`ACCESS_AUD`) and
+  expiry. The server will not start with the monitor on and `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` or
+  `MONITOR_HOST` unset (unless `STATS_REQUIRE_ACCESS_HEADER=false`, for local use only).
+- The usage log behind the monitor keeps, per UTC day: search counts by outcome, listing lookups by
   source, the number of free-text wishes, and the labels of known criteria the server could not
   measure (built by the server, not typed by users). It does not keep users' own words, single
   searches, who searched, IP addresses, places searched or times of day.
