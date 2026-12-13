@@ -86,20 +86,56 @@ function hosts(s: Stub): string[] {
 
 describe('the address check', () => {
   it('takes the house number and the first street word of 3+ letters or digits', () => {
-    expect(addressKey('12 N Elmwood Ave, Anytown, ST 00000')).toEqual({ houseNumber: '12', streetWord: 'elmwood' })
-    expect(addressKey('907 1st Ave, Anytown, ST 00000')).toEqual({ houseNumber: '907', streetWord: '1st' })
+    expect(addressKey('12 N Elmwood Ave, Anytown, ST 00000')).toMatchObject({ houseNumber: '12', streetWord: 'elmwood' })
+    expect(addressKey('907 1st Ave, Anytown, ST 00000')).toMatchObject({ houseNumber: '907', streetWord: '1st' })
     expect(addressKey('Lot 4 Ridge Rd, Anytown, ST 00000')).toBeNull()
     expect(addressKey('12 N E, Anytown')).toBeNull()
     expect(addressKey(undefined)).toBeNull()
   })
 
   it('keys a spelled-out directional on the street name, and on the directional only when it is the name', () => {
-    expect(addressKey('10 North Main St, Anytown, ST 00000')).toEqual({ houseNumber: '10', streetWord: 'main' })
-    expect(addressKey('10 W 45th St, Anytown, ST 00000')).toEqual({ houseNumber: '10', streetWord: '45th' })
-    expect(addressKey('100 North St, Anytown, ST 00000')).toEqual({ houseNumber: '100', streetWord: 'north' })
+    expect(addressKey('10 North Main St, Anytown, ST 00000')).toMatchObject({ houseNumber: '10', streetWord: 'main' })
+    expect(addressKey('10 W 45th St, Anytown, ST 00000')).toMatchObject({ houseNumber: '10', streetWord: '45th' })
+    expect(addressKey('100 North St, Anytown, ST 00000')).toMatchObject({ houseNumber: '100', streetWord: 'north' })
     // A different street on the same side of town is not this home.
     const key = addressKey('10 North Main St, Anytown, ST 00000')!
     expect(passesCheck(result({ title: '10 North Oak St, Anytown', link: 'https://listing-site.example.com/10-North-Oak-St' }), key)).toBe(false)
+  })
+
+  it('reads the street type in one spelling, after the street word, ignoring units', () => {
+    expect(addressKey('12 Elmwood Ct, Anytown, ST 00000')).toEqual({ houseNumber: '12', streetWord: 'elmwood', streetType: 'ct', between: [] })
+    expect(addressKey('12 Elmwood Court Unit 4, Anytown, ST 00000')?.streetType).toBe('ct')
+    expect(addressKey('6426 Benvenue Ave, Apt 4, Anytown, ST 00000')?.streetType).toBe('ave')
+    expect(addressKey('100 Court St, Anytown, ST 00000')).toMatchObject({ streetWord: 'court', streetType: 'st' })
+    expect(addressKey('12 Martin Luther King Jr Blvd, Anytown, ST 00000')).toMatchObject({ streetWord: 'martin', streetType: 'blvd', between: ['luther', 'king', 'jr'] })
+    expect(addressKey('12 Elmwood, Anytown, ST 00000')?.streetType).toBeUndefined()
+  })
+
+  it('rejects a result on the same street name with a different street type', () => {
+    const at = (address: string, title: string, link = 'https://listing-site.example.com/x') =>
+      passesCheck(result({ title, link }), addressKey(address)!)
+    expect(at('12 Elmwood Ct, Anytown, ST 00000', '12 Elmwood Ave, Anytown - home for sale')).toBe(false)
+    expect(at('12 Elmwood Ct, Anytown, ST 00000', 'Home for sale', 'https://listing-site.example.com/12-Elmwood-Ave-Anytown')).toBe(false)
+    expect(at('12 Elmwood Ct, Anytown, ST 00000', '12 Elmwood Avenue')).toBe(false)
+    expect(at('12 N Elmwood Rd, Anytown, ST 00000', '12 N Elmwood Dr NW')).toBe(false)
+    expect(at('12 Martin Luther King Jr Blvd, Anytown, ST 00000', '12 Martin Luther King Jr Way')).toBe(false)
+    expect(at('100 Court St, Anytown, ST 00000', '100 Court Pl, Anytown')).toBe(false)
+  })
+
+  it('does not reject over spelling, units, directionals or a missing type', () => {
+    const at = (address: string, title: string, link = 'https://listing-site.example.com/x') =>
+      passesCheck(result({ title, link }), addressKey(address)!)
+    expect(at('12 Elmwood Ct, Anytown, ST 00000', '12 Elmwood Court, Anytown')).toBe(true)
+    expect(at('12 Elmwood Ave, Apt 4, Anytown, ST 00000', '12 Elmwood Ave #4, Anytown')).toBe(true)
+    expect(at('12 Elmwood Ave Unit 4, Anytown, ST 00000', '12 Elmwood Avenue Apt 4')).toBe(true)
+    expect(at('12 N Elmwood Ave, Anytown, ST 00000', '12 North Elmwood Ave')).toBe(true)
+    expect(at('12 Elmwood Ave NW, Anytown, ST 00000', '12 Elmwood Ave Northwest')).toBe(true)
+    expect(at('12 Elmwood Pkwy, Anytown, ST 00000', 'Home', 'https://listing-site.example.com/12-Elmwood-Parkway_Anytown')).toBe(true)
+    expect(at('12 Martin Luther King Jr Blvd, Anytown, ST 00000', '12 Martin Luther King Boulevard')).toBe(true)
+    expect(at('12 Elmwood Ct, Anytown, ST 00000', '12 Elmwood, Anytown')).toBe(true) // the result names no type
+    expect(at('12 Elmwood, Anytown, ST 00000', '12 Elmwood Ave, Anytown')).toBe(true) // the address names none
+    expect(at('100 Court St, Anytown, ST 00000', '100 Court Street')).toBe(true)
+    expect(at('15 Circle Dr, Anytown, ST 00000', '15 Circle Drive')).toBe(true)
   })
 
   it('reads percent-escaped spaces in a link as separators', () => {
