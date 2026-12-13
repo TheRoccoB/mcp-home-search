@@ -5,6 +5,8 @@ import { ConfigError, loadConfig } from '../../src/config.js'
 import { FixedWindowLimiter, RATE_WINDOW_MS } from '../../src/rateLimit.js'
 import { createServices, type AppServices } from '../../src/search/index.js'
 import { createApp } from '../../src/server.js'
+import { RATE_LIMITED_FLUSH_MS, UsageLog } from '../../src/stats/usage.js'
+import { Storage } from '../../src/storage/index.js'
 
 // The /mcp flood guard: a fixed one-minute window per key, on an injected clock (no sleeping).
 
@@ -20,6 +22,18 @@ describe('FixedWindowLimiter', () => {
     expect(limiter.hit('b').ok).toBe(true)
     t += 40_000
     expect(limiter.hit('a').ok).toBe(true)
+  })
+
+  it('peek refuses a spent key without counting, and lets an unspent one through', () => {
+    let t = 0
+    const limiter = new FixedWindowLimiter(2, () => t)
+    expect(limiter.peek('a').ok).toBe(true)
+    limiter.hit('a')
+    expect(limiter.peek('a').ok).toBe(true)
+    limiter.hit('a')
+    expect(limiter.peek('a')).toMatchObject({ ok: false, retryAfterSeconds: 60 })
+    t = RATE_WINDOW_MS
+    expect(limiter.peek('a').ok).toBe(true)
   })
 
   it('never says to retry in less than a second', () => {
@@ -136,5 +150,50 @@ describe('/mcp rate limit (login off: every request counted by address)', () => 
     const clock = { t: 0 }
     const base = await start({ MCP_RATE_LIMIT_PER_IP: '0' }, clock)
     for (let i = 0; i < 20; i++) expect((await ping(base)).status).toBe(200)
+  })
+})
+
+describe('rate-limited count in the usage log', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('keeps refusals in memory and writes them at most once per flush interval', () => {
+    vi.useFakeTimers()
+    const storage = Storage.openInMemory()
+    const log = new UsageLog(storage, () => new Date('2026-12-12T10:00:00Z'))
+    const prepare = vi.spyOn(storage.db, 'prepare')
+    const writes = () => prepare.mock.calls.filter(([sql]) => String(sql).startsWith('INSERT INTO usage_daily (day, rate_limited)')).length
+
+    for (let i = 0; i < 1000; i++) log.recordRateLimited()
+    expect(writes()).toBe(0)
+    // The monitor already sees what is not written yet.
+    expect(log.rateLimitedDays('2026-12-01').get('2026-12-12')).toBe(1000)
+    vi.advanceTimersByTime(RATE_LIMITED_FLUSH_MS)
+    expect(writes()).toBe(1)
+
+    for (let i = 0; i < 500; i++) log.recordRateLimited()
+    vi.advanceTimersByTime(RATE_LIMITED_FLUSH_MS)
+    expect(writes()).toBe(2)
+    vi.advanceTimersByTime(10 * RATE_LIMITED_FLUSH_MS)
+    expect(writes()).toBe(2) // nothing pending, nothing written
+
+    log.recordRateLimited()
+    log.flushRateLimited() // on close
+    expect(writes()).toBe(3)
+    expect(vi.getTimerCount()).toBe(0)
+    prepare.mockRestore()
+    expect(log.rateLimitedDays('2026-12-01')).toEqual(new Map([['2026-12-12', 1501]]))
+    storage.close()
+  })
+
+  it('flushes what is pending when the services close', () => {
+    vi.useFakeTimers()
+    const services = createServices(loadConfig({}))
+    for (let i = 0; i < 3; i++) services.usage!.recordRateLimited()
+    const flush = vi.spyOn(services.usage!, 'flushRateLimited')
+    services.close()
+    expect(flush).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

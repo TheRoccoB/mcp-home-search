@@ -149,7 +149,14 @@ const OUTCOME_COLUMN: Record<SearchOutcome, string> = {
   needs_clarification: 'searches_clarify'
 }
 
+/** How long refusals by the /mcp rate limit wait in memory before one write adds them up. */
+export const RATE_LIMITED_FLUSH_MS = 5_000
+
 export class UsageLog {
+  // Refusals by the /mcp rate limit not yet written: a flood must not cost a write per request.
+  private pendingRateLimited = 0
+  private flushTimer: ReturnType<typeof setTimeout> | undefined
+
   constructor(private readonly storage: Storage, private readonly now: () => Date = () => new Date()) {
     storage.migrate(USAGE_NAMESPACE, usageMigrations)
   }
@@ -163,14 +170,29 @@ export class UsageLog {
     }
   }
 
-  /** Adds one request refused by the /mcp rate limit to today's count. Never throws. */
+  /**
+   * Counts one request refused by the /mcp rate limit. Kept in memory and written at most once
+   * every RATE_LIMITED_FLUSH_MS (and on close). Never throws.
+   */
   recordRateLimited(): void {
+    this.pendingRateLimited++
+    if (this.flushTimer) return
+    this.flushTimer = setTimeout(() => this.flushRateLimited(), RATE_LIMITED_FLUSH_MS)
+    this.flushTimer.unref()
+  }
+
+  /** Writes the refusals counted since the last write to today's total, in one statement. */
+  flushRateLimited(): void {
+    if (this.flushTimer) clearTimeout(this.flushTimer)
+    this.flushTimer = undefined
+    const n = this.pendingRateLimited
+    if (n === 0) return
+    this.pendingRateLimited = 0
     try {
-      const day = utcDay(this.now())
-      this.storage.db.prepare(`INSERT INTO usage_daily (day, rate_limited) VALUES (?, 1)
-        ON CONFLICT (day) DO UPDATE SET rate_limited = rate_limited + 1`).run(day)
+      this.storage.db.prepare(`INSERT INTO usage_daily (day, rate_limited) VALUES (?, ?)
+        ON CONFLICT (day) DO UPDATE SET rate_limited = rate_limited + excluded.rate_limited`).run(utcDay(this.now()), n)
     } catch (error) {
-      console.error('[usage] could not record a rate-limited request', error instanceof Error ? error.message : error)
+      console.error('[usage] could not record rate-limited requests', error instanceof Error ? error.message : error)
     }
   }
 
@@ -232,7 +254,11 @@ export class UsageLog {
   rateLimitedDays(sinceDay: string): Map<string, number> {
     const rows = this.storage.db.prepare('SELECT day, rate_limited AS n FROM usage_daily WHERE day >= ? AND rate_limited > 0')
       .all(sinceDay) as { day: string, n: number }[]
-    return new Map(rows.map(r => [String(r.day), Number(r.n)]))
+    const days = new Map(rows.map(r => [String(r.day), Number(r.n)]))
+    // Not yet written: counted for today, so the monitor is never behind.
+    const today = utcDay(this.now())
+    if (this.pendingRateLimited > 0 && today >= sinceDay) days.set(today, (days.get(today) ?? 0) + this.pendingRateLimited)
+    return days
   }
 
   /** The most common unverified known criteria since `sinceDay`, each used in at least `minSearches` searches. */

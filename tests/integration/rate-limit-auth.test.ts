@@ -33,7 +33,7 @@ describe('/mcp rate limit with login on (tokens required)', () => {
   beforeAll(async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     server = await startAuthServer({
-      ALLOWED_EMAILS: `${INVITED},second.person@example.com,third.person@example.com`,
+      ALLOWED_EMAILS: `${INVITED},second.person@example.com,third.person@example.com,fourth.person@example.com`,
       MCP_RATE_LIMIT_PER_USER: String(PER_USER),
       MCP_RATE_LIMIT_PER_IP: String(PER_IP)
     })
@@ -70,8 +70,29 @@ describe('/mcp rate limit with login on (tokens required)', () => {
     expect((await post(server.base, PING, third, ip)).status).toBe(200)
   })
 
-  it('leaves an invalid token to the token check (401), not the limit', async () => {
-    for (let i = 0; i < PER_IP + 2; i++) expect((await post(server.base, PING, 'not-a-token', '203.0.113.70')).status).toBe(401)
+  it('counts failed tokens against the address in their own budget, refused before the token check once spent', async () => {
+    const ip = '203.0.113.70'
+    // A signed-in user behind that address, seen before the flood.
+    const fourth = await loginForToken(server, 'fourth.person@example.com')
+    expect((await post(server.base, PING, fourth, ip)).status).toBe(200)
+
+    const verify = vi.spyOn(server.runtime, 'verify')
+    for (let i = 0; i < PER_IP; i++) expect((await post(server.base, PING, 'not-a-token', ip)).status).toBe(401)
+    expect(verify).toHaveBeenCalledTimes(PER_IP)
+    for (let i = 0; i < 5; i++) {
+      const res = await post(server.base, PING, `garbage-${i}`, ip)
+      expect(res.status).toBe(429)
+      expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0)
+    }
+    // Refused up front: the flood no longer costs a token check.
+    expect(verify).toHaveBeenCalledTimes(PER_IP)
+    verify.mockRestore()
+
+    // Requests without a token from that address still have their whole budget (the usual 401)...
+    for (let i = 0; i < PER_IP; i++) expect((await post(server.base, PING, undefined, ip)).status).toBe(401)
+    // ...and the signed-in user there still gets through, counted only against their own budget.
+    for (let i = 1; i < PER_USER; i++) expect((await post(server.base, PING, fourth, ip)).status).toBe(200)
+    expect((await post(server.base, PING, fourth, ip)).status).toBe(429)
   })
 })
 
