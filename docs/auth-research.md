@@ -87,8 +87,11 @@ From OpenAI's Apps SDK auth guide:
   response (better-auth does both). Otherwise a per-connector
   `https://chatgpt.com/connector/oauth/{callback_id}`. Both are accepted here.
 - Requests the advertised OIDC scopes (`openid`, `email`, `profile`) by default, so we keep them.
-- Optional per-tool `securitySchemes` and `_meta["mcp/www_authenticate"]` for partial auth. Not used:
-  with `AUTH_REQUIRED=true` every `/mcp` call needs a token.
+- Optional per-tool `securitySchemes` and `_meta["mcp/www_authenticate"]` for partial auth. Used only
+  with `AUTH_LIST_TOOLS_WITHOUT_TOKEN=true` (off by default): `initialize`, `tools/list` and the
+  widget resource answer without a token, every tool is marked as needing OAuth, and a `tools/call`
+  without a token gets the sign-in challenge (`AUTH_TOOL_CALL_CHALLENGE`). Off, every `/mcp` call
+  needs a token.
 
 ## 4. Claude (claude.ai, Desktop, mobile, Claude Code)
 
@@ -126,12 +129,15 @@ From Claude's connector authentication docs:
 - **Consent page kept.** Every new client is approved once by the logged-in user, who sees the
   client's name and where they will be sent.
 - **Mail caps** per UTC day: whole server (default 50), per address (5), per client IP (10),
-  in memory like Simmer's budget. The client IP is `CF-Connecting-IP` (trusted because the app
+  in memory. The client IP is `CF-Connecting-IP` (trusted because the app
   listens on loopback behind the tunnel), else the socket address; IPv6 callers count per /64.
 - **Scopes.** better-auth's defaults (`openid profile email offline_access`). No custom scope: every
   tool is read-only and the token only proves who the user is.
-- **To check in the morning, by hand:** connect from ChatGPT and from Claude in a new chat with
-  `AUTH_REQUIRED=true` behind the dev tunnel. Neither host can be tested from here.
+- **/mcp rate limit.** A coarse flood guard in memory, per minute: `MCP_RATE_LIMIT_PER_USER` (120)
+  per signed-in user and `MCP_RATE_LIMIT_PER_IP` (300) per address for requests without a valid
+  token (`src/rateLimit.ts`).
+- **Checked by hand only.** Signing in from ChatGPT and from Claude with `AUTH_REQUIRED=true`
+  behind a tunnel; neither host can be tested automatically.
 
 ## Sources (public docs, read 2026-12-11)
 

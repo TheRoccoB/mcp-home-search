@@ -13,7 +13,6 @@ export interface BBox {
   east: number
 }
 
-export const METERS_PER_MILE = 1609.344
 const MILES_PER_DEGREE_LAT = (Math.PI * EARTH_RADIUS_MILES) / 180
 
 const toRad = (deg: number) => (deg * Math.PI) / 180
@@ -101,7 +100,7 @@ export function bboxOf(points: readonly LatLon[]): BBox | undefined {
 
 /**
  * Grows a box by `miles` on every side, then rounds it outward to a grid of `gridDegrees`, so
- * nearby searches produce the same box and share the cache.
+ * nearby points produce the same box.
  */
 export function padBBox(box: BBox, miles: number, gridDegrees = 0.01): BBox {
   const dLat = miles / MILES_PER_DEGREE_LAT
@@ -119,11 +118,6 @@ export function padBBox(box: BBox, miles: number, gridDegrees = 0.01): BBox {
   }
 }
 
-/** Area of a box in square degrees (a cheap size check). */
-export function bboxAreaDegrees(box: BBox): number {
-  return Math.max(0, box.north - box.south) * Math.max(0, box.east - box.west)
-}
-
 export function isValidLatLon(p: { lat?: unknown, lon?: unknown }): p is LatLon {
   return typeof p.lat === 'number' && typeof p.lon === 'number'
     && Number.isFinite(p.lat) && Number.isFinite(p.lon)
@@ -134,8 +128,6 @@ export function isValidLatLon(p: { lat?: unknown, lon?: unknown }): p is LatLon 
 export function hasValidCoordinates(p: LatLon): boolean {
   return isValidLatLon(p)
 }
-
-export const milesToMeters = (miles: number) => miles * METERS_PER_MILE
 
 /** Rounds miles for display and for the model: 2 decimals under a mile, 1 above. */
 export function roundMiles(miles: number): number {

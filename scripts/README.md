@@ -16,6 +16,27 @@ Hand-run scripts. Tests never run these.
   needs `curl`, `unzip` and `osmium` or Docker. See README, "Map data".
 - `upload-places.sh <places.sqlite> [--yes] [--restart]`: copies a built places file to the box
   (rsync to a temporary name, sha256 check, atomic rename), separate from the app deploy.
+- `places/osmium.Dockerfile`: the osmium-tool image `build-places.ts` builds and uses when
+  `osmium` is not installed locally.
+- `build-gazetteer.ts` (`pnpm tsx scripts/build-gazetteer.ts <dir>`): rebuilds
+  `assets/gazetteer/places.tsv.gz` from unzipped Census Gazetteer files. Local files only, no
+  network; see `assets/gazetteer/README.md`.
+- `usage.ts` (`pnpm usage`): prints RentCast and home photo usage from the ledger in
+  `<DATA_DIR>/homes.sqlite` next to the caps. Read-only, no network, no key.
+- `build-widget.ts` (`pnpm widget:build [--check]`): inlines `widget/src/` into
+  `widget/widget.html` and bumps `widget/version.json` when the output changes; `--check` only
+  reports a stale build.
+- `widget-harness.ts` (`pnpm widget:harness`): dev-only page on 127.0.0.1 that plays the host and
+  shows the widget with fixture results. Never deployed.
+- `check-widget.ts` (`pnpm widget:check`): headless walk-through of the widget in the harness
+  (light and dark, narrow and wide), with screenshots. Needs a local Chromium.
+- `deploy.sh [<sha>] [--plan | --yes | --rollback | --status]`: the maintainer's deploy, from the
+  laptop to the box over ssh. Deploys only a commit on `origin/main` whose CI passed; secrets come
+  from `op run`, never from a file in this repo.
+- `deploy-box.sh deploy <sha> | rollback | status`: the box half of a deploy, run as root by
+  `deploy.sh`. Backs up the databases, starts the release and rolls back if it is not healthy.
+- `backup-sqlite.sh [--keep N] [--label LABEL] <database> <dir>`: an online, integrity-checked copy
+  of one SQLite file, keeping the newest N. Run by `deploy-box.sh` before every deploy.
 - `review-pr.sh <pr>`: one round of the GitHub-side Claude review (see the review loop in
   `CLAUDE.md`). Dispatches `claude-review.yml` for the PR, waits for the run, prints the review and
   the `claude-review` commit status, and exits 0 only when that status is `success` on the PR's

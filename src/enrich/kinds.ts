@@ -51,10 +51,6 @@ export const PLACE_KIND_INFO: Record<PlaceKind, PlaceKindInfo> = {
   gym: { label: 'gym', tags: [{ key: 'leisure', values: ['fitness_centre'] }] }
 }
 
-export function isPlaceKind(value: unknown): value is PlaceKind {
-  return typeof value === 'string' && (PLACE_KINDS as readonly string[]).includes(value)
-}
-
 /** Every kind an OpenStreetMap object with these tags counts as (often none, sometimes two). */
 export function kindsForTags(tags: Readonly<Record<string, unknown>>): PlaceKind[] {
   return PLACE_KINDS.filter(kind => PLACE_KIND_INFO[kind].tags.some((rule) => {

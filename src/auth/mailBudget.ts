@@ -1,6 +1,6 @@
 // Hard caps on login-code mail. Anyone can ask for a code for any address, so without caps one
-// script could flood an inbox or spend the sender's reputation. Modelled on Simmer's mail budget,
-// with a third cap per client IP. In memory, per UTC day: correct while there is one app process,
+// script could flood an inbox or spend the sender's reputation. Three caps: whole server, per
+// address and per client IP. In memory, per UTC day: correct while there is one app process,
 // and a restart resets the counts (the caps are about abuse, not billing).
 
 export interface MailCaps {
