@@ -219,8 +219,17 @@ describe('the monitor page', () => {
     log.record({ outcome: 'ok', fetches: [], unverified: [] })
     const days = collectMonitor({ dataMode: 'fixtures', rentcastEnabled: false, usage: log }, NOW).searchesPerDay
     expect(days).toHaveLength(14)
-    expect(days[0]).toEqual({ day: '2026-11-29', searches: 0 })
-    expect(days[13]).toEqual({ day: '2026-12-12', searches: 1 })
+    expect(days[0]).toEqual({ day: '2026-11-29', searches: 0, rateLimited: 0 })
+    expect(days[13]).toEqual({ day: '2026-12-12', searches: 1, rateLimited: 0 })
+  })
+
+  it('counts requests refused by the /mcp rate limit per day, without adding a search', () => {
+    const log = new UsageLog(memory(), () => NOW)
+    log.recordRateLimited()
+    log.recordRateLimited()
+    const days = collectMonitor({ dataMode: 'fixtures', rentcastEnabled: false, usage: log }, NOW).searchesPerDay
+    expect(days[13]).toEqual({ day: '2026-12-12', searches: 0, rateLimited: 2 })
+    expect(log.days('2026-12-01')).toEqual([])
   })
 
   it('formats durations', () => {

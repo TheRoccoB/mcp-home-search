@@ -147,8 +147,13 @@ function searchesChart(s: StatsSnapshot): string {
   const rows = days.slice().reverse().map(d => `<li><span class="day">${d.day.slice(5)}</span>`
     + `<span class="dbar" title="${d.day}: ${d.searches} searches"><span style="width:${((d.searches / max) * 100).toFixed(1)}%"></span></span>`
     + `<span class="dnum">${d.searches}</span></li>`).join('')
+  // Requests to /mcp refused by the rate limit (MCP_RATE_LIMIT_PER_*): shown only on days with some.
+  const limited = days.filter(d => d.rateLimited > 0).reverse()
+  const limitedLine = limited.length > 0
+    ? `<p class="limited">Requests refused by the /mcp rate limit: ${limited.map(d => `${d.day.slice(5)}: ${d.rateLimited}`).join(', ')}</p>`
+    : ''
   return `<figure class="days"><figcaption>Searches per day, last ${days.length} days (UTC), newest first</figcaption><ol aria-hidden="true">${rows}</ol>
-    <p class="sr-only">${days.map(d => `${d.day}: ${d.searches}`).join('; ')}</p></figure>`
+    <p class="sr-only">${days.map(d => `${d.day}: ${d.searches}`).join('; ')}</p>${limitedLine}</figure>`
 }
 
 function budgetSection(s: StatsSnapshot): string {

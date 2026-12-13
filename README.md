@@ -460,7 +460,7 @@ all with their defaults. Every paid feature and every optional page is off by de
 
 | Group | Settings |
 |---|---|
-| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS`, `PUBLIC_BASE_URL` (image origin for the widget), `MONITOR_URL` (optional usage monitor link on `/`), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
+| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS`, `MCP_RATE_LIMIT_PER_USER` (120 requests a minute per signed-in user; 0 is off), `MCP_RATE_LIMIT_PER_IP` (300 a minute per address for requests without a valid token; 0 is off), `PUBLIC_BASE_URL` (image origin for the widget), `MONITOR_URL` (optional usage monitor link on `/`), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
 | Data | `DATA_MODE` (`fixtures` or `live`), `FIXTURES_DIR` |
 | RentCast | `RENTCAST_ENABLED` (false), `RENTCAST_MONTHLY_CAP` (50), `RENTCAST_DAILY_CAP` (15), `RENTCAST_BILLING_DAY` (11, read by `pnpm usage` only) |
 | Street View | `STREET_VIEW_ENABLED` (false), `STREET_VIEW_DAILY_CAP` (300) |

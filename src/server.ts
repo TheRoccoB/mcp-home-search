@@ -14,6 +14,7 @@ import type { Config } from './config.js'
 import { hostGuard } from './hostCheck.js'
 import { registerImageRoutes } from './images.js'
 import { INSTALL_IMAGE_DIR, installPublicUrl, registerInstallPage, repositoryUrlFromPackageJson } from './installPage.js'
+import { mcpRateLimits } from './rateLimit.js'
 import { createServices, type AppServices } from './search/index.js'
 import { registerMonitorHostGate, registerStatsRoute, type StatsRouteOptions, type StatsSources } from './stats/index.js'
 import { registerTools, type ToolBuildInfo } from './tools/index.js'
@@ -52,6 +53,8 @@ export interface AppOptions {
   monitorDb?: DatabaseSync
   /** Test hooks for the Cloudflare Access check on /stats. */
   stats?: StatsRouteOptions
+  /** Test hooks for the /mcp rate limit (src/rateLimit.ts). */
+  rateLimit?: { now?: () => number, maxKeys?: number }
 }
 
 /** What the usage monitor reads: the same for the page and for the alert check. */
@@ -103,6 +106,14 @@ export function createApp(config: Config, services: AppServices = createServices
     monitorUrl: config.monitorUrl,
     imageDir: INSTALL_IMAGE_DIR
   })
+  // Flood guard on /mcp (MCP_RATE_LIMIT_PER_*): by address before the token check, by user after it.
+  const rateLimits = mcpRateLimits({
+    ...config.mcpRateLimit,
+    auth: auth !== undefined,
+    onLimited: () => services.usage?.recordRateLimited(),
+    ...options.rateLimit
+  })
+  app.post('/mcp', rateLimits.beforeAuth)
   if (auth) {
     app.use(clientIp())
     // Before express.json(): better-auth parses its own request bodies.
@@ -115,6 +126,7 @@ export function createApp(config: Config, services: AppServices = createServices
     } else {
       app.post('/mcp', requireAccessToken(auth))
     }
+    app.post('/mcp', rateLimits.afterAuth)
   }
   const toolMeta: Record<string, unknown> = auth && config.auth.listToolsWithoutToken ? OAUTH_TOOL_META : {}
   app.use(express.json({ limit: '1mb' }))

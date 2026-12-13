@@ -8,18 +8,21 @@ import { consentPageHtml, loginPageHtml, PAGE_CSP, PAGE_SCRIPT, PAGE_SCRIPT_PATH
 // (JSON for registration, form-encoded for the token endpoint).
 
 /**
- * Sets CLIENT_IP_HEADER to the caller's IP, replacing anything the caller sent. CF-Connecting-IP is
- * trusted because the app listens on loopback behind the Cloudflare tunnel; anything that can reach
- * the port directly is already on the box.
+ * The caller's IP. CF-Connecting-IP is trusted because the app listens on loopback behind the
+ * Cloudflare tunnel; anything that can reach the port directly is already on the box.
  */
+export function clientAddress(req: Request): string {
+  const cf = req.headers['cf-connecting-ip']
+  const fromCf = (Array.isArray(cf) ? cf[0] : cf)?.trim() ?? ''
+  // Only a single, well-formed address: better-auth's rate limiter skips a request whose IP it
+  // cannot parse, so a malformed header must not reach it.
+  return isIP(fromCf) ? fromCf : (req.socket.remoteAddress ?? 'unknown')
+}
+
+/** Sets CLIENT_IP_HEADER to the caller's IP (clientAddress), replacing anything the caller sent. */
 export function clientIp(): RequestHandler {
   return (req: Request, _res: Response, next: NextFunction) => {
-    const cf = req.headers['cf-connecting-ip']
-    const fromCf = (Array.isArray(cf) ? cf[0] : cf)?.trim() ?? ''
-    // Only a single, well-formed address: better-auth's rate limiter skips a request whose IP it
-    // cannot parse, so a malformed header must not reach it.
-    const ip = isIP(fromCf) ? fromCf : (req.socket.remoteAddress ?? 'unknown')
-    req.headers[CLIENT_IP_HEADER] = ip
+    req.headers[CLIENT_IP_HEADER] = clientAddress(req)
     next()
   }
 }
