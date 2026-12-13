@@ -54,6 +54,10 @@ follows the host's light or dark theme, and credits OpenStreetMap wherever real 
 with home photos turned on (see [Home photos](#home-photos)) a card shows a photo found by a web
 image search, served from this server.
 
+The widget's address carries its version (`ui://widget/homes-v<N>.html`). Hosts keep the address
+from their last tool-list refresh, so every older address serves the current widget, and a widget
+that sees results from a newer version asks the user to refresh the tools.
+
 ### Install in ChatGPT and Claude
 
 > **Placeholder.** No public deployment exists yet, so there is no address to install. When there
@@ -427,8 +431,8 @@ server's public origin.
 ## Checks
 
 ```sh
-pnpm check          # lint, typecheck, unit and integration tests (512 tests in 41 files), build
-pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium (286 checks)
+pnpm check          # lint, typecheck, unit and integration tests (518 tests in 41 files), build
+pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium (313 checks)
 tests/deploy/run.sh # the deploy scripts against the local Docker (26 checks)
 ```
 

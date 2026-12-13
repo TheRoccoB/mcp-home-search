@@ -48,6 +48,7 @@
     photos: params.get('photos') === '1',
     osm: params.get('osm') === '1',
     capped: params.get('capped') === '1',
+    serverVersion: params.get('server_version') || 'same',
     bridge: params.get('bridge') === 'none' ? 'none' : 'mcp',
     // Milliseconds before answering ui/initialize (a slow host); slow_ms and nohost_ms shorten
     // the widget's own waits (see harnessWidgetHtml in scripts/widget-harness.ts).
@@ -67,7 +68,7 @@
 
   document.documentElement.setAttribute('data-theme', cfg.theme)
   frame.style.width = cfg.width + 'px'
-  const options = { images: cfg.images, map: cfg.map, photos: cfg.photos, osm: cfg.osm, capped: cfg.capped }
+  const options = { images: cfg.images, map: cfg.map, photos: cfg.photos, osm: cfg.osm, capped: cfg.capped, server_version: cfg.serverVersion }
 
   function send(msg) {
     frame.contentWindow.postMessage(msg, '*')

@@ -22,7 +22,7 @@ import type { ListingSource } from '../src/rentcast/index.js'
 import { WIDGET_META_KEY, fixtureServices, type AppServices, type EnrichmentProvider } from '../src/search/index.js'
 import { HOME_PHOTO_PATH, STREET_VIEW_PATH } from '../src/images.js'
 import type { PhotoService } from '../src/photos/index.js'
-import { WIDGET_URI, type WidgetCsp } from '../src/widget.js'
+import { WIDGET_URI, WIDGET_VERSION, type WidgetCsp } from '../src/widget.js'
 import { buildWidgetHtml } from './build-widget.js'
 
 const HARNESS_PAGE = new URL('../widget/dev/harness.html', import.meta.url)
@@ -126,12 +126,20 @@ export interface HarnessOptions {
   osm: boolean
   /** Make every listings response a full page (500), as a busy area would, to show the capped notice. */
   capped: boolean
+  /**
+   * The widget version results name. same: what this server sends (the widget's own version);
+   * newer: one higher, as when a host runs an old copy of the widget, to show the update notice;
+   * older: one lower, as when the widget is newer than the server; none: no version, as servers
+   * before it was added sent.
+   */
+  serverVersion: 'same' | 'newer' | 'older' | 'none'
 }
 
 function parseOptions(q: Record<string, unknown>): HarnessOptions {
   const images = q.images === 'on' || q.images === 'broken' || q.images === 'photo' ? q.images : 'off'
   const on = (v: unknown) => v === '1' || v === 'true' || v === true
-  return { images, photos: on(q.photos), osm: on(q.osm), capped: on(q.capped), map: q.map === 'off' || q.map === 'broken' ? q.map : 'on' }
+  const serverVersion = q.server_version === 'newer' || q.server_version === 'older' || q.server_version === 'none' ? q.server_version : 'same'
+  return { images, photos: on(q.photos), osm: on(q.osm), capped: on(q.capped), map: q.map === 'off' || q.map === 'broken' ? q.map : 'on', serverVersion }
 }
 
 const HANDSHAKE_LINE = 'const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }'
@@ -146,7 +154,7 @@ function timingParam(v: unknown): number | null {
  * so widget:check can test a late ui/initialize reply without waiting 20 seconds.
  */
 export function harnessWidgetHtml(q: Record<string, unknown>): string {
-  const html = buildWidgetHtml()
+  const html = buildWidgetHtml(WIDGET_VERSION)
   const slow = timingParam(q.slow_ms)
   const noHost = timingParam(q.nohost_ms)
   if (slow === null && noHost === null) return html
@@ -243,6 +251,7 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
     }
     const result = await withClient(options, client => client.callTool({ name, arguments: args })) as CallToolResult
     if (options.photos) addExamplePhotos(result)
+    setServerVersion(result, options.serverVersion)
     return result
   }
 
@@ -337,6 +346,13 @@ function addExamplePhotos(result: CallToolResult): void {
     const id = (result.structuredContent as { home?: { id: string } } | undefined)?.home?.id
     if (id) meta.photos_url = link(id)
   }
+}
+
+function setServerVersion(result: CallToolResult, mode: HarnessOptions['serverVersion']): void {
+  const meta = result._meta?.[WIDGET_META_KEY] as { widget_version?: number } | undefined
+  if (!meta || mode === 'same') return
+  if (mode === 'none') delete meta.widget_version
+  else meta.widget_version = mode === 'newer' ? WIDGET_VERSION + 1 : WIDGET_VERSION - 1
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
