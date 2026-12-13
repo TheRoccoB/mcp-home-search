@@ -1,11 +1,9 @@
-// Enrichment: nearby places and quiet-street checks from OpenStreetMap (Overpass) data.
-export * from './budget.js'
-export * from './cache.js'
+// Enrichment: nearby places and quiet-street checks, answered from the places file on this
+// server's disk (OpenStreetMap and NCES data, built by scripts/build-places.ts).
 export * from './enrich.js'
 export * from './geo.js'
 export * from './kinds.js'
 export * from './nearby.js'
-export * from './overpass.js'
-export * from './queries.js'
+export * from './placesDb.js'
 export * from './quietStreet.js'
 export * from './types.js'

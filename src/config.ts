@@ -167,18 +167,11 @@ const envSchema = z.object({
   HOME_PHOTOS_TOTAL_CAP: int(2000, 0, 100_000),
   HOME_PHOTOS_PER_SEARCH: int(12, 0, 50),
 
-  // OpenStreetMap Overpass (free, rate-limited): enrichment for "near a park", "quiet street".
-  OVERPASS_ENABLED: bool(true),
-  OVERPASS_URL: z.string().trim().default('https://overpass-api.de/api/interpreter'),
-  // Hard caps on requests sent to Overpass (cache hits are free), over a rolling hour and day,
-  // counted in the SQLite file so a restart keeps them. The public instance asks for under about
-  // 10,000 a day; the defaults stay at a tenth of that.
-  OVERPASS_HOURLY_CAP: int(150, 0, 10_000),
-  OVERPASS_DAILY_CAP: int(1000, 0, 10_000),
-  // Requests one search may send, and the time one search may spend on map checks (ms). What is
-  // not done in time comes back "unverified".
-  OVERPASS_MAX_REQUESTS_PER_SEARCH: int(10, 0, 100),
-  OVERPASS_SEARCH_TIMEOUT_MS: int(12_000, 1000, 60_000),
+  // The places file for "near a park", "quiet street" and the like: OpenStreetMap and NCES data
+  // built by `pnpm places:build` and copied to the server (scripts/upload-places.sh). Default:
+  // <DATA_DIR>/places.sqlite. Read once at start; restart after replacing it. Missing: those
+  // criteria come back "not verified".
+  PLACES_FILE: z.string().trim().optional(),
 
   // The /stats usage page (daily totals and known-criterion labels, no user's own words). Off by
   // default: turn it on only where Cloudflare Access protects /stats. While on, a request must carry
@@ -275,14 +268,8 @@ export interface Config {
   streetView: { enabled: boolean, apiKey: string | undefined, dailyCap: number }
   /** Home photos from a web image search (Serper.dev). */
   photos: { enabled: boolean, apiKey: string | undefined, dailyCap: number, totalCap: number, perSearch: number }
-  overpass: {
-    enabled: boolean
-    url: string
-    hourlyCap: number
-    dailyCap: number
-    maxRequestsPerSearch: number
-    searchTimeoutMs: number
-  }
+  /** Absolute or DATA_DIR-relative path of the places file (map criteria). */
+  placesFile: string
   stats: {
     enabled: boolean
     requireAccessHeader: boolean
@@ -352,14 +339,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       totalCap: e.HOME_PHOTOS_TOTAL_CAP,
       perSearch: e.HOME_PHOTOS_PER_SEARCH
     },
-    overpass: {
-      enabled: e.OVERPASS_ENABLED,
-      url: e.OVERPASS_URL,
-      hourlyCap: e.OVERPASS_HOURLY_CAP,
-      dailyCap: e.OVERPASS_DAILY_CAP,
-      maxRequestsPerSearch: e.OVERPASS_MAX_REQUESTS_PER_SEARCH,
-      searchTimeoutMs: e.OVERPASS_SEARCH_TIMEOUT_MS
-    },
+    placesFile: e.PLACES_FILE ? e.PLACES_FILE : path.join(e.DATA_DIR, 'places.sqlite'),
     stats: {
       enabled: e.STATS_ENABLED,
       requireAccessHeader: e.STATS_REQUIRE_ACCESS_HEADER,

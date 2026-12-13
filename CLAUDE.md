@@ -15,8 +15,8 @@ This repo is **public**. Every push is visible at once.
 - `src/search/` is the search service behind the tools: fair-housing screen, location planning,
   listing queries, enrichment providers, home details, the payment calculator, and the shared
   per-process services (`createServices`). `DATA_MODE=fixtures` (the default) serves synthetic
-  listings and made-up map measurements with no network; `DATA_MODE=live` uses RentCast and
-  OpenStreetMap through their capped, cached clients.
+  listings and made-up map measurements with no network; `DATA_MODE=live` uses RentCast through
+  its capped, cached client and answers map criteria from the places file (below).
 - `src/tools/` registers MCP tools (descriptions in `src/tools/descriptions.ts`); `src/core/`,
   `src/rentcast/`, `src/places/`, `src/enrich/` and `src/auth/` hold the search logic, the
   listings client, town lookup, enrichment and login.
@@ -34,6 +34,9 @@ This repo is **public**. Every push is visible at once.
   Google's thumbnail host (`encrypted-tbn<N>.gstatic.com`), never a result's `imageUrl` or `link`.
 - `assets/gazetteer/places.tsv.gz` is the bundled US town list (Census data, public domain), read at
   run time by `src/places/`. Rebuild it only with `scripts/build-gazetteer.ts`; see its README.
+- `places.sqlite` (map data: places and roads from OpenStreetMap and NCES) is built by the maintainer
+  with `pnpm places:build` and read only by `src/enrich/placesDb.ts`; it is never in git and never
+  fetched at run time or in tests (tests write tiny synthetic ones). See README, "Map data".
 
 ## Workflow
 

@@ -9,8 +9,8 @@ import { OSM_SOURCE } from '../../../src/enrich/index.js'
 import type { ListingSource } from '../../../src/rentcast/index.js'
 import {
   ENRICH_MAX_HOMES,
-  OverpassEnrichmentProvider,
-  failureReason,
+  PLACES_NOT_INSTALLED,
+  PlacesEnrichmentProvider,
   fixtureServices,
   getHomeDetails,
   planLocations,
@@ -24,7 +24,7 @@ import {
 } from '../../../src/search/index.js'
 import { WIDGET_META_KEY } from '../../../src/search/index.js'
 import { buildMcpServer } from '../../../src/server.js'
-import { testClient } from '../../helpers/overpassReplay.js'
+import { at, openPlaces } from '../enrich/synthetic.js'
 
 const base = { listing_type: 'sale' as const, mentioned_protected_characteristics: [] as string[] }
 
@@ -160,35 +160,34 @@ describe('enrichment call site', () => {
     expect(provider.calls[0]?.options?.signal).toBeInstanceOf(AbortSignal)
   })
 
-  it('words a capped or timed-out map lookup for the user', () => {
-    expect(failureReason('Overpass unavailable (capped): hourly cap of 150 requests reached')).toBe('this server\'s map lookup limit was reached; try again later')
-    expect(failureReason('Overpass unavailable (deadline): the time allowed for map checks ran out')).toMatch(/^map checks took too long/)
-    expect(failureReason('Overpass unavailable (disabled): off')).toBe('map lookups are turned off on this server')
-    expect(failureReason('Overpass unavailable (busy): HTTP 504')).toMatch(/did not answer/)
-  })
-
-  it('reports the real client\'s cap and the caller giving up with those words, and keeps the credit', async () => {
+  it('without a places file, says the place data is not installed, and keeps no credit', async () => {
     const homes = fixtureServices().listings
     const listings = (await homes.search({ kind: 'sale', location: { kind: 'city', city: 'Seattle', state: 'WA' } } as never)).listings.slice(0, 3) as Listing[]
-    const request = { near: [{ kind: 'park' as const, maxMiles: 1 }], quietStreet: true }
+    const missing = await new PlacesEnrichmentProvider(null).measure(listings, { near: [{ kind: 'park', maxMiles: 1 }], quietStreet: true })
+    expect(missing.failures).toEqual({ park: PLACES_NOT_INSTALLED, quiet_street: PLACES_NOT_INSTALLED })
+    expect(PLACES_NOT_INSTALLED).toBe('place data is not installed on this server')
+    expect(missing.source).toBeUndefined()
+  })
 
-    const noFetch: typeof fetch = async () => {
-      throw new Error('no request may be sent')
+  it('with a places file, measures from it and passes the caller giving up through', async () => {
+    const { db, close } = openPlaces({ places: [{ kind: 'park', name: 'Example Park', source: 'osm', point: at(100) }] })
+    try {
+      const home = { id: 'h1', latitude: at(0).lat, longitude: at(0).lon, addressLine1: '1 Oak St' } as Listing
+      const provider = new PlacesEnrichmentProvider(db)
+      const data = await provider.measure([home], { near: [{ kind: 'park', maxMiles: 1 }], quietStreet: false })
+      expect(data.homes.get('h1')).toEqual({ nearest: { park: { miles: 0.06, name: 'Example Park' } } })
+      expect(data.source).toMatchObject({ ...OSM_SOURCE, data_date: '2026-12-01', description: 'OpenStreetMap data from 2026-12-01. Straight-line distances.' })
+      const gaveUp = new AbortController()
+      gaveUp.abort()
+      const d = await provider.measure([home], { near: [{ kind: 'park', maxMiles: 1 }], quietStreet: false }, { signal: gaveUp.signal })
+      expect(d.failures?.park).toMatch(/^map checks took too long/)
+    } finally {
+      close()
     }
-    const capped = new OverpassEnrichmentProvider(testClient({ fetch: noFetch, hourlyCap: 0 }))
-    const c = await capped.measure(listings, request)
-    expect(c.failures).toEqual({ park: 'this server\'s map lookup limit was reached; try again later', quiet_street: 'this server\'s map lookup limit was reached; try again later' })
-    expect(c.source).toEqual(OSM_SOURCE)
-
-    const gaveUp = new AbortController()
-    gaveUp.abort()
-    const aborted = new OverpassEnrichmentProvider(testClient({ fetch: noFetch }))
-    const d = await aborted.measure(listings, request, { signal: gaveUp.signal })
-    expect(d.failures?.park).toMatch(/^map checks took too long/)
   })
 
   it('toEnrichmentData copies the attribution from the report', () => {
-    expect(toEnrichmentData({ near: [], queries: 0, source: OSM_SOURCE }).source).toEqual(OSM_SOURCE)
-    expect(toEnrichmentData({ near: [], queries: 0 }).source).toBeUndefined()
+    expect(toEnrichmentData({ near: [], source: OSM_SOURCE }).source).toEqual(OSM_SOURCE)
+    expect(toEnrichmentData({ near: [] }).source).toBeUndefined()
   })
 })

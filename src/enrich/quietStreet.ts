@@ -1,12 +1,10 @@
-import { hasValidCoordinates, isValidLatLon, pointToPolylineMiles, roundMiles, type LatLon } from './geo.js'
-import { createHash } from 'node:crypto'
-import { OverpassUnavailableError, type OverpassClient, type OverpassElement, type QueryOptions } from './overpass.js'
-import { HOME_ROAD_CLASSES, HOME_ROAD_RADIUS_M, MAJOR_ROAD_CLASSES, roadsQuery } from './queries.js'
-import { statusOf } from './nearby.js'
+import { hasValidCoordinates, pointToPolylineMiles, roundMiles, type LatLon } from './geo.js'
+import { NOT_CHECKED_IN_TIME, OUTSIDE_COVERAGE, firstReason, statusOf } from './nearby.js'
+import type { PlacesDb } from './placesDb.js'
 import {
   ENRICHMENT_UNAVAILABLE,
-  OSM_SOURCE,
   type EnrichHome,
+  type EnrichmentSource,
   type QuietCriterionResult,
   type QuietHomeResult,
   type RoadInfo
@@ -21,16 +19,49 @@ import {
 // home's own road (the same OpenStreetMap way) is left out of the major-road check: an unnamed
 // ramp, or a major road sharing the street's name (a frontage road), still counts.
 //
-// Answers are cached per home (the roads around it), not per query, so adding one home to a
-// search only asks Overpass about that home.
+// The roads come from the places file's roads table (every OpenStreetMap way with one of
+// HOME_ROAD_CLASSES), looked up around each home on this server's disk.
+
+/** Road classes a house can front onto (service roads and paths are left out: driveways). */
+export const HOME_ROAD_CLASSES = [
+  'motorway',
+  'motorway_link',
+  'trunk',
+  'trunk_link',
+  'primary',
+  'primary_link',
+  'secondary',
+  'secondary_link',
+  'tertiary',
+  'tertiary_link',
+  'unclassified',
+  'residential',
+  'living_street',
+  'road'
+] as const
+
+/** Busy roads: their distance from the home decides whether the street counts as quiet. */
+export const MAJOR_ROAD_CLASSES = [
+  'motorway',
+  'motorway_link',
+  'trunk',
+  'trunk_link',
+  'primary',
+  'primary_link',
+  'secondary',
+  'secondary_link'
+] as const
+
+/** How far from the home to look for the road it is on, in meters. */
+export const HOME_ROAD_RADIUS_M = 100
+/** How far from the home to look for major roads, in meters (just over a quarter mile). */
+export const MAJOR_ROAD_RADIUS_M = 410
 
 export const QUIET_ROAD_CLASSES = ['residential', 'living_street', 'unclassified'] as const
 export const QUIET_MIN_MAJOR_MILES = 0.1
 export const QUIET_MIN_HIGHWAY_MILES = 0.25
-/** Roads kept per home in the cache: anything within this distance, in miles (covers both radii). */
+/** Roads looked up around each home: anything within this distance, in miles (covers both radii). */
 export const HOME_ROADS_KEEP_MILES = 0.3
-/** Homes per Overpass query; bigger lists are split. */
-export const ROAD_QUERY_CHUNK = 50
 /** At most this many homes are checked per search; the rest are reported as unavailable. */
 export const MAX_QUIET_HOMES = 300
 
@@ -45,21 +76,6 @@ export interface Road {
   name: string | null
   roadClass: string
   line: LatLon[]
-}
-
-export function roadsFromElements(elements: readonly OverpassElement[]): Road[] {
-  const seen = new Set<number>()
-  const roads: Road[] = []
-  for (const el of elements) {
-    if (el.type !== 'way' || seen.has(el.id)) continue
-    seen.add(el.id)
-    const roadClass = el.tags?.highway
-    if (!roadClass || !el.geometry) continue
-    const line = el.geometry.filter((p): p is LatLon => !!p && isValidLatLon(p))
-    if (line.length === 0) continue
-    roads.push({ id: el.id, name: el.tags?.name ?? el.tags?.ref ?? null, roadClass, line })
-  }
-  return roads
 }
 
 const SUFFIXES: Record<string, string> = {
@@ -196,87 +212,42 @@ export function judgeQuiet(home: EnrichHome & LatLon, roads: readonly Road[]): Q
   }
 }
 
-/**
- * Cache key for the roads around one home: its position rounded to 5 decimals (about 1 m) and the
- * text of the per-home part of the roads query, so a change to the road classes or radii starts over.
- */
-export function homeRoadsCacheKey(home: LatLon): string {
-  const p = { lat: Number(home.lat.toFixed(5)), lon: Number(home.lon.toFixed(5)) }
-  return `quiet-roads:v1:${createHash('sha256').update(roadsQuery([p])).digest('hex')}`
+/** The roads around one home, from the places file. */
+export function roadsAround(db: PlacesDb, home: LatLon): Road[] {
+  return db.roadsNear(home, HOME_ROADS_KEEP_MILES)
+    .filter(road => pointToPolylineMiles(home, road.line) <= HOME_ROADS_KEEP_MILES)
 }
 
-/** The roads of a (multi-home) answer that matter to one home. */
-function roadsNear(home: LatLon, roads: readonly Road[]): Road[] {
-  return roads.filter(road => pointToPolylineMiles(home, road.line) <= HOME_ROADS_KEEP_MILES)
-}
-
-function readHomeRoads(client: OverpassClient, home: LatLon): Road[] | undefined {
-  const text = client.readDerived(homeRoadsCacheKey(home))
-  if (text === undefined) return undefined
-  try {
-    const roads = JSON.parse(text) as unknown
-    return Array.isArray(roads) ? (roads as Road[]) : undefined
-  } catch {
-    return undefined
-  }
-}
-
-/** Measures "quiet street" for every home. Never throws for Overpass failures. */
-export async function measureQuietStreet(
-  client: OverpassClient,
+/** Measures "quiet street" for every home from the places file's roads. */
+export function measureQuietStreet(
+  db: PlacesDb,
   homes: readonly EnrichHome[],
-  options: Pick<QueryOptions, 'signal' | 'budget'> = {}
-): Promise<QuietCriterionResult> {
+  source: EnrichmentSource,
+  options: { signal?: AbortSignal } = {}
+): QuietCriterionResult {
   const results: Record<string, QuietHomeResult> = {}
-  const located: Array<EnrichHome & LatLon> = []
+  let checked = 0
   for (const home of homes) {
-    if (!hasValidCoordinates(home)) results[home.id] = { status: 'unavailable', reason: 'the listing has no coordinates' }
-    else if (located.length >= MAX_QUIET_HOMES) results[home.id] = { status: 'unavailable', reason: 'too many homes to check' }
-    else located.push(home)
-  }
-
-  // Homes whose roads are cached need no request. The rest go in chunks, in a stable order.
-  const pending: Array<EnrichHome & LatLon> = []
-  for (const home of located) {
-    const cached = readHomeRoads(client, home)
-    if (cached) results[home.id] = judgeQuiet(home, cached)
-    else pending.push(home)
-  }
-  const ordered = pending.sort((a, b) => a.lat - b.lat || a.lon - b.lon || a.id.localeCompare(b.id))
-  let queries = 0
-  const failures: string[] = []
-  for (let i = 0; i < ordered.length; i += ROAD_QUERY_CHUNK) {
-    const chunk = ordered.slice(i, i + ROAD_QUERY_CHUNK)
-    queries++
-    let roads: Road[]
-    try {
-      // Not cached as a whole: each home's share is cached below.
-      const result = await client.query(roadsQuery(chunk), { ...options, cache: false })
-      roads = roadsFromElements(result.elements)
-    } catch (error) {
-      if (!(error instanceof OverpassUnavailableError)) console.error('[enrich] unexpected error', error)
-      failures.push(error instanceof Error ? error.message : String(error))
-      for (const home of chunk) results[home.id] = { status: 'unavailable', reason: ENRICHMENT_UNAVAILABLE }
-      continue
-    }
-    for (const home of chunk) {
-      const own = roadsNear(home, roads)
-      client.writeDerived(homeRoadsCacheKey(home), JSON.stringify(own))
-      results[home.id] = judgeQuiet(home, own)
+    if (options.signal?.aborted) results[home.id] = { status: 'unavailable', reason: NOT_CHECKED_IN_TIME }
+    else if (!hasValidCoordinates(home)) results[home.id] = { status: 'unavailable', reason: 'the listing has no coordinates' }
+    else if (checked >= MAX_QUIET_HOMES) results[home.id] = { status: 'unavailable', reason: 'too many homes to check' }
+    else if (!db.covers(home)) results[home.id] = { status: 'unavailable', reason: OUTSIDE_COVERAGE }
+    else {
+      checked++
+      results[home.id] = judgeQuiet(home, roadsAround(db, home))
     }
   }
-
   const status = statusOf(results)
   const out: QuietCriterionResult = {
     criterion: 'quiet_street',
     status,
     matching: Object.values(results).filter(r => r.status === 'measured' && r.quiet).length,
     homes: results,
-    queries,
-    fromCache: located.length > 0 && ordered.length === 0,
-    source: OSM_SOURCE
+    source
   }
-  if (status === 'unverified') out.reason = ENRICHMENT_UNAVAILABLE
-  if (failures.length > 0) out.detail = failures[0]
+  if (status === 'unverified') {
+    out.reason = ENRICHMENT_UNAVAILABLE
+    out.detail = firstReason(results)
+  }
   return out
 }

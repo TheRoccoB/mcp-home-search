@@ -48,7 +48,7 @@ IMAGE_REPO=homes-app
 PLATFORM=linux/amd64
 SECRET_KEYS=(AUTH_SECRET RENTCAST_API_KEY SMTP_PASSWORD STREET_VIEW_API_KEY SERPER_API_KEY)
 # Set inside the container by compose.prod.yml; a settings file may not change them.
-FIXED_KEYS=(PORT BIND_HOST DATA_DIR)
+FIXED_KEYS=(PORT BIND_HOST DATA_DIR PLACES_FILE)
 
 # HOMES_DEPLOY_TEST=1 is for tests/deploy only: it needs the tests' fake ssh first on PATH (so it can
 # never reach a real box), takes HOMES_ROOT, HOMES_MAIN_REF and HOMES_PLATFORM from the test, and

@@ -104,7 +104,8 @@ export type UnverifiedCriterion = z.output<typeof UnverifiedCriterionSchema>
 export const CriteriaReportSchema = z.object({
   applied: z.array(AppliedCriterionSchema).describe('Hard filters, in the order they ran.'),
   scored: z.array(ScoredCriterionSchema).describe('Criteria used to rank homes; they never remove any.'),
-  unverified: z.array(UnverifiedCriterionSchema).describe('Criteria this server could not check, with why.')
+  unverified: z.array(UnverifiedCriterionSchema).describe('Criteria this server could not check, with why.'),
+  map_data: z.string().optional().describe('What the distances and street checks were measured on, and how old it is.')
 })
 export type CriteriaReport = z.output<typeof CriteriaReportSchema>
 

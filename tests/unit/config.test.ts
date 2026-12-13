@@ -42,20 +42,11 @@ describe('loadConfig', () => {
     ]))
   })
 
-  it('caps OpenStreetMap (Overpass) requests by default, well under the public instance\'s limits', () => {
-    const config = loadConfig({})
-    expect(config.overpass).toEqual({
-      enabled: true,
-      url: 'https://overpass-api.de/api/interpreter',
-      hourlyCap: 150,
-      dailyCap: 1000,
-      maxRequestsPerSearch: 10,
-      searchTimeoutMs: 12_000
-    })
-    const custom = loadConfig({ OVERPASS_HOURLY_CAP: '5', OVERPASS_DAILY_CAP: '0', OVERPASS_MAX_REQUESTS_PER_SEARCH: '3', OVERPASS_SEARCH_TIMEOUT_MS: '8000' })
-    expect(custom.overpass).toMatchObject({ hourlyCap: 5, dailyCap: 0, maxRequestsPerSearch: 3, searchTimeoutMs: 8000 })
-    expect(() => loadConfig({ OVERPASS_DAILY_CAP: '20000' })).toThrow(ConfigError)
-    expect(() => loadConfig({ OVERPASS_SEARCH_TIMEOUT_MS: '600000' })).toThrow(ConfigError)
+  it('reads map data from the places file in the data directory unless PLACES_FILE says where', () => {
+    expect(loadConfig({ DATA_DIR: '/srv/data' }).placesFile).toBe('/srv/data/places.sqlite')
+    expect(loadConfig({ DATA_DIR: '/srv/data', PLACES_FILE: '/places/places.sqlite' }).placesFile).toBe('/places/places.sqlite')
+    // Old Overpass settings in an env file are ignored, not an error.
+    expect(() => loadConfig({ OVERPASS_ENABLED: 'true', OVERPASS_DAILY_CAP: '1000' })).not.toThrow()
   })
 
   it('reads values from the environment', () => {

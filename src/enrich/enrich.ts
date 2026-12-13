@@ -1,7 +1,6 @@
-import { SearchRequestBudget } from './budget.js'
 import type { PlaceKind } from './kinds.js'
 import { measureNearby, statusOf } from './nearby.js'
-import type { OverpassClient } from './overpass.js'
+import type { PlacesDb, PlacesMeta } from './placesDb.js'
 import { measureQuietStreet } from './quietStreet.js'
 import {
   ENRICHMENT_UNAVAILABLE,
@@ -19,15 +18,8 @@ export interface EnrichmentRequest {
 }
 
 export interface EnrichmentOptions {
-  /**
-   * The caller's own signal (for example the MCP request's): when it aborts, enrichment stops and
-   * what is not finished comes back unverified.
-   */
+  /** The caller's own signal (the MCP request's): when it aborts, homes not reached come back unverified. */
   signal?: AbortSignal
-  /** Time allowed for this whole call, in ms. Default: the client's searchTimeoutMs (12 s). */
-  timeoutMs?: number
-  /** Overpass requests this call may send (cache hits are free). Default: the client's maxRequestsPerSearch. */
-  maxRequests?: number
   /**
    * Check only the first `maxHomes` homes, in the order given (pass them best first); the rest are
    * reported as not checked. Default: all of them.
@@ -38,67 +30,51 @@ export interface EnrichmentOptions {
 export interface EnrichmentReport {
   near: NearbyCriterionResult[]
   quietStreet?: QuietCriterionResult
-  /** Overpass queries attempted for this search (sent or answered from the cache). */
-  queries: number
-  /**
-   * True when the time allowed ran out (or the caller gave up) before every criterion finished.
-   * Always set by enrichHomes (as is `source`); optional only so hand-built reports type-check.
-   */
-  timedOut?: boolean
-  /** Attribution for the data: OpenStreetMap contributors, ODbL. Show it with the results. */
+  /** Attribution and age of the data: OpenStreetMap contributors, ODbL. Show it with the results. */
   source?: EnrichmentSource
 }
 
+/** Credit and age of a places file's data, for every result built from it. */
+export function sourceFor(meta: PlacesMeta): EnrichmentSource {
+  const date = meta.osmDataDate
+  const schools = meta.all.nces_public_year ? '; schools also from NCES (US Department of Education, public domain)' : ''
+  return {
+    ...OSM_SOURCE,
+    ...(date ? { data_date: date } : {}),
+    description: `${date ? `OpenStreetMap data from ${date}` : 'OpenStreetMap data (date unknown)'}${schools}. Straight-line distances.`
+  }
+}
+
 /**
- * Measures every enrichment criterion for the given homes. Never throws because OpenStreetMap is
- * down, slow, capped or out of time: a criterion that could not be checked comes back with status
- * "unverified" and reason ENRICHMENT_UNAVAILABLE ("enrichment unavailable"), and the search goes on
- * without it. Pass only homes that survived the hard filters.
+ * Measures every enrichment criterion for the given homes from the places file. Never throws for
+ * a home it cannot check: that home is "unavailable" with the reason, and a criterion no home
+ * could be checked for is "unverified" (reason ENRICHMENT_UNAVAILABLE, `detail` saying why).
+ * Pass only homes that survived the hard filters.
  */
-export async function enrichHomes(
-  client: OverpassClient,
+export function enrichHomes(
+  db: PlacesDb,
   homes: readonly EnrichHome[],
   request: EnrichmentRequest,
   options: EnrichmentOptions = {}
-): Promise<EnrichmentReport> {
+): EnrichmentReport {
   const byKind = new Map<PlaceKind, number>()
   for (const { kind, maxMiles } of request.near ?? []) {
     byKind.set(kind, Math.max(byKind.get(kind) ?? 0, maxMiles))
   }
-
   const maxHomes = options.maxHomes ?? Infinity
   const checked = homes.slice(0, Math.max(0, maxHomes))
   const skipped = homes.slice(checked.length)
+  const source = sourceFor(db.meta)
+  const signal = options.signal ? { signal: options.signal } : {}
 
-  // One deadline for the whole call; the caller's own signal ends it early too.
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? client.limits.searchTimeoutMs)
-  const onCallerAbort = () => controller.abort()
-  if (options.signal?.aborted) controller.abort()
-  else options.signal?.addEventListener('abort', onCallerAbort, { once: true })
-  const queryOptions = {
-    signal: controller.signal,
-    budget: new SearchRequestBudget(options.maxRequests ?? client.limits.maxRequestsPerSearch)
+  const near: NearbyCriterionResult[] = []
+  for (const [kind, maxMiles] of byKind) {
+    near.push(withSkipped(measureNearby(db, checked, kind, maxMiles, source, signal), skipped, maxHomes))
   }
-
-  try {
-    const near: NearbyCriterionResult[] = []
-    // One kind at a time: the client runs one request at a time anyway.
-    for (const [kind, maxMiles] of byKind) {
-      near.push(withSkipped(await measureNearby(client, checked, kind, maxMiles, queryOptions), skipped, maxHomes))
-    }
-    const quietStreet = request.quietStreet
-      ? withSkipped(await measureQuietStreet(client, checked, queryOptions), skipped, maxHomes)
-      : undefined
-    const queries = near.reduce((n, r) => n + r.queries, 0) + (quietStreet?.queries ?? 0)
-    const timedOut = controller.signal.aborted
-    return quietStreet
-      ? { near, quietStreet, queries, timedOut, source: OSM_SOURCE }
-      : { near, queries, timedOut, source: OSM_SOURCE }
-  } finally {
-    clearTimeout(timer)
-    options.signal?.removeEventListener('abort', onCallerAbort)
-  }
+  const quietStreet = request.quietStreet
+    ? withSkipped(measureQuietStreet(db, checked, source, signal), skipped, maxHomes)
+    : undefined
+  return quietStreet ? { near, quietStreet, source } : { near, source }
 }
 
 /** Adds the homes left out by maxHomes to a criterion, as not checked. */

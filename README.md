@@ -18,7 +18,7 @@ It is a two-day build. Read the "Trade-offs" section before relying on it.
 
 > **Status, 2026-12-12 (UTC).** Works locally against synthetic development listings, and the
 > deploy path is tested against a local Docker. Not deployed yet, and not yet tried inside ChatGPT
-> or Claude. Login has not been tried with real mail, and no live RentCast or Overpass search has
+> or Claude. Login has not been tried with real mail, and no live RentCast search has
 > been run through the full server.
 
 ## Contents
@@ -94,10 +94,11 @@ MCP server, built fresh for every request
        ├─ towns to coordinates, multi-town planner               src/places/ (US Census Gazetteer, bundled)
        ├─ listings: RentCast client or fixtures                  src/rentcast/
        │    └─ response cache, request ledger, spend caps
-       ├─ enrichment: OpenStreetMap Overpass, cached and capped  src/enrich/
+       ├─ enrichment: places file on disk (OSM + NCES), no network src/enrich/
        └─ criteria core: filters, scoring, funnel, report        src/core/ (pure functions)
-SQLite (node:sqlite, one file): RentCast cache and ledger, enrichment cache and request counts,
-daily usage totals, login data (when login is on)
+SQLite (node:sqlite): homes.sqlite holds the RentCast cache and ledger, daily usage totals and
+login data (when login is on); places.sqlite (read-only, built by `pnpm places:build`) holds the
+places and roads the map checks read
 ```
 
 What one `search_homes` call does:
@@ -125,9 +126,10 @@ What one `search_homes` call does:
 5. **Enrich** the best 50 homes that pass every hard filter (best first, by everything known before
    the map checks): straight-line distance to the nearest park, grocery, school, transit stop and so
    on (to a park's outline, not its centre), and a quiet-street check from the home's road class and
-   the distance to a major road. Cached Overpass queries, at most 10 requests and about 12 seconds
-   per search; what is not done in time, or is refused by a cap, comes back "not verified" with the
-   reason. Map data is credited to OpenStreetMap contributors (ODbL) in the result and the widget.
+   the distance to a major road. Answered from the places file on the server's own disk (no map
+   service is called at run time; see "Map data" below); a home outside the data, or every home
+   when the file is not installed, comes back "not verified" with the reason. Map data is credited
+   to OpenStreetMap contributors (ODbL) in the result and the widget, with its date.
 6. **Score and report.** Rank by soft criteria, label homes above the price maximum but under the
    stretch ceiling, build the funnel and the criteria report, and return the top homes. Image URLs
    and other widget-only data go in `_meta`, not in what the model reads.
@@ -217,7 +219,6 @@ turning one on or raising a cap is a config change, never a code default.
 | RentCast listings (billed per request past the free allowance; RentCast never cuts a key off) | Request ledger in SQLite. A row is written **before** each request, so a crash still counts. Rolling 31-day cap (covers any billing month) and rolling 24-hour cap; when either is hit, the client serves cached data only and the result says so. Responses cached 12 hours by normalized query, and identical requests in flight share one call. Home details never spend a request. | `RENTCAST_ENABLED=false`, 50 a month, 15 a day |
 | Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once per search, waiting at most about 2.5 s); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 per search |
 | Google Street View images | Feature flag and daily cap in config. The Google call is not built: the image route answers 404 while the flag is off and 501 if it is turned on, and the widget shows a placeholder. | Off |
-| OpenStreetMap Overpass (free, but rate-limited) | Hard caps on requests sent, counted in SQLite so a restart keeps them: per rolling hour, per rolling day and per search. A per-search time limit. Map checks only for the best 50 homes. Answers cached 30 days; identical queries share one request; one request at a time with a pause between; backs off after a failure; refuses oversized answers; a descriptive User-Agent. When a check fails, is capped or runs out of time, the criterion is reported as not verified instead of failing the search. | On in `DATA_MODE=live` (150 an hour, 1,000 a day, 10 per search, 12 s per search); unused in fixtures mode |
 | Model evals (`codex exec`) | Every run is written before it starts to a per-user ledger outside the repo (`~/.local/state/mcp-home-search/`), under a lock; the runner stops at 20 runs in any 24 hours. Never runs in CI. | Run by hand |
 | Login mail | Caps per UTC day: in total, per address and per IP, checked before a code is created. `MAIL_MODE=log` prints the code to the server log and sends nothing. | Login off (`AUTH_REQUIRED=false`); 50 a day, 5 per address, 10 per IP |
 
@@ -419,7 +420,7 @@ all with their defaults. Every paid feature and every optional page is off by de
 | RentCast | `RENTCAST_ENABLED` (false), `RENTCAST_MONTHLY_CAP` (50), `RENTCAST_DAILY_CAP` (15), `RENTCAST_BILLING_DAY` (11, read by `pnpm usage` only) |
 | Street View | `STREET_VIEW_ENABLED` (false), `STREET_VIEW_DAILY_CAP` (300) |
 | Home photos | `HOME_PHOTOS_ENABLED` (false), `HOME_PHOTOS_DAILY_CAP` (100), `HOME_PHOTOS_TOTAL_CAP` (2000), `HOME_PHOTOS_PER_SEARCH` (12) |
-| OpenStreetMap | `OVERPASS_ENABLED` (true), `OVERPASS_URL`, `OVERPASS_HOURLY_CAP` (150), `OVERPASS_DAILY_CAP` (1000), `OVERPASS_MAX_REQUESTS_PER_SEARCH` (10), `OVERPASS_SEARCH_TIMEOUT_MS` (12000) |
+| Map data | `PLACES_FILE` (`<DATA_DIR>/places.sqlite`; production: `/places/places.sqlite`, set by compose) |
 | Usage page | `STATS_ENABLED` (false), `STATS_REQUIRE_ACCESS_HEADER` (true), `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` |
 | Login | `AUTH_REQUIRED` (false), `ALLOWED_EMAILS`, `PUBLIC_URL`, `MAIL_MODE` (`log`), `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `MAIL_FROM`, `MAIL_DAILY_CAP` (50), `MAIL_PER_ADDRESS_DAILY` (5), `MAIL_PER_IP_DAILY` (10) |
 | Secrets (run time only, never in a file) | `RENTCAST_API_KEY`, `STREET_VIEW_API_KEY`, `SERPER_API_KEY`, `SMTP_PASSWORD`, `AUTH_SECRET` |
@@ -474,6 +475,32 @@ is turned on without its secret, and never turns anything on by itself.
 
 `tests/deploy/run.sh` exercises all of it against the local Docker with a fake ssh (no server):
 first deploy, a broken release that must roll back, a good one, and `--rollback`. CI runs it.
+
+### Map data (the places file)
+
+"Near a park", "quiet street" and the other map criteria are answered from `places.sqlite`, a
+read-only SQLite file of places and roads, not from a map service at run time (the public Overpass
+API banned the production server). It is built on a laptop and copied up separately from the app:
+
+```sh
+pnpm places:build --work ~/places-build                        # whole US: ~12.5 GB download
+pnpm places:build --work ~/places-build --region us/california # one state, to try it
+scripts/upload-places.sh ~/places-build/places.sqlite          # checks; add --yes [--restart]
+```
+
+- Sources: OpenStreetMap (Geofabrik's extract, md5-checked; ODbL, "© OpenStreetMap contributors")
+  for every kind and for roads, plus the federal NCES school lists (public and private schools,
+  public domain). The file's `meta` table records the data date, sources, licences and checksums,
+  and results say "OpenStreetMap data from <date>".
+- Parks and school grounds keep their (simplified, 10 m) outlines, so a home inside one is 0 mi
+  away and distances are to the edge; roads are simplified to 5 m. Distances are straight-line.
+- Tools: `curl`, `unzip`, and `osmium` (or Docker, which the script uses to run osmium without
+  installing anything). Re-running resumes; the data never goes in git.
+- On the server the file lives in `/srv/homes/places/` (root's, mounted read-only at `/places`,
+  outside the backed-up data directory). `upload-places.sh` copies it to a temporary name, checks
+  its sha256 and renames it into place; the app opens it once at start, so restart after replacing
+  it (`--restart` does that). Without the file every map criterion says "place data is not
+  installed on this server".
 
 ## License
 

@@ -183,7 +183,7 @@ describe('stats page', () => {
   it('shows RentCast requests against the caps in live mode', async () => {
     const body = loadFixtures().find(f => f.name === 'seattle-wa-sale')!.response.body
     const fetchStub: typeof fetch = async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
-    const config = loadConfig({ DATA_MODE: 'live', OVERPASS_ENABLED: 'false', RENTCAST_ENABLED: 'true', RENTCAST_API_KEY: 'test-key-not-real' })
+    const config = loadConfig({ DATA_MODE: 'live', RENTCAST_ENABLED: 'true', RENTCAST_API_KEY: 'test-key-not-real' })
     const services = liveServices(config, { storage: memory(), fetch: fetchStub })
     await searchHomes(services, seattle)
     await searchHomes(services, seattle)

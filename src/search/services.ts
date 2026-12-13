@@ -4,7 +4,7 @@
 // next. (The MCP server object itself is still built fresh for every request.)
 import type { Config } from '../config.js'
 import type { Listing } from '../core/index.js'
-import { SqliteEnrichmentCache, createOverpassClient } from '../enrich/index.js'
+import { PlacesDb } from '../enrich/index.js'
 import {
   FixtureListingSource,
   RentCastClient,
@@ -16,7 +16,7 @@ import type { RequestLedger } from '../rentcast/index.js'
 import { HomePhotos, type HomePhotosOptions, type PhotoService } from '../photos/index.js'
 import { UsageLog } from '../stats/usage.js'
 import { Storage } from '../storage/index.js'
-import { OverpassEnrichmentProvider, SyntheticEnrichmentProvider, type EnrichmentProvider } from './enrichment.js'
+import { PlacesEnrichmentProvider, SyntheticEnrichmentProvider, type EnrichmentProvider } from './enrichment.js'
 
 export type DataMode = Config['dataMode']
 
@@ -115,16 +115,20 @@ export interface LiveServiceOptions {
   fetch?: typeof fetch
   /** Test overrides for the photo lookups (time budget, clock). */
   photos?: Pick<HomePhotosOptions, 'budgetMs' | 'now'>
+  /** The places file, already open (tests); `null` means none. Default: config.placesFile, if present. */
+  places?: PlacesDb | null
 }
 
 export function liveServices(config: Config, options: LiveServiceOptions = {}): AppServices {
   const storage = options.storage ?? Storage.openInDataDir(config.dataDir)
   const client = new RentCastClient({ config: config.rentcast, storage, ...(options.fetch ? { fetch: options.fetch } : {}) })
-  // One Overpass client per process: its one-request-at-a-time rule only holds within a client.
-  const overpass = createOverpassClient(config.overpass, {
-    cache: new SqliteEnrichmentCache(storage.db),
-    ...(options.fetch ? { fetch: options.fetch } : {})
-  })
+  // The places file is opened once per process, read-only: replacing it needs a restart.
+  const places = options.places !== undefined ? options.places : PlacesDb.openIfPresent(config.placesFile)
+  if (options.places === undefined) {
+    console.error(places
+      ? `[places] ${config.placesFile}: ${places.meta.region ?? 'region unknown'}, OpenStreetMap data from ${places.meta.osmDataDate ?? 'an unknown date'}`
+      : `[places] no places file at ${config.placesFile}: map criteria will be "not verified"`)
+  }
   // Photos only with everything they need (loadConfig already refuses to start without it).
   const photos = config.photos.enabled && config.photos.apiKey && config.publicBaseUrl
     ? new HomePhotos({ ...options.photos, config: config.photos, storage, ...(options.fetch ? { fetch: options.fetch } : {}) })
@@ -140,7 +144,7 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
         return hit ? { listing: hit.listing, dataAsOf: hit.fetchedAt } : null
       }
     },
-    enrichment: new OverpassEnrichmentProvider(overpass),
+    enrichment: new PlacesEnrichmentProvider(places),
     syntheticListings: false,
     coverage: [],
     streetViewEnabled: config.streetView.enabled,
@@ -149,6 +153,7 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
     ...(photos ? { photos } : {}),
     close: () => {
       if (!options.storage) storage.close()
+      if (options.places === undefined) places?.close()
     }
   }
 }

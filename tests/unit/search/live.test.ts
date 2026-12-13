@@ -1,6 +1,7 @@
 // Live data mode with every outside service replaced: RentCast answers through an injected fetch
-// (fixture data, fake key), and OpenStreetMap is turned off, so map criteria must come back as
-// unverified rather than failing the search.
+// (fixture data, fake key), and there is no places file, so map criteria must come back as
+// "not verified: place data is not installed" rather than failing the search, and no map service
+// is ever called (the fetch stub refuses anything but RentCast).
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../../../src/config.js'
 import { CAPPED_NOTICE, SOURCE_PAGE_LIMIT, type SearchHomesInput } from '../../../src/core/index.js'
@@ -18,7 +19,7 @@ function setup(env: Record<string, string>) {
     if (!url.startsWith('https://api.rentcast.io/')) throw new Error(`unexpected request to ${url}`)
     return new Response(JSON.stringify(seattle.response.body), { status: 200, headers: { 'content-type': 'application/json' } })
   }
-  const config = loadConfig({ DATA_MODE: 'live', OVERPASS_ENABLED: 'false', LOG_MCP_REQUESTS: 'false', ...env })
+  const config = loadConfig({ DATA_MODE: 'live', LOG_MCP_REQUESTS: 'false', ...env })
   const storage = Storage.openInMemory()
   const services = liveServices(config, { storage, fetch: fetchStub })
   return { services, calls, storage }
@@ -34,7 +35,7 @@ const input: SearchHomesInput = {
 }
 
 describe('live data mode', () => {
-  it('fetches once, serves the repeat from the cache, and marks map criteria unverified when maps are off', async () => {
+  it('fetches once, serves the repeat from the cache, and marks map criteria unverified without place data', async () => {
     const { services, calls } = setup({ RENTCAST_ENABLED: 'true', RENTCAST_API_KEY: 'test-key-not-real' })
     const first = (await searchHomes(services, input)).structuredContent
     expect(first.status).toBe('ok')
@@ -47,8 +48,8 @@ describe('live data mode', () => {
     expect(first.funnel?.hard.find(s => s.id === 'bedrooms')).toMatchObject({ ran_at: 'local' })
     expect(first.funnel?.hard.find(s => s.id === 'bedrooms')?.removed).toBeGreaterThan(0)
     expect(first.criteria_report?.unverified.map(u => [u.id, u.reason])).toEqual([
-      ['near:park', 'Could not be measured: map lookups are turned off on this server'],
-      ['quiet_street', 'Could not be measured: map lookups are turned off on this server']
+      ['near:park', 'Could not be measured: place data is not installed on this server'],
+      ['quiet_street', 'Could not be measured: place data is not installed on this server']
     ])
 
     const again = (await searchHomes(services, input)).structuredContent
@@ -80,7 +81,7 @@ describe('live data mode', () => {
       calls.push(String(url))
       return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
     }
-    const config = loadConfig({ DATA_MODE: 'live', OVERPASS_ENABLED: 'false', LOG_MCP_REQUESTS: 'false', RENTCAST_ENABLED: 'true', RENTCAST_API_KEY: 'test-key-not-real' })
+    const config = loadConfig({ DATA_MODE: 'live', LOG_MCP_REQUESTS: 'false', RENTCAST_ENABLED: 'true', RENTCAST_API_KEY: 'test-key-not-real' })
     const services = liveServices(config, { storage: Storage.openInMemory(), fetch: fetchStub })
     const out = (await searchHomes(services, input)).structuredContent
     expect(calls).toHaveLength(1)
@@ -115,7 +116,6 @@ describe('live data mode', () => {
 describe('toEnrichmentData', () => {
   it('maps measured, none-nearby, unknown and failed results onto the core shape', () => {
     const data = toEnrichmentData({
-      queries: 3,
       near: [
         {
           criterion: 'near',
@@ -125,8 +125,6 @@ describe('toEnrichmentData', () => {
           searchedMiles: 1,
           status: 'partial',
           matching: 1,
-          queries: 1,
-          fromCache: false,
           homes: {
             a: { status: 'measured', miles: 0.4, name: 'Example Park', meets: true },
             b: { status: 'none_within', searchedMiles: 1, meets: false },
@@ -141,10 +139,8 @@ describe('toEnrichmentData', () => {
           searchedMiles: 1,
           status: 'unverified',
           reason: 'enrichment unavailable',
-          detail: 'Overpass unavailable (busy): HTTP 504',
+          detail: 'outside the area this server\'s place data covers',
           matching: 0,
-          queries: 1,
-          fromCache: false,
           homes: {}
         }
       ],
@@ -152,8 +148,6 @@ describe('toEnrichmentData', () => {
         criterion: 'quiet_street',
         status: 'measured',
         matching: 1,
-        queries: 1,
-        fromCache: false,
         homes: {
           a: { status: 'measured', quiet: true, road: { name: 'Elm St', roadClass: 'residential', miles: 0.01, matchedBy: 'address' }, nearestMajorRoad: null, why: 'x' },
           b: { status: 'unknown_road', nearestMajorRoad: null, why: 'y' }
@@ -166,6 +160,6 @@ describe('toEnrichmentData', () => {
     })
     expect(data.homes.get('b')).toEqual({ nearest: { park: null } })
     expect(data.homes.has('c')).toBe(false)
-    expect(data.failures).toEqual({ school: 'the OpenStreetMap service did not answer; try again later' })
+    expect(data.failures).toEqual({ school: 'outside the area this server\'s place data covers' })
   })
 })

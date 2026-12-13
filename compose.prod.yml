@@ -3,7 +3,7 @@
 # scripts/deploy-box.sh runs this from the release directory /srv/homes/releases/<sha>/, which it
 # also links as /srv/homes/current. That directory holds two files that are never in the repo:
 #   .env      compose's own settings: COMPOSE_FILE, COMPOSE_PROJECT_NAME, HOMES_IMAGE, HOMES_UID,
-#             HOMES_GID, HOMES_DATA_DIR (no secrets; written by deploy-box.sh)
+#             HOMES_GID, HOMES_DATA_DIR, HOMES_PLACES_DIR (no secrets; written by deploy-box.sh)
 #   app.env   the app's environment, secrets included (root-only, 0600; written by scripts/deploy.sh):
 #             the settings from HOMES_SETTINGS plus whichever of AUTH_SECRET, RENTCAST_API_KEY,
 #             SMTP_PASSWORD, STREET_VIEW_API_KEY and SERPER_API_KEY op run provided. env_file passes all of it on.
@@ -29,6 +29,8 @@ services:
       PORT: "8787"
       BIND_HOST: 0.0.0.0
       DATA_DIR: /data
+      # Map data for "near a park", "quiet street": scripts/upload-places.sh, then a restart.
+      PLACES_FILE: /places/places.sqlite
     ports:
       # Loopback only: the box's Cloudflare Tunnel is the one way in. HOMES_HOST_PORT is for tests.
       - "127.0.0.1:${HOMES_HOST_PORT:-8787}:8787"
@@ -36,6 +38,12 @@ services:
       - type: bind
         source: ${HOMES_DATA_DIR:-/srv/homes/data}
         target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOMES_PLACES_DIR:-/srv/homes/places}
+        target: /places
+        read_only: true
         bind:
           create_host_path: false
     read_only: true
