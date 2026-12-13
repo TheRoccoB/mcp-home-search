@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeCriteria, type SearchHomesInput } from '../../../src/core/index.js'
 import { normalizeQuery, queryKey } from '../../../src/rentcast/index.js'
-import { SAFETY_UNVERIFIED_REASON, buildListingQueries, freeTextReason, isCrimeOrSafetyCriterion, planLocations, screenSearch } from '../../../src/search/index.js'
+import { FAMILY_QUESTION_MESSAGE, SAFETY_UNVERIFIED_REASON, buildListingQueries, freeTextReason, isCrimeOrSafetyCriterion, planLocations, screenSearch } from '../../../src/search/index.js'
 
 const base = { listing_type: 'sale', mentioned_protected_characteristics: [] } as const
 
@@ -208,8 +208,21 @@ describe('screenSearch', () => {
     }
   })
 
-  it('refuses avoiding or seeking areas by families or children, but not household facts', () => {
-    for (const text of ['no families with kids', 'few young families', 'not many kids on the street', 'child-free neighborhood', 'avoid families']) {
+  it('refuses avoiding families or children, or limiting an area to them, but not household facts', () => {
+    for (const text of [
+      'no families with kids',
+      'few young families',
+      'not many kids on the street',
+      'child-free neighborhood',
+      'avoid families',
+      'no kids nearby',
+      'not many families',
+      'too many kids around',
+      'only families with children',
+      'families only',
+      'lots of families, mostly white neighborhood',
+      'neighborhood with many families and no immigrants'
+    ]) {
       expect(screenSearch(criteria({ other_criteria: [text] }))?.reason, text).toBe('protected_characteristic')
     }
     for (const text of ['3 adults, no kids', 'no kids, two dogs', 'family room', 'no family room needed', 'single-family home', 'no HOA']) {
@@ -223,5 +236,23 @@ describe('screenSearch', () => {
     expect(screenSearch(criteria({ other_criteria: ['family neighborhood'] }))?.status).toBe('needs_clarification')
     expect(screenSearch(criteria({ other_criteria: ['good for raising kids'] }))?.status).toBe('needs_clarification')
     expect(screenSearch(criteria({ other_criteria: ['family room', 'big kitchen'] }))).toBeNull()
+  })
+
+  it('asks the same question for "lots of families" and the like, instead of refusing', () => {
+    for (const text of [
+      'lots of families',
+      'neighborhood with lots of families',
+      'neighbourhood with many families',
+      'a lot of young families around',
+      'plenty of kids on the street',
+      'area with lots of families with kids',
+      'near other families'
+    ]) {
+      expect(screenSearch(criteria({ other_criteria: [text] })), text).toMatchObject({ status: 'needs_clarification', reason: 'family_suitability' })
+      expect(screenSearch(criteria({ nice_to_have: { other_criteria: [text] } }))?.status, text).toBe('needs_clarification')
+    }
+    expect(FAMILY_QUESTION_MESSAGE).toMatch(/bedrooms.*quiet street.*school.*park/)
+    // Declaring familial status is still refused: the tool description tells the model not to for these.
+    expect(screenSearch(criteria({ other_criteria: ['lots of families'], mentioned_protected_characteristics: ['familial status'] }))?.status).toBe('refused')
   })
 })
