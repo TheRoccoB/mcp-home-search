@@ -1,5 +1,8 @@
 # Homes by Rocco
 
+**Deployed at https://homes.roccobalsamo.com.** Only email addresses on an allowlist can sign in and
+use it.
+
 Homes by Rocco (this repo: `mcp-home-search`) is an MCP server that lets ChatGPT and Claude search
 US homes for sale or for rent by whatever criteria you give it, and then tells you which criteria it
 applied as filters, which it only used to rank homes, and which it could not check.
@@ -16,14 +19,13 @@ list, and the user is not told which one. This server treats every criterion exp
 
 It is a two-day build. Read the "Trade-offs" section before relying on it.
 
-> **Status, 2026-12-13 (UTC).** Deployed at `https://homes.roccobalsamo.com` behind a Cloudflare
-> Tunnel, with login on for an allowlist of email addresses. Tested end to end in ChatGPT, with
-> live RentCast searches; barely tested in Claude.
+> **Status, 2026-12-13 (UTC).** Runs behind a Cloudflare Tunnel. Tested end to end in ChatGPT,
+> with live RentCast searches; barely tested in Claude.
 
 ## Contents
 
 1. [What it is and how to install it](#1-what-it-is-and-how-to-install-it)
-2. [Demo video](#2-demo-video)
+2. [Walkthrough video](#2-walkthrough-video)
 3. [Architecture and search flow](#3-architecture-and-search-flow)
 4. [Compared with the big home-search apps](#4-compared-with-the-big-home-search-apps)
 5. [Eval results](#5-eval-results)
@@ -85,10 +87,9 @@ page with the Add menu, 2: the Add custom MCP server form, 3: the sign-in page, 
 new chat, 5: results with the map). No code change is needed; production picks files up with the
 next deploy. The current screenshots still show the earlier name, Homes, and the page says so. Step 2 links `public/install/homes-icon-256.png` as an optional plugin icon.
 
-## 2. Demo video
+## 2. Walkthrough video
 
-> **Placeholder: a 2-minute demo video goes here** (a many-criteria search, the funnel and the
-> criteria report, a refinement, and a fair-housing refusal). Not recorded yet.
+A walkthrough video of about 15 minutes is at https://homes.roccobalsamo.com.
 
 ## 3. Architecture and search flow
 
