@@ -74,6 +74,14 @@ describe('town tag', () => {
     expect(tag(listing({ city: 'Boise City', state: 'ID' }))).toBeNull()
   })
 
+  it('reads "St.Louis" with no space as Saint Louis, like the town list does', () => {
+    const stLouis: NamedTown = { name: 'St. Louis', state: 'MO', latitude: 38.63, longitude: -90.24 }
+    const tag = townTagger([stLouis])
+    expect(tag(listing({ city: 'St.Louis', state: 'MO' }))).toBeNull()
+    expect(tag(listing({ city: 'Saint Louis', state: 'MO' }))).toBeNull()
+    expect(tag(listing({ city: 'ST LOUIS', state: 'MO' }))).toBeNull()
+  })
+
   it('gives no distance for a home without coordinates, and names the town only when there is one', () => {
     const noCoords = home('x', 'Kensington', 0, 0, { latitude: null, longitude: null })
     expect(townTagger(eastBay)(noCoords)).toEqual({ listed_city: 'Kensington', nearest_town: null, miles: null })
