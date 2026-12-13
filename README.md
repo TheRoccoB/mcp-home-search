@@ -198,9 +198,9 @@ reruns. Every run was valid: the model fetched this server's tool list each time
 18-case run (16 passed) was dropped because it predated that check and the tool description has
 changed since. This table is stored from the last run; `pnpm evals` prints it again under the
 deterministic table without running a model. **It is out of date:** the tool description has
-changed since (bedrooms as a minimum, "lots of families", lot size, the match-count summary), and
-two model cases changed (`fh-crime-safety`, `denver-1br-pets`); [RESULTS.md](evals/RESULTS.md) marks
-them stale. It needs a rerun before it says anything about the current server.
+changed since (bedrooms as a minimum, "lots of families", lot size, the match-count summary, listings
+outages), and two model cases changed (`fh-crime-safety`, `denver-1br-pets`);
+[RESULTS.md](evals/RESULTS.md) marks them stale. It needs a rerun before it says anything about the current server.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
@@ -479,7 +479,7 @@ server's public origin.
 ```sh
 pnpm check          # lint, typecheck, the unit and integration tests, and the build
 pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium
-tests/deploy/run.sh # the deploy scripts against the local Docker (26 checks)
+tests/deploy/run.sh # the deploy scripts against the local Docker
 ```
 
 Tests cannot reach the network: `tests/setup/no-network.ts` blocks every connection that is not to

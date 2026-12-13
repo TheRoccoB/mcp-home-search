@@ -591,7 +591,7 @@ th.num { text-align: right; }
   const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }
   // The widget version this file was built as. pnpm widget:build replaces the placeholder with the
   // number in widget/version.json; the unbuilt source parses as NaN and never shows the notice.
-  const BUILT_VERSION = parseInt('8', 10)
+  const BUILT_VERSION = parseInt('9', 10)
   const UPDATE_NOTICE = 'A newer version of this view is available. In ChatGPT, open Plugins, choose Homes and press Refresh tools, then start a new chat. In other apps, remove and re-add the connector.'
 
   const PLACE_NAMES = {
@@ -1737,6 +1737,7 @@ th.num { text-align: right; }
       notes.push(step.ran_at === 'local' ? 'checked by this server' : 'filtered by the listings source')
       if (step.missing_removed > 0) notes.push(count.format(step.missing_removed) + ' lacked this value')
       if (step.unknown_kept > 0) notes.push(count.format(step.unknown_kept) + ' kept with no value listed')
+      if (step.not_applicable_kept > 0) notes.push(count.format(step.not_applicable_kept) + ' kept unchecked (does not apply to their property type)')
       rows.push(funnelRow(step.label, step.remaining, fetched, notes.join(' · '), i === narrowest))
     })
 

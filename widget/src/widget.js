@@ -1161,6 +1161,7 @@
       notes.push(step.ran_at === 'local' ? 'checked by this server' : 'filtered by the listings source')
       if (step.missing_removed > 0) notes.push(count.format(step.missing_removed) + ' lacked this value')
       if (step.unknown_kept > 0) notes.push(count.format(step.unknown_kept) + ' kept with no value listed')
+      if (step.not_applicable_kept > 0) notes.push(count.format(step.not_applicable_kept) + ' kept unchecked (does not apply to their property type)')
       rows.push(funnelRow(step.label, step.remaining, fetched, notes.join(' · '), i === narrowest))
     })
 
