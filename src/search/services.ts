@@ -94,9 +94,10 @@ export function fixtureServices(fixtures: FixtureFile[] = loadFixtures(), media:
   }
   // Fixtures mode keeps no files: its usage totals live in memory until the process stops.
   const usageStorage = Storage.openInMemory()
+  const usage = new UsageLog(usageStorage)
   return {
     dataMode: 'fixtures',
-    usage: new UsageLog(usageStorage),
+    usage,
     listings: new FixtureListingSource(fixtures),
     lookup: { find: id => byId.get(id) ?? null },
     enrichment: new SyntheticEnrichmentProvider(),
@@ -105,7 +106,10 @@ export function fixtureServices(fixtures: FixtureFile[] = loadFixtures(), media:
     streetViewEnabled: media.streetViewEnabled,
     imageBaseUrl: media.imageBaseUrl,
     mapTileUrl: media.mapTileUrl ?? null,
-    close: () => usageStorage.close()
+    close: () => {
+      usage.flushRateLimited()
+      usageStorage.close()
+    }
   }
 }
 
@@ -133,9 +137,10 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
   const photos = config.photos.enabled && config.photos.apiKey && config.publicBaseUrl
     ? new HomePhotos({ ...options.photos, config: config.photos, storage, ...(options.fetch ? { fetch: options.fetch } : {}) })
     : undefined
+  const usage = new UsageLog(storage)
   return {
     dataMode: 'live',
-    usage: new UsageLog(storage),
+    usage,
     ledger: client.ledger,
     listings: client,
     lookup: {
@@ -152,6 +157,9 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
     mapTileUrl: config.mapTileUrl,
     ...(photos ? { photos } : {}),
     close: () => {
+      // Photos first: background lookups stop before the storage they write to closes.
+      photos?.close()
+      usage.flushRateLimited()
       if (!options.storage) storage.close()
       if (options.places === undefined) places?.close()
     }

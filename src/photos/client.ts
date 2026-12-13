@@ -7,8 +7,10 @@
 // Realtor.com holds because the full-size image and the page are never requested).
 //
 // Every search goes through the ledger and its caps (rolling day, all time) before it is sent, and
-// one search_homes call starts at most `perSearch` new lookups. Lookups happen only inside
-// search_homes; the image route only serves what is stored here and never starts one.
+// one search_homes call starts at most `perSearch` new lookups in total. Lookups are started only by
+// search_homes: it waits a short time budget for them, and the rest of its list carries on in the
+// background (4 at a time across all searches, each home once). The image route only serves what
+// is stored here and never starts one.
 import type { Config } from '../config.js'
 import type { Listing } from '../core/index.js'
 import type { Storage } from '../storage/index.js'
@@ -19,6 +21,10 @@ export const SERPER_IMAGES_URL = 'https://google.serper.dev/images'
 export const PHOTO_CAPTION = 'Photo from web search'
 /** A "none" row (the search worked, nothing passed the check) is not retried for this long. */
 export const NONE_RETRY_MS = 30 * 24 * 60 * 60 * 1000
+/** A home whose last lookup failed (or never finished) is not looked up again for this long. */
+export const ERROR_RETRY_MS = 24 * 60 * 60 * 1000
+/** Most lookups waiting in the background queue at once, across all searches. */
+export const MAX_QUEUED = 200
 export const MAX_THUMBNAIL_BYTES = 300 * 1024
 export const THUMBNAIL_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 
@@ -35,8 +41,8 @@ export interface PhotoService {
   /** The stored photo, or null. Reads only: never starts a lookup. */
   photo(id: string): StoredPhoto | null
   /**
-   * Starts lookups for listings with nothing stored yet (up to the per-search limit) and waits for
-   * them up to the time budget. Lookups still running then finish in the background. Never throws.
+   * Queues lookups for listings with nothing stored yet (up to the per-search limit) and waits for
+   * them up to the time budget. The rest carry on in the background. Never throws.
    */
   prepare(listings: readonly PhotoListing[]): Promise<void>
 }
@@ -55,6 +61,14 @@ export interface HomePhotosOptions {
   concurrency?: number
   searchTimeoutMs?: number
   thumbnailTimeoutMs?: number
+}
+
+interface QueuedLookup {
+  listing: PhotoListing
+  key: AddressKey
+  /** Settles when this lookup has finished or was dropped. */
+  done: Promise<void>
+  resolve: () => void
 }
 
 type Download =
@@ -84,6 +98,12 @@ export class HomePhotos implements PhotoService {
   private readonly thumbnailTimeoutMs: number
   /** Lookups running now, by listing id, so two searches never look up the same home twice. */
   private readonly inFlight = new Map<string, Promise<void>>()
+  /** Lookups waiting their turn, shared by every search (newest search first). */
+  private readonly queue: QueuedLookup[] = []
+  private readonly queued = new Set<string>()
+  private running = 0
+  private closed = false
+  private readonly abort = new AbortController()
 
   constructor(options: HomePhotosOptions) {
     this.config = options.config
@@ -112,64 +132,117 @@ export class HomePhotos implements PhotoService {
     return { contentType: row.content_type, bytes: row.bytes, source: row.source }
   }
 
-  /** Resolves when every lookup running now has finished (for tests and shutdown). */
+  /** Resolves when no lookup is queued or running (for tests and shutdown). */
   async idle(): Promise<void> {
-    while (this.inFlight.size > 0) await Promise.allSettled([...this.inFlight.values()])
+    while (this.inFlight.size > 0 || this.queue.length > 0) {
+      await Promise.allSettled([...this.inFlight.values(), ...this.queue.map(q => q.done)])
+    }
   }
 
-  /** Whether a stored row means no lookup is needed now. */
+  /**
+   * Stops for shutdown: drops every queued lookup, aborts the ones running, and starts no more.
+   * Call before the storage closes. A lookup cut short keeps its "pending" ledger row, which counts
+   * against the caps and holds the home back for a day, like a failed lookup.
+   */
+  close(): void {
+    this.closed = true
+    for (const q of this.queue.splice(0)) q.resolve()
+    this.queued.clear()
+    this.abort.abort()
+  }
+
+  /** Whether a stored row, or a recent failed or unfinished request, means no lookup now. Fails closed. */
   private settled(id: string, nowMs: number): boolean {
     const row = this.storage.db.prepare('SELECT status, fetched_ms FROM home_photos WHERE listing_id = ?')
       .get(id) as { status: string, fetched_ms: number } | undefined
-    if (!row) return false
-    return row.status === 'found' || nowMs - Number(row.fetched_ms) < NONE_RETRY_MS
+    if (row && (row.status === 'found' || nowMs - Number(row.fetched_ms) < NONE_RETRY_MS)) return true
+    // A failed lookup stores no photo row; its ledger row holds the home back for a day, so a broken
+    // key or a home whose thumbnail keeps failing is not paid for again on every search.
+    return this.storage.db.prepare(`SELECT 1 FROM photo_requests WHERE listing_id = ?
+      AND outcome IN ('error', 'pending') AND requested_ms > ? LIMIT 1`).get(id, nowMs - ERROR_RETRY_MS) !== undefined
   }
 
   async prepare(listings: readonly PhotoListing[]): Promise<void> {
     try {
-      if (!this.config.enabled || !this.config.apiKey) return
+      if (!this.config.enabled || !this.config.apiKey || this.closed) return
       const limit = Math.max(0, Math.floor(this.config.perSearch))
       const nowMs = this.now().getTime()
-      const queue: { listing: PhotoListing, key: AddressKey }[] = []
+      const fresh: QueuedLookup[] = []
+      const waits: Promise<void>[] = []
       const seen = new Set<string>()
       for (const listing of listings) {
-        if (queue.length >= limit) break
-        if (seen.has(listing.id) || this.inFlight.has(listing.id) || this.settled(listing.id, nowMs)) continue
+        if (fresh.length >= limit) break
+        if (seen.has(listing.id)) continue
+        seen.add(listing.id)
+        // Already queued or running for another search: wait for that one, never start a second.
+        const running = this.inFlight.get(listing.id) ?? this.queue.find(q => q.listing.id === listing.id)?.done
+        if (running) {
+          waits.push(running)
+          continue
+        }
+        if (this.settled(listing.id, nowMs)) continue
         const key = addressKey(listing.formattedAddress)
         if (!key) continue
-        seen.add(listing.id)
-        queue.push({ listing, key })
+        let resolve!: () => void
+        const done = new Promise<void>((r) => {
+          resolve = r
+        })
+        fresh.push({ listing, key, done, resolve })
+        waits.push(done)
       }
-      if (queue.length === 0) return
-
-      let expired = false
-      const worker = async (): Promise<void> => {
-        for (let next = queue.shift(); next && !expired; next = queue.shift()) {
-          await this.start(next.listing, next.key)
+      if (fresh.length > 0) {
+        // The newest search goes first, so the homes it is about to show are looked up while it
+        // waits; older searches' leftovers carry on after it. The queue is bounded: the oldest
+        // leftovers are dropped (they are looked up again on a later search).
+        this.queue.unshift(...fresh)
+        for (const q of fresh) this.queued.add(q.listing.id)
+        for (const dropped of this.queue.splice(MAX_QUEUED)) {
+          this.queued.delete(dropped.listing.id)
+          dropped.resolve()
         }
+        this.pump()
       }
-      const all = Promise.all(Array.from({ length: Math.min(this.concurrency, queue.length) }, worker))
+      if (waits.length === 0) return
+
+      // Wait at most the time budget; whatever is left keeps going in the background.
       let timer: NodeJS.Timeout | undefined
       const timeout = new Promise<void>((resolve) => {
         timer = setTimeout(resolve, this.budgetMs)
         timer.unref()
       })
-      await Promise.race([all, timeout])
-      // Lookups already running carry on in the background; none new start after the budget.
-      expired = true
+      await Promise.race([Promise.allSettled(waits), timeout])
       clearTimeout(timer)
     } catch (error) {
       console.error('[photos] lookup setup failed', error instanceof Error ? error.name : 'error')
     }
   }
 
+  /** Starts queued lookups while fewer than `concurrency` are running. Never throws. */
+  private pump(): void {
+    try {
+      while (!this.closed && this.running < this.concurrency && this.queue.length > 0) {
+        const next = this.queue.shift()!
+        this.queued.delete(next.listing.id)
+        this.running++
+        void this.start(next.listing, next.key).finally(() => {
+          this.running--
+          next.resolve()
+          this.pump()
+        })
+      }
+    } catch (error) {
+      console.error('[photos] lookup queue failed', error instanceof Error ? error.name : 'error')
+    }
+  }
+
+  /** One lookup, de-duplicated by listing id. The returned promise never rejects. */
   private start(listing: PhotoListing, key: AddressKey): Promise<void> {
     const existing = this.inFlight.get(listing.id)
     if (existing) return existing
     // Checked again here, not only when the queue was built: another search may have finished this
-    // home since then, and a second lookup would be a second paid search.
+    // home since then, and a second lookup would be a second paid search. Fails closed.
     try {
-      if (this.settled(listing.id, this.now().getTime())) return Promise.resolve()
+      if (this.closed || this.settled(listing.id, this.now().getTime())) return Promise.resolve()
     } catch {
       return Promise.resolve()
     }
@@ -196,7 +269,7 @@ export class HomePhotos implements PhotoService {
         headers: { 'X-API-KEY': this.config.apiKey!, 'Content-Type': 'application/json' },
         body: JSON.stringify({ q: listing.formattedAddress, num: 10, gl: 'us', hl: 'en' }),
         redirect: 'error',
-        signal: AbortSignal.timeout(this.searchTimeoutMs)
+        signal: AbortSignal.any([AbortSignal.timeout(this.searchTimeoutMs), this.abort.signal])
       })
       if (response.status !== 200) {
         await response.body?.cancel().catch(() => undefined)
@@ -232,7 +305,7 @@ export class HomePhotos implements PhotoService {
 
   /** Downloads one thumbnail from Google's thumbnail host, refusing anything else. */
   private async download(start: URL): Promise<Download> {
-    const signal = AbortSignal.timeout(this.thumbnailTimeoutMs)
+    const signal = AbortSignal.any([AbortSignal.timeout(this.thumbnailTimeoutMs), this.abort.signal])
     let url = start
     try {
       for (let hop = 0; hop < 3; hop++) {

@@ -29,6 +29,8 @@ describe('loadConfig', () => {
     expect(config.auth).toEqual({
       required: false,
       allowedEmails: [],
+      listToolsWithoutToken: false,
+      toolCallChallenge: 'tool-result',
       mailMode: 'log',
       publicUrl: undefined,
       secret: undefined,

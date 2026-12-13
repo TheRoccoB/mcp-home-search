@@ -1,8 +1,11 @@
-import type { BudgetStatus, RequestLedger } from '../rentcast/index.js'
-import { MIN_LABEL_SEARCHES, utcDay, type DayUsage, type FetchSource, type UnverifiedCount, type UsageLog } from './usage.js'
+import type { BudgetStatus } from '../rentcast/index.js'
+import { collectMonitor, formatDuration, type LimitView, type MonitorSnapshot, type MonitorSources, type RecentRequest } from './monitor.js'
+import { MIN_LABEL_SEARCHES, utcDay, type DayUsage, type FetchSource, type UnverifiedCount } from './usage.js'
 
-// The /stats page: plain server-rendered HTML, no script, no framework. Everything on it is a
-// daily total or a server-built criterion label; users' own words are never stored, so never shown.
+// The /stats page, the usage monitor: plain server-rendered HTML, no script, no framework, a meta
+// refresh every 60 s. Everything on it is a count against a cap, an outbound request described in
+// fixed words, a daily total or a server-built criterion label; users' own words are never stored,
+// so never shown.
 
 export const STATS_DAYS = 14
 export const UNVERIFIED_DAYS = 30
@@ -16,6 +19,7 @@ export interface StatsSnapshot {
   rentcastDays: { day: string, total: number, ok: number, error: number, pending: number }[]
   days: DayUsage[]
   unverified: UnverifiedCount[]
+  monitor: MonitorSnapshot
 }
 
 export interface HitRate {
@@ -47,12 +51,7 @@ function daysAgo(now: Date, n: number): Date {
   return new Date(now.getTime() - n * 24 * 60 * 60 * 1000)
 }
 
-export interface StatsSources {
-  dataMode: 'fixtures' | 'live'
-  rentcastEnabled: boolean
-  usage?: UsageLog
-  ledger?: RequestLedger
-}
+export type StatsSources = MonitorSources
 
 export function collectStats(sources: StatsSources, now: Date = new Date()): StatsSnapshot {
   const since = utcDay(daysAgo(now, STATS_DAYS - 1))
@@ -63,7 +62,8 @@ export function collectStats(sources: StatsSources, now: Date = new Date()): Sta
     budget: sources.ledger ? sources.ledger.status(now) : null,
     rentcastDays: sources.ledger ? sources.ledger.dailyCounts(new Date(`${since}T00:00:00.000Z`)) : [],
     days: sources.usage ? sources.usage.days(since) : [],
-    unverified: sources.usage ? sources.usage.topUnverified(utcDay(daysAgo(now, UNVERIFIED_DAYS - 1))) : []
+    unverified: sources.usage ? sources.usage.topUnverified(utcDay(daysAgo(now, UNVERIFIED_DAYS - 1))) : [],
+    monitor: collectMonitor(sources, now)
   }
 }
 
@@ -75,34 +75,93 @@ function pct(rate: number | null): string {
   return rate === null ? '—' : `${Math.round(rate * 100)}%`
 }
 
-function meter(label: string, used: number, cap: number, note: string): string {
-  const share = cap > 0 ? Math.min(1, used / cap) : 1
-  const level = share >= 1 ? 'full' : share >= 0.8 ? 'high' : 'ok'
-  return `<div class="meter">
-    <div class="meter-head"><span>${escapeHtml(label)}</span><strong>${used} of ${cap}</strong></div>
-    <div class="bar" role="img" aria-label="${used} of ${cap} used"><span class="${level}" style="width:${(share * 100).toFixed(1)}%"></span></div>
-    <p class="muted">${escapeHtml(note)}</p>
-  </div>`
+const STATE_TEXT: Record<LimitView['state'], { icon: string, text: string }> = {
+  off: { icon: '○', text: 'Off' },
+  ok: { icon: '●', text: 'Within limit' },
+  warning: { icon: '▲', text: 'Warning: 80% used' },
+  reached: { icon: '■', text: 'Limit reached' }
+}
+
+function percent(share: number | null): string {
+  return share === null ? '—' : `${Math.round(share * 100)}%`
+}
+
+function timeNote(l: LimitView): string {
+  if (l.state === 'off') return l.offReason ?? ''
+  if (l.window === 'all-time') return 'All time: this count never goes down by itself.'
+  if (l.window === 'utc-day') return `Resets at midnight UTC, in ${formatDuration(l.freesInMs ?? 0)}. Counted in memory, so a restart also resets it.`
+  if (l.used === 0) return 'Nothing counted in this window.'
+  return l.freesInMs === null ? '' : `The oldest counted request leaves the window in ${formatDuration(l.freesInMs)}.`
+}
+
+function limitRow(l: LimitView): string {
+  const width = l.share === null ? (l.state === 'reached' ? 100 : 0) : Math.min(1, l.share) * 100
+  const st = STATE_TEXT[l.state]
+  const summary = `${l.label}, ${l.windowLabel}: ${l.used} of ${l.cap} used (${percent(l.share)}). ${st.text}.`
+  return `<li class="limit state-${l.state}">
+    <div class="limit-head"><span class="limit-name">${escapeHtml(l.label)} <span class="muted">· ${escapeHtml(l.windowLabel)}</span></span>
+      <span class="limit-num"><strong>${l.used} of ${l.cap}</strong> <span class="muted">${percent(l.share)}</span></span></div>
+    <div class="bar" role="img" aria-label="${escapeHtml(summary)}" title="${escapeHtml(summary)}"><span class="fill" style="width:${width.toFixed(1)}%"></span><span class="tick" aria-hidden="true"></span></div>
+    <p class="limit-state"><span class="badge" aria-hidden="true">${st.icon}</span> <strong>${st.text}</strong>${l.state === 'off' ? '' : ` <span class="muted">· cap set by <code>${l.setting}</code></span>`}</p>
+    <p class="muted">${escapeHtml(timeNote(l))}</p>
+    ${l.state === 'reached' ? `<p class="reached">What users see now: ${escapeHtml(l.whenReached)}</p>` : l.state === 'warning' ? `<p class="muted">At the limit: ${escapeHtml(l.whenReached)}</p>` : ''}
+  </li>`
+}
+
+function limitsSection(s: StatsSnapshot): string {
+  const m = s.monitor
+  const on = m.limits.filter(l => l.state !== 'off')
+  const headline = on.length === 0
+    ? 'No limited service is in use on this server.'
+    : m.overall === 'reached'
+      ? `${on.filter(l => l.state === 'reached').length} limit reached.`
+      : m.overall === 'warning' ? `${on.filter(l => l.state === 'warning').length} limit at 80% or more.` : 'Every limit in use is below 80%.'
+  const mail = m.limits.some(l => l.service === 'mail')
+    ? ''
+    : '<p class="muted">Login-code mail is not shown: login is off on this server (<code>AUTH_REQUIRED=false</code>).</p>'
+  const map = m.mapData
+    ? `<p class="muted">Map data (OpenStreetMap) requests: ${m.mapData.lastHour} in the last hour, ${m.mapData.last24Hours} in the last 24 hours.</p>`
+    : ''
+  return `<p class="headline overall-${m.overall}"><span class="badge" aria-hidden="true">${STATE_TEXT[m.overall].icon}</span> ${escapeHtml(headline)}</p>
+    <ul class="limits">${m.limits.map(limitRow).join('')}</ul>
+    ${mail}${map}
+    <p class="muted">Every request sent counts, failed ones too. Bars turn amber at 80% (the tick mark) and red at 100%. ${m.alerts.configured
+      ? 'Alerts: a message goes to the configured webhook at 80% and at 100% of each cap, once per threshold per window.'
+      : 'Alerts: off (no <code>ALERT_WEBHOOK_URL</code>); the same numbers are at <a href="/stats.json">/stats.json</a> for an alert job.'}</p>`
+}
+
+function recentSection(s: StatsSnapshot): string {
+  const r = s.monitor.recent
+  if (s.monitor.dataMode === 'fixtures') return '<p class="muted">Fixtures mode: this server sends no outbound requests to paid services.</p>'
+  if (r.length === 0) return '<p class="muted">No outbound requests recorded yet.</p>'
+  const row = (x: RecentRequest) => `<tr class="outcome-${x.outcome}"><td>${escapeHtml(x.at.replace('T', ' ').slice(5, 19))}</td><td>${x.service}</td>`
+    + `<td>${escapeHtml(x.what)}</td><td>${x.outcome === 'ok' ? 'OK' : x.outcome === 'failed' ? 'Failed' : 'Pending'}</td>`
+    + `<td>${x.httpStatus ?? '—'}</td><td>${escapeHtml(x.note)}</td></tr>`
+  return `<table><caption>Last ${r.length} outbound requests, newest first (UTC)</caption><thead><tr><th>Time</th><th>Service</th><th>Request</th><th>Outcome</th><th>HTTP</th><th>Note</th></tr></thead><tbody>${r.map(row).join('')}</tbody></table>
+    <p class="muted">No places, addresses, listing ids, emails or IP addresses are shown; notes are fixed wording, never the raw error.</p>`
+}
+
+function searchesChart(s: StatsSnapshot): string {
+  const days = s.monitor.searchesPerDay
+  const max = Math.max(1, ...days.map(d => d.searches))
+  const rows = days.slice().reverse().map(d => `<li><span class="day">${d.day.slice(5)}</span>`
+    + `<span class="dbar" title="${d.day}: ${d.searches} searches"><span style="width:${((d.searches / max) * 100).toFixed(1)}%"></span></span>`
+    + `<span class="dnum">${d.searches}</span></li>`).join('')
+  // Requests to /mcp refused by the rate limit (MCP_RATE_LIMIT_PER_*): shown only on days with some.
+  const limited = days.filter(d => d.rateLimited > 0).reverse()
+  const limitedLine = limited.length > 0
+    ? `<p class="limited">Requests refused by the /mcp rate limit: ${limited.map(d => `${d.day.slice(5)}: ${d.rateLimited}`).join(', ')}</p>`
+    : ''
+  return `<figure class="days"><figcaption>Searches per day, last ${days.length} days (UTC), newest first</figcaption><ol aria-hidden="true">${rows}</ol>
+    <p class="sr-only">${days.map(d => `${d.day}: ${d.searches}`).join('; ')}</p>${limitedLine}</figure>`
 }
 
 function budgetSection(s: StatsSnapshot): string {
-  if (s.dataMode === 'fixtures' || !s.budget) {
-    return `<p>This server runs in fixtures mode (<code>DATA_MODE=fixtures</code>): listings come from files in the repo and no RentCast request is ever sent.</p>`
-  }
-  const state = !s.rentcastEnabled
-    ? 'Live requests are turned off (<code>RENTCAST_ENABLED=false</code>); searches use cached listings only.'
-    : s.budget.exhausted === 'monthly-cap'
-      ? 'The monthly cap is reached: searches use cached listings only until older requests leave the 31-day window.'
-      : s.budget.exhausted === 'daily-cap'
-        ? 'The daily cap is reached: searches use cached listings only until older requests leave the 24-hour window.'
-        : 'Live requests are allowed.'
+  if (s.dataMode === 'fixtures' || !s.budget) return ''
   const rows = s.rentcastDays.map(d => `<tr><td>${d.day}</td><td>${d.total}</td><td>${d.ok}</td><td>${d.error}</td><td>${d.pending}</td></tr>`).join('')
-  return `<p>${state}</p>
-    ${meter('Last 31 days', s.budget.monthly.used, s.budget.monthly.cap, 'Monthly cap (RENTCAST_MONTHLY_CAP). A rolling 31-day window covers any billing month.')}
-    ${meter('Last 24 hours', s.budget.daily.used, s.budget.daily.cap, 'Daily cap (RENTCAST_DAILY_CAP).')}
-    ${rows
-      ? `<table><caption>RentCast requests per day (UTC)</caption><thead><tr><th>Day</th><th>Sent</th><th>OK</th><th>Failed</th><th>No answer yet</th></tr></thead><tbody>${rows}</tbody></table>`
-      : `<p class="muted">No RentCast requests in the last ${STATS_DAYS} days.</p>`}`
+  return rows
+    ? `<details><summary>RentCast requests per day</summary><table><caption>RentCast requests per day (UTC)</caption><thead><tr><th>Day</th><th>Sent</th><th>OK</th><th>Failed</th><th>No answer yet</th></tr></thead><tbody>${rows}</tbody></table></details>`
+    : `<p class="muted">No RentCast requests in the last ${STATS_DAYS} days.</p>`
 }
 
 function searchesSection(s: StatsSnapshot): string {
@@ -140,33 +199,58 @@ function unverifiedSection(s: StatsSnapshot): string {
 }
 
 const STYLE = `
-:root{color-scheme:light dark;--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5f5d57;--line:#dedad1;--card:#fff;--ok:#2f7d4f;--high:#a86a00;--full:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--muted:#a9a69d;--line:#34332f;--card:#1f1f1c;--ok:#5cb281;--high:#e0a43a;--full:#f0796f}}
+:root{color-scheme:light dark;--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5f5d57;--line:#dedad1;--card:#fff;--accent:#2a62c9;--track:#dbe5f6;--warn:#fbb315;--crit:#dc3c3d;--crit-text:#a3201f}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe6;--muted:#a9a69d;--line:#34332f;--card:#1f1f1c;--accent:#6f9ef0;--track:#26324a;--warn:#fbb315;--crit:#e25a5a;--crit-text:#f0938e}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:960px;margin:0 auto;padding:24px 16px 48px}h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.1rem;margin:32px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
-.muted{color:var(--muted);font-size:.875rem;margin:4px 0}code{font-size:.85em}
+.muted{color:var(--muted);font-size:.875rem;margin:4px 0}code{font-size:.85em}a{color:var(--accent)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.headline{font-size:1.05rem;font-weight:600;margin:12px 0}.overall-warning .badge{color:#a86a00}.overall-reached .badge{color:var(--crit-text)}
+@media (prefers-color-scheme:dark){.overall-warning .badge{color:var(--warn)}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:2px}.tile strong{font-size:1.5rem;font-variant-numeric:tabular-nums}
-.meter{margin:12px 0}.meter-head{display:flex;justify-content:space-between}.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%}
-.bar .ok{background:var(--ok)}.bar .high{background:var(--high)}.bar .full{background:var(--full)}
+.limits{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.limit{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+.limit p{margin:4px 0}.limit-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.limit-num{font-variant-numeric:tabular-nums}.limit-num strong{font-size:1.1rem}
+.bar{position:relative;height:10px;border-radius:5px;background:var(--track);overflow:hidden}
+.bar .fill{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--accent)}
+.bar .tick{position:absolute;top:0;bottom:0;left:80%;width:2px;background:var(--bg)}
+.state-warning .fill{background:var(--warn)}.state-reached .fill{background:var(--crit)}.state-off .fill{background:var(--muted)}.state-off .bar{background:var(--line)}
+.state-warning{border-color:#d9a21d}.state-reached{border-color:var(--crit)}
+.state-warning .badge{color:#a86a00}.state-reached .badge{color:var(--crit-text)}.state-ok .badge{color:var(--accent)}.state-off .badge{color:var(--muted)}
+@media (prefers-color-scheme:dark){.state-warning .badge{color:var(--warn)}}
+.reached{color:var(--crit-text);font-weight:600}
+.days{margin:12px 0}.days figcaption{font-weight:600;margin-bottom:6px}.days ol{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.days li{display:grid;grid-template-columns:3.2em 1fr 3em;gap:8px;align-items:center;font-variant-numeric:tabular-nums;font-size:.875rem}
+.dbar{height:12px;display:block}.dbar span{display:block;height:100%;min-width:0;background:var(--accent);border-radius:0 4px 4px 0}.dnum{text-align:right}.day{color:var(--muted)}
+details{margin:12px 0}summary{cursor:pointer;color:var(--muted)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:12px 0;font-variant-numeric:tabular-nums}caption{text-align:left;font-weight:600;padding-bottom:4px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}td.label{white-space:normal;min-width:12em}th{font-size:.8rem;color:var(--muted);font-weight:600}
+.outcome-failed td:nth-child(4){color:var(--crit-text);font-weight:600}
 `
 
 export function renderStatsPage(s: StatsSnapshot): string {
   const wrap = (html: string) => html.replace(/<table>/g, '<div class="scroll"><table>').replace(/<\/table>/g, '</table></div>')
+  const m = s.monitor
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Home search: usage</title><style>${STYLE}</style></head>
+<meta http-equiv="refresh" content="${m.refreshSeconds}">
+<meta name="robots" content="noindex"><title>Home search: usage monitor</title><style>${STYLE}</style></head>
 <body><main>
-<h1>Home search: usage</h1>
-<p class="muted">Generated ${escapeHtml(s.generatedAt.replace('T', ' ').slice(0, 16))} UTC · data mode <code>${s.dataMode}</code> · daily totals only. Kept: searches per day by outcome, listing lookups by source, RentCast requests, labels of known criteria the server could not measure, and the number of free-text wishes. Not kept: users' own words, who searched, IP addresses, places searched, times of day.</p>
-<h2>RentCast requests against the cap</h2>
+<h1>Home search: usage monitor</h1>
+<p class="muted">Generated ${escapeHtml(s.generatedAt.replace('T', ' ').slice(0, 19))} UTC · refreshes every ${m.refreshSeconds} s · data mode <code>${s.dataMode}</code> · commit <code>${m.commit ? escapeHtml(m.commit.slice(0, 12)) : 'unknown'}</code> · <a href="/stats.json">JSON</a></p>
+<h2>Limits</h2>
+${limitsSection(s)}
+<h2>Recent outbound requests</h2>
+${wrap(recentSection(s))}
 ${wrap(budgetSection(s))}
 <h2>Searches and cache</h2>
-${wrap(searchesSection(s))}
+${searchesChart(s)}
+${wrap(searchesSection(s).replace('<table>', '<details><summary>Searches per day in detail</summary><table>').replace('</table>', '</table></details>'))}
 <h2>Unverified criteria</h2>
 ${wrap(unverifiedSection(s))}
+<p class="muted">What is kept: counts of requests sent to each paid or limited service (time and outcome, no place or address shown), searches per day by outcome, listing lookups by source, labels of known criteria the server could not measure, and the number of free-text wishes. Not kept: users' own words, who searched, IP addresses, places searched.</p>
 </main></body></html>
 `
 }

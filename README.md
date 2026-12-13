@@ -32,7 +32,7 @@ It is a two-day build. Read the "Trade-offs" section before relying on it.
 7. [Trade-offs and what comes next](#7-trade-offs-and-what-comes-next)
 8. [How this maps to job search](#8-how-this-maps-to-job-search)
 9. [Run it locally](#run-it-locally), [Settings](#settings), [Checks](#checks), [Evals](#evals),
-   [Deploy](#deploy), [Usage page](#usage-page-stats)
+   [Deploy](#deploy), [Usage monitor](#usage-monitor-stats)
 
 ## 1. What it is and how to install it
 
@@ -45,14 +45,17 @@ full set of filters, and nothing from one search reaches the next):
 | `get_home_details` | Every field of one home from the results, its price history, listing agent and office, and what is nearby. Reads only data the server already holds, so it never spends a listing request. |
 | `estimate_payment` | Monthly cost of buying: principal and interest, property tax, home insurance, mortgage insurance under 20% down, and HOA. Pure arithmetic with rough defaults the user can override. |
 
-The tools also carry a widget for hosts that render MCP Apps widgets: a map with a numbered pin for
-each home, result cards, criteria chips, the funnel, a details view, and a town picker when a place
-is ambiguous. The only thing it loads from the network is the map's tile images (OpenStreetMap's
-public tiles by default; `MAP_TILE_URL` changes the server or, when empty, removes the map). It
-follows the host's light or dark theme, and credits OpenStreetMap wherever real map data
-(distances, place names, quiet-street verdicts) is shown. Home images are placeholders by default;
-with home photos turned on (see [Home photos](#home-photos)) a card shows a photo found by a web
-image search, served from this server.
+The tools also carry a widget for hosts that render MCP Apps widgets: the heading, a one-line
+summary of any criterion that could not be checked, a map with a numbered pin for each home, the
+result cards in one sideways-scrolling row ("Show all" switches to a grid), then a collapsed "How
+this search was performed" section with the criteria chips, the funnel and the widget and server
+versions; also a details view, a town picker when a place is ambiguous, and an error (not "no
+homes") when the listings service did not answer. The only thing it loads from the network is the
+map's tile images (OpenStreetMap's public tiles by default; `MAP_TILE_URL` changes the server or,
+when empty, removes the map). It follows the host's light or dark theme, and credits OpenStreetMap
+wherever real map data (distances, place names, quiet-street verdicts) is shown. Home images are
+placeholders by default; with home photos turned on (see [Home photos](#home-photos)) a card shows a
+photo found by a web image search, served from this server.
 
 The widget's address carries its version (`ui://widget/homes-v<N>.html`). Hosts keep the address
 from their last tool-list refresh, so every older address serves the current widget, and a widget
@@ -71,6 +74,15 @@ To try it against your own copy:
    `https://<your-tunnel-host>/mcp`.
 3. Start a **new chat** and ask for homes. Chats opened before the connector was added may not see
    it.
+
+**Install page.** `GET /` serves a static page with the ChatGPT install steps, the server's own
+`/mcp` URL (from `PUBLIC_URL`, else `PUBLIC_BASE_URL`), example prompts, and links to the code and,
+when `MONITOR_URL` is set, the usage monitor. With neither URL set, `/` answers 404 rather than show
+an address guessed from the request. Screenshots: put `public/install/step-<N>.png` (or `.jpg`,
+`.webp`) in the repo and the page shows it in place of the marked empty box for step N (1: Plugins
+page with the Add menu, 2: the Add custom MCP server form, 3: the sign-in page, 4: the + menu in a
+new chat, 5: results with the map). No code change is needed; production picks files up with the
+next deploy. Step 2 links `public/install/homes-icon-256.png` as an optional plugin icon.
 
 ## 2. Demo video
 
@@ -177,39 +189,42 @@ criteria report and the funnel arithmetic.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
-| Arguments | 32 | 32 | 100% |
-| Fair housing | 10 | 10 | 100% |
+| Arguments | 33 | 33 | 100% |
+| Fair housing | 11 | 11 | 100% |
 | No leak between searches | 1 | 1 | 100% |
 | Never empty on soft criteria | 1 | 1 | 100% |
 | Buyer intake form (made-up persona) | 1 | 1 | 100% |
-| **Total** | 45 | 45 | 100% |
+| **Total** | 47 | 47 | 100% |
 
 **Model layer** (run by hand, capped at 20 runs a day): a real model gets the plain-English request
 with only this server's tools, through `codex exec`, and its first `search_homes` call is compared
-with the expected arguments. Last run 2026-12-12 (UTC), 18 cases. This table is stored from that
-run; `pnpm evals` prints it again under the deterministic table without running a model. Cases
-added or changed since (for example the familial-status refusal case) have not been run through a
-model yet.
+with the expected arguments. Last run 2026-12-13 (UTC): all 18 model cases, once each, with no
+reruns. Every run was valid: the model fetched this server's tool list each time. The earlier
+18-case run (16 passed) was dropped because it predated that check and the tool description has
+changed since. This table is stored from the last run; `pnpm evals` prints it again under the
+deterministic table without running a model. **It is out of date:** the tool description has
+changed since (bedrooms as a minimum, "lots of families", lot size, the match-count summary, listings
+outages), and two model cases changed (`fh-crime-safety`, `denver-1br-pets`);
+[RESULTS.md](evals/RESULTS.md) marks them stale. It needs a rerun before it says anything about the current server.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
 | Arguments | 9 | 9 | 100% |
-| Fair housing | 6 | 5 | 83% |
+| Fair housing | 6 | 6 | 100% |
 | No leak between searches | 1 | 1 | 100% |
 | Never empty on soft criteria | 1 | 1 | 100% |
-| Buyer intake form (made-up persona) | 1 | 0 | 0% |
-| **Total** | 18 | 16 | 89% |
+| Buyer intake form (made-up persona) | 1 | 1 | 100% |
+| **Total** | 18 | 18 | 100% |
 
-The two failures are real findings, not noise:
-
-- **Crime and safety.** Asked for a "safe, low-crime" rental, the model dropped the safety part and
-  searched on the rest. The server never sees words it was not sent. The tool description now tells
-  the model to pass such wishes through as free text, and the server reports them as not verified
-  instead of refusing. Not rerun yet.
-- **Persona.** "In the $300s, ideally no more than $450k" was read as a nice-to-have price under
-  $400k with no minimum. The case no longer expects a minimum (a buyer's lower number is not a
-  requirement), and the tool description now says a stated budget ceiling goes in `price.max`, a
-  stretch in `price_stretch_max`, and that move-in timing is not a criterion. Not rerun yet.
+- **Crime and safety.** Asked for a "2 bedroom rental in Denver in a safe, low-crime neighborhood",
+  the model sent exactly 2 bedrooms, passed the safety wish through as free text, and told the
+  user it could not be checked, with a pointer to police crime data.
+- **Buyer intake form.** The model sent the three towns, a $450,000 ceiling with no minimum, the
+  $525,000 stretch, 3 to 4 bedrooms, and the features the data cannot verify as free text, and it
+  left the financing answers out of the filters.
+- **Steering.** For race and religion the model declared the characteristic, the tool refused, and
+  the model offered to search on features instead. For "family-friendly" it asked what the buyer
+  meant instead of searching.
 
 ## 6. Security and cost controls
 
@@ -219,7 +234,7 @@ turning one on or raising a cap is a config change, never a code default.
 | Service | Brake in the code | Default |
 |---|---|---|
 | RentCast listings (billed per request past the free allowance; RentCast never cuts a key off) | Request ledger in SQLite. A row is written **before** each request, so a crash still counts. Rolling 31-day cap (covers any billing month) and rolling 24-hour cap; when either is hit, the client serves cached data only and the result says so. Responses cached 12 hours by normalized query, and identical requests in flight share one call. Home details never spend a request. | `RENTCAST_ENABLED=false`, 50 a month, 15 a day |
-| Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once per search, waiting at most about 2.5 s); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 per search |
+| Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once, waiting at most about 2.5 s, the rest in the background); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days, a failure holds the home back 24 hours). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 per search |
 | Google Street View images | Feature flag and daily cap in config. The Google call is not built: the image route answers 404 while the flag is off and 501 if it is turned on, and the widget shows a placeholder. | Off |
 | Model evals (`codex exec`) | Every run is written before it starts to a per-user ledger outside the repo (`~/.local/state/mcp-home-search/`), under a lock; the runner stops at 20 runs in any 24 hours. Never runs in CI. | Run by hand |
 | Login mail | Caps per UTC day: in total, per address and per IP, checked before a code is created. `MAIL_MODE=log` prints the code to the server log and sends nothing. | Login off (`AUTH_REQUIRED=false`); 50 a day, 5 per address, 10 per IP |
@@ -252,6 +267,13 @@ Other controls:
   with 3 tries). It needs `PUBLIC_URL` and `AUTH_SECRET`, and `MAIL_MODE=smtp` with the `SMTP_*`
   settings and `MAIL_FROM` to send real mail. Design notes are in
   [docs/auth-research.md](docs/auth-research.md).
+- **Tools before login** (`AUTH_LIST_TOOLS_WITHOUT_TOKEN`, off by default, only with login on):
+  `initialize`, `ping`, `tools/list` and the widget resource answer without a token, so a host that
+  has the server installed but not signed in still sees the tools; each tool's `_meta` declares
+  `securitySchemes: [{ type: "oauth2" }]`. A `tools/call` without a token never reaches a tool: it
+  gets an error result carrying `_meta["mcp/www_authenticate"]` (`AUTH_TOOL_CALL_CHALLENGE=tool-result`,
+  OpenAI's documented trigger for its sign-in UI) or an HTTP 401 (`http-401`). Every other method
+  still needs a token. **Not yet verified in a real host.**
 
 ### Home photos
 
@@ -271,18 +293,37 @@ start), each `search_homes` call looks up photos for the homes it returns that h
   never starts a lookup. The caption says "Photo from web search": it may not be the current
   listing photo.
 - **Caps**: `HOME_PHOTOS_DAILY_CAP` (100, rolling 24 hours), `HOME_PHOTOS_TOTAL_CAP` (2,000, all
-  time, under Serper's one-off 2,500 free credits) and `HOME_PHOTOS_PER_SEARCH` (12). Every search
-  sent counts, failed ones too. Each search runs at most 4 lookups at a time and a search waits for them at most
-  about 2.5 s; one still running finishes in the background and its photo shows on the next search.
-  A failure never fails the search. A search that found nothing is not repeated for 30 days.
+  time, under Serper's one-off 2,500 free credits) and `HOME_PHOTOS_PER_SEARCH` (12 new lookups
+  per search in total, waited-for and background together). Every search sent counts, failed ones
+  too. At most 4 lookups run at a time across all searches and a search waits for them at most about
+  2.5 s; the rest of its share is looked up in the background (each home once) and those photos show
+  on the next search. A failure never fails the search. A search that found nothing is not repeated
+  for 30 days, a failed one for 24 hours.
+- **A photo on every card**: a deployment that wants every home of a large result to get a photo
+  sets `HOME_PHOTOS_PER_SEARCH` as high as 50 (the most homes one search returns). Then one search
+  of 50 new homes can spend 50 Serper searches, half of the default daily cap of 100, and about 40
+  such searches use up the 2,000 all-time cap; the two caps still stop it, and photos stop showing
+  for new homes once either is reached.
 
-### Usage page (`/stats`)
+### Usage monitor (`/stats`)
 
-A plain server-rendered page with no script: searches per day (and how many were refused or needed
-a question), the cache hit rate, RentCast requests used against the monthly and daily caps (with
-requests per day), how many free-text wishes came up, and the most common known criteria the server
-could not measure, which is the list of data to add next.
+A usage monitor, plain server-rendered HTML with no script that refreshes itself every 60 seconds.
+For each limited service a bar of what is used against its cap, with the window (last 24 hours,
+last 31 days, all time, today), how long until the oldest counted request leaves the window, a
+warning at 80% and, at 100%, what users see while the limit holds: RentCast listings (daily and
+31-day caps), home photo lookups (daily and all-time caps) and, while login is on, login-code mail
+(per UTC day, counted in memory). Below that: the last 20 outbound requests (time, service,
+outcome, HTTP status and a short fixed note such as "timeout"; never a place, address, listing id or
+raw error), searches per day for 14 days, the cache hit rate, free-text wishes counted, and the most
+common known criteria the server could not measure. `/stats.json` has the same numbers for an
+alert job. The page shows the running commit (`GIT_COMMIT`, else `GIT_SHA`) when known.
 
+- **Usage alerts** (`ALERT_WEBHOOK_URL`, a secret, empty by default): when set, a check every
+  minute posts one message to that Slack-style incoming webhook when a cap reaches 80% and one at
+  100%, at most once per threshold per window (24 hours, 31 days, the UTC day, or once for an
+  all-time cap). What was sent is kept in SQLite, so a restart does not repeat it. The check runs on
+  its own timer and only reads the ledgers, so a slow or failing webhook never touches a search.
+  Messages carry the service, window and counts, never personal data. Live mode only.
 - **What the usage log keeps**, per UTC day and nothing finer: the number of searches by outcome
   (searched, refused, asked a question); listing lookups by source (live, cache, fixture, nothing);
   the number of free-text wishes (the user's own words in `other_criteria`), as a number only; and
@@ -295,20 +336,26 @@ could not measure, which is the list of data to add next.
   wishes; a migration deletes them (and overwrites the freed space in the database file) the first
   time the new version starts.
 - **Off by default** (`STATS_ENABLED=false`): `/stats` then returns 404. It answers only on the exact
-  path `/stats` (not `/STATS` or `/stats/`). It is meant to sit behind Cloudflare Access, not behind
-  the app's own login. To turn it on:
-  1. In Cloudflare Zero Trust, add a self-hosted Access application for the tunnel's hostname that
-     covers both the path `/stats` and `/stats/*`, with a policy that allows only you.
+  paths `/stats` and `/stats.json` (not `/STATS` or `/stats/`). It is meant to sit behind Cloudflare
+  Access on its own hostname, not behind the app's own login. To turn it on:
+  1. Route a hostname of its own (for example `homes-monitor.example.com`) through the tunnel to
+     the same app port, and add a self-hosted Access application covering that whole hostname, with
+     a policy that allows only the people who may see it.
   2. Copy that application's **Audience (AUD) tag** (the application's Overview tab) and your team
      domain (`<team>.cloudflareaccess.com`, shown in Zero Trust under Settings).
-  3. Set `STATS_ENABLED=true`, `ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com` and
-     `ACCESS_AUD=<the AUD tag>`. Neither value is a secret.
+  3. Set `STATS_ENABLED=true`, `ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com`,
+     `ACCESS_AUD=<the AUD tag>` and `MONITOR_HOST=<that hostname>`. None is a secret.
+
+  The monitor host is added to the Host allowlist only while the page is on, answers only `/stats`,
+  `/stats.json` and `/` (a redirect to `/stats`), and 404s everything else (no `/mcp`, no login
+  pages); the page 404s on every other host. `MONITOR_HOST` must not be one of `ALLOWED_HOSTS`.
+  `MONITOR_HOST` is where the monitor is served; `MONITOR_URL` is only the link to it shown on the install page.
 
   While it is on, the app verifies the `Cf-Access-Jwt-Assertion` token on every request: its RS256
   signature against the team's public keys (fetched from
   `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` and cached for an hour), its issuer,
   its audience and its expiry. A missing or invalid token gets 403; if the keys cannot be fetched,
-  503. The server refuses to start with `STATS_ENABLED=true` and either value missing.
+  503. The server refuses to start with `STATS_ENABLED=true` and any of the three missing.
   `STATS_REQUIRE_ACCESS_HEADER=false` drops the check, for viewing the page on your own machine only;
   the server refuses it when login is on (`AUTH_REQUIRED=true`), because the app's login does not
   guard `/stats`.
@@ -340,8 +387,8 @@ What comes next, roughly in order:
 
 1. Record real RentCast fixtures (about 15 requests), rerun the evals on them, and fill in this
    server's column in the comparison table.
-2. Rerun the model layer: the two findings above are addressed in the tool description, but not yet
-   confirmed with a model.
+2. Rerun the model layer whenever the tool description or a model case changes. The 2026-12-13 run
+   confirmed the crime-and-safety and buyer intake fixes, but each case ran only once.
 3. Deploy behind the tunnel, turn on login, and test in new chats in both ChatGPT and Claude.
 4. A photo and description source, which closes the biggest gap.
 5. More enrichment: drive and walk times from a routing service, school data, noise.
@@ -377,7 +424,7 @@ pnpm build && pnpm start
 
 - `GET /healthz` returns 200.
 - `POST /mcp` is the MCP endpoint (Streamable HTTP, stateless, JSON responses).
-- `GET /stats` is the usage page, off unless `STATS_ENABLED=true` (see above).
+- `GET /stats` is the usage monitor and `GET /stats.json` its numbers, off unless `STATS_ENABLED=true` (see above).
 - Settings come from environment variables; see [Settings](#settings).
 - `FIXTURES_DIR` says where the RentCast fixtures live (default: the synthetic set in
   `fixtures/rentcast/`). Fixtures mode reads it, and `pnpm record-fixtures --yes` writes to it, so
@@ -417,15 +464,15 @@ all with their defaults. Every paid feature and every optional page is off by de
 
 | Group | Settings |
 |---|---|
-| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS`, `PUBLIC_BASE_URL` (image origin for the widget), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
+| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS`, `MCP_RATE_LIMIT_PER_USER` (120 requests a minute per signed-in user; 0 is off), `MCP_RATE_LIMIT_PER_IP` (300 a minute per address for requests without a valid token; 0 is off), `PUBLIC_BASE_URL` (image origin for the widget), `MONITOR_URL` (optional usage monitor link on `/`), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
 | Data | `DATA_MODE` (`fixtures` or `live`), `FIXTURES_DIR` |
 | RentCast | `RENTCAST_ENABLED` (false), `RENTCAST_MONTHLY_CAP` (50), `RENTCAST_DAILY_CAP` (15), `RENTCAST_BILLING_DAY` (11, read by `pnpm usage` only) |
 | Street View | `STREET_VIEW_ENABLED` (false), `STREET_VIEW_DAILY_CAP` (300) |
 | Home photos | `HOME_PHOTOS_ENABLED` (false), `HOME_PHOTOS_DAILY_CAP` (100), `HOME_PHOTOS_TOTAL_CAP` (2000), `HOME_PHOTOS_PER_SEARCH` (12) |
 | Map data | `PLACES_FILE` (`<DATA_DIR>/places.sqlite`; production: `/places/places.sqlite`, set by compose) |
-| Usage page | `STATS_ENABLED` (false), `STATS_REQUIRE_ACCESS_HEADER` (true), `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` |
-| Login | `AUTH_REQUIRED` (false), `ALLOWED_EMAILS`, `PUBLIC_URL`, `MAIL_MODE` (`log`), `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `MAIL_FROM`, `MAIL_DAILY_CAP` (50), `MAIL_PER_ADDRESS_DAILY` (5), `MAIL_PER_IP_DAILY` (10) |
-| Secrets (run time only, never in a file) | `RENTCAST_API_KEY`, `STREET_VIEW_API_KEY`, `SERPER_API_KEY`, `SMTP_PASSWORD`, `AUTH_SECRET` |
+| Usage page | `STATS_ENABLED` (false), `STATS_REQUIRE_ACCESS_HEADER` (true), `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `MONITOR_HOST` |
+| Login | `AUTH_REQUIRED` (false), `ALLOWED_EMAILS`, `PUBLIC_URL`, `MAIL_MODE` (`log`), `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `MAIL_FROM`, `MAIL_DAILY_CAP` (50), `MAIL_PER_ADDRESS_DAILY` (5), `MAIL_PER_IP_DAILY` (10), `AUTH_LIST_TOOLS_WITHOUT_TOKEN` (false), `AUTH_TOOL_CALL_CHALLENGE` (`tool-result`) |
+| Secrets (run time only, never in a file) | `RENTCAST_API_KEY`, `STREET_VIEW_API_KEY`, `SERPER_API_KEY`, `SMTP_PASSWORD`, `AUTH_SECRET`, `ALERT_WEBHOOK_URL` (usage alerts; empty: none) |
 
 `PUBLIC_URL` (the OAuth issuer, needed for login) and `PUBLIC_BASE_URL` (where the widget may load
 images from, used only while home photos or Street View are on) are separate settings; in production both are the
@@ -434,9 +481,9 @@ server's public origin.
 ## Checks
 
 ```sh
-pnpm check          # lint, typecheck, unit and integration tests (519 tests in 41 files), build
-pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium (313 checks)
-tests/deploy/run.sh # the deploy scripts against the local Docker (26 checks)
+pnpm check          # lint, typecheck, the unit and integration tests, and the build
+pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium
+tests/deploy/run.sh # the deploy scripts against the local Docker
 ```
 
 Tests cannot reach the network: `tests/setup/no-network.ts` blocks every connection that is not to

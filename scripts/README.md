@@ -16,3 +16,17 @@ Hand-run scripts. Tests never run these.
   needs `curl`, `unzip` and `osmium` or Docker. See README, "Map data".
 - `upload-places.sh <places.sqlite> [--yes] [--restart]`: copies a built places file to the box
   (rsync to a temporary name, sha256 check, atomic rename), separate from the app deploy.
+- `review-pr.sh <pr>`: one round of the GitHub-side Claude review (see the review loop in
+  `CLAUDE.md`). Dispatches `claude-review.yml` for the PR, waits for the run, prints the review and
+  the `claude-review` commit status, and exits 0 only when that status is `success` on the PR's
+  current head. Never marks a PR ready or merges. Each run uses the Claude subscription behind
+  the `CLAUDE_CODE_OAUTH_TOKEN` repo secret.
+- `ready-prs.sh`: lists open, non-draft, mergeable PRs whose every check and status is green,
+  including `claude-review: success` on the head. Read-only.
+
+Run by CI:
+
+- `secret-scan.sh`: the `secrets` job in `.github/workflows/ci.yml`. Runs gitleaks over the commits
+  a PR adds (on `pull_request`) or over all of `main`'s history (on a push to `main`), never other
+  branches. Takes SHAs from the environment, validates them, and fails rather than scan nothing.
+  Locally: `EVENT_NAME=push PUSH_REF=refs/heads/main PUSH_SHA=$(git rev-parse HEAD) scripts/secret-scan.sh`.

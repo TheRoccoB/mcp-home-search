@@ -24,6 +24,7 @@ import { loadConfig } from '../src/config.js'
 import { fixtureServices } from '../src/search/index.js'
 import { createApp } from '../src/server.js'
 import express from 'express'
+import { caseFingerprint } from './fingerprint.js'
 import type { EvalCase } from './cases.js'
 import { compareArgs } from './compare.js'
 
@@ -203,6 +204,8 @@ export interface ModelResult {
   final_message: string
   ran_at: string
   duration_s: number
+  /** The case as it was run (evals/fingerprint.ts); the report marks the result stale once it changes. */
+  case_fingerprint?: string
 }
 
 /** Problem reported for a run in which the model never listed this server's tools. */
@@ -353,7 +356,8 @@ export function modelResult(c: EvalCase, parsed: ParsedRun, problems: string[], 
     result_status: first?.status ?? null,
     final_message: parsed.shellCommands > 0 ? '(withheld: the model ran shell commands)' : parsed.finalMessage.slice(0, 1500),
     ran_at: new Date(started).toISOString(),
-    duration_s: Math.round((now - started) / 1000)
+    duration_s: Math.round((now - started) / 1000),
+    case_fingerprint: caseFingerprint(c, buildPrompt(c))
   }
 }
 

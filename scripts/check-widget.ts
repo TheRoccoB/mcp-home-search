@@ -6,6 +6,12 @@
 // switch, the "newer version available" notice (shown only when results name a newer widget
 // version than the widget's own), a host that answers ui/initialize late (before and after the "no host" message) and the
 // no-host fallback. The handshake cases shorten the widget's waits through the harness. Screenshots go to --out (default: a temp directory).
+// The search layout: room above the heading, the order (heading, "not checked" line, map, homes,
+// then "How this search was performed"), the homes row (sideways scrolling, keyboard, buttons,
+// "Show all" and back, map pin to card in both modes, vertical scrolling not trapped), the
+// collapsed section (button, aria-expanded, keyboard, height, remembered across details), the
+// version line with and without a server commit, and a listings service that failed for all or
+// part of a search.
 //
 //   pnpm widget:check [--out <dir>] [--chromium <path>]
 //
@@ -17,6 +23,7 @@ import { join } from 'node:path'
 import { chromium, type Browser, type Frame, type Page } from 'playwright-core'
 import { checkWidgetBuild } from './build-widget.js'
 import { SCENARIOS, startHarness } from './widget-harness.js'
+import { WIDGET_VERSION } from '../src/widget.js'
 
 const THEMES = ['light', 'dark'] as const
 const WIDTHS = [360, 760] as const
@@ -61,6 +68,8 @@ async function open(browser: Browser, base: string, query: Record<string, string
   })
   page.on('pageerror', e => errors.push(`page error: ${e.message}`))
   await page.goto(`${base}/?${new URLSearchParams({ width: String(width), ...query }).toString()}`)
+  // The header fills its scenario list after loading; wait, so the frame does not move mid-click.
+  await page.waitForFunction(() => document.querySelectorAll('#scenario option').length > 0)
   const handle = await page.waitForSelector('#widget')
   const frame = await handle.contentFrame()
   if (!frame) throw new Error('widget frame missing')
@@ -154,6 +163,48 @@ async function commonChecks(where: string, page: Page, frame: Frame, theme: stri
   else ok(where, 'no console errors or CSP violations')
 }
 
+/** The first rendered element of the view sits at least 16px below the frame's top edge. */
+async function topSpacing(where: string, frame: Frame): Promise<void> {
+  const top = await frame.evaluate(() => {
+    const app = document.getElementById('app')
+    const first = app?.firstElementChild
+    return first ? first.getBoundingClientRect().top + window.scrollY : -1
+  })
+  if (top < 16) fail(where, `content starts ${top}px from the top of the frame`)
+  else ok(where, `room above the heading (${Math.round(top)}px)`)
+}
+
+async function reportedHeight(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { harness: { height: number } }).harness.height)
+}
+
+/** Waits until the host has been told the content's current height. */
+async function heightSettled(page: Page, frame: Frame): Promise<number> {
+  for (let i = 0; i < 20; i++) {
+    const body = await frame.evaluate(() => Math.ceil(document.body.getBoundingClientRect().height))
+    if (Math.abs(await reportedHeight(page) - body) <= 2) return body
+    await frame.waitForTimeout(50)
+  }
+  return reportedHeight(page)
+}
+
+/** Positions of the cards in the row, relative to the row's visible box. */
+async function rowState(frame: Frame): Promise<{ scrollLeft: number, max: number, cards: { id: string, left: number, right: number, focus: boolean }[], width: number }> {
+  return frame.evaluate(() => {
+    const scroller = document.querySelector('.row-scroller') as HTMLElement
+    const box = scroller.getBoundingClientRect()
+    return {
+      scrollLeft: scroller.scrollLeft,
+      max: scroller.scrollWidth - scroller.clientWidth,
+      width: box.width,
+      cards: [...scroller.querySelectorAll('.card')].map((c) => {
+        const r = c.getBoundingClientRect()
+        return { id: c.getAttribute('data-home-id') ?? '', left: r.left - box.left, right: r.right - box.left, focus: c.classList.contains('card-focus') }
+      })
+    }
+  })
+}
+
 async function shot(page: Page, out: string, name: string): Promise<void> {
   const el = await page.$('.frame-wrap')
   await el?.screenshot({ path: join(out, `${name}.png`) })
@@ -182,7 +233,19 @@ async function main(): Promise<void> {
             await waitRendered(frame)
             await frame.waitForTimeout(150)
             await commonChecks(where, page, frame, theme, errors)
+            await topSpacing(where, frame)
             await shot(page, out, `${scenario}-${theme}-${width}`)
+            // The same result with "How this search was performed" open: contrast, width, height.
+            if (await frame.$('.how-toggle')) {
+              const before = await heightSettled(page, frame)
+              await frame.click('.how-toggle')
+              await frame.waitForTimeout(150)
+              const after = await heightSettled(page, frame)
+              if (!(after > before)) fail(`${where} (open)`, `reported height did not grow when the section opened (${before} → ${after})`)
+              else ok(`${where} (open)`, 'opening the section reports the taller height')
+              await commonChecks(`${where} (open)`, page, frame, theme, errors)
+              await shot(page, out, `${scenario}-${theme}-${width}-open`)
+            }
           } catch (error) {
             fail(where, error instanceof Error ? error.message : String(error))
           } finally {
@@ -212,6 +275,7 @@ async function main(): Promise<void> {
             else ok(where, 'Details calls get_home_details for the clicked home')
             await frame.waitForTimeout(150)
             await commonChecks(`${where} (details)`, page, frame, theme, errors)
+            await topSpacing(`${where} (details)`, frame)
             await shot(page, out, `details-${theme}-${width}`)
             await frame.click('.details .link-btn')
             await page.waitForFunction(() => (window as unknown as { harness: { links: string[] } }).harness.links.length > 0, null, { timeout: 5000 })
@@ -372,6 +436,293 @@ async function main(): Promise<void> {
       }
     }
 
+    // The layout of a search result, at both widths.
+    for (const width of WIDTHS) {
+      const where = `layout ${width}px`
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle' }, width, errors)
+      try {
+        await waitRendered(frame)
+        await heightSettled(page, frame)
+        const order = await frame.evaluate(() => {
+          const pick = ['h1', '.unverified-line', '.map', '.homes', '#how-performed']
+          const els = pick.map(sel => document.querySelector(sel))
+          const tops = els.map(el => (el ? el.getBoundingClientRect().top : null))
+          return { tops, missing: pick.filter((_, i) => !els[i]) }
+        })
+        const tops = order.tops.filter((t): t is number => t !== null)
+        if (order.missing.length > 0) fail(where, `missing: ${order.missing.join(', ')}`)
+        else if (tops.some((t, i) => i > 0 && t <= tops[i - 1]!)) fail(where, `order is wrong: ${JSON.stringify(order.tops)}`)
+        else ok(where, 'heading, "not checked" line, map, homes, then "How this search was performed"')
+
+        // Collapsed by default: a real button, aria-expanded false, body hidden, criteria inside it.
+        const how = await frame.evaluate(() => {
+          const btn = document.querySelector('#how-performed .how-toggle') as HTMLButtonElement | null
+          const body = document.getElementById(btn?.getAttribute('aria-controls') ?? '')
+          return {
+            tag: btn?.tagName,
+            expanded: btn?.getAttribute('aria-expanded'),
+            hidden: body?.hidden,
+            text: btn?.textContent ?? '',
+            chipsInside: body?.querySelectorAll('.chip').length ?? 0,
+            funnelInside: body?.querySelectorAll('.funnel-row').length ?? 0,
+            chipsOutsideCards: [...document.querySelectorAll('.chip')].filter(c => !c.closest('.card') && !c.closest('#how-performed')).length
+          }
+        })
+        if (how.tag !== 'BUTTON' || how.expanded !== 'false' || how.hidden !== true) fail(where, `section not a collapsed disclosure: ${JSON.stringify(how)}`)
+        else ok(where, '"How this search was performed" is a collapsed button disclosure (aria-expanded="false")')
+        if (!/How this search was performed/.test(how.text)) fail(where, `section title is "${how.text}"`)
+        if (how.chipsInside === 0 || how.funnelInside === 0 || how.chipsOutsideCards > 0) fail(where, `criteria and funnel are not inside the section: ${JSON.stringify(how)}`)
+        else ok(where, 'criteria chips and the funnel live inside the section')
+
+        // The "not checked" line names the criterion, and "Details below" opens the section.
+        const line = await frame.$eval('.unverified-line', el => el.textContent ?? '')
+        if (!/Not checked:/.test(line) || !/pool/.test(line) || !/no field for this/.test(line)) fail(where, `not-checked line is "${line}"`)
+        else ok(where, 'the "not checked" line names the criterion and why, above the map')
+        // Clicked on the element itself: a pointer click on an inline link inside the harness frame
+        // now and then misses under load (seen with the credit link below too), never in isolation.
+        await frame.$eval('.unverified-line button', el => (el as HTMLButtonElement).click())
+        await frame.waitForTimeout(100)
+        const opened = await frame.evaluate(() => ({
+          expanded: document.querySelector('.how-toggle')?.getAttribute('aria-expanded'),
+          focused: document.activeElement?.classList.contains('how-toggle') ?? false
+        }))
+        if (opened.expanded !== 'true' || !opened.focused) fail(where, `"Details below" left the section ${JSON.stringify(opened)}`)
+        else ok(where, '"Details below" opens the section and moves focus to it')
+
+        // Keyboard: Enter and Space toggle it.
+        await frame.focus('.how-toggle')
+        await page.keyboard.press('Enter')
+        const afterEnter = await frame.$eval('.how-toggle', el => el.getAttribute('aria-expanded'))
+        await page.keyboard.press('Space')
+        const afterSpace = await frame.$eval('.how-toggle', el => el.getAttribute('aria-expanded'))
+        if (afterEnter !== 'false' || afterSpace !== 'true') fail(where, `keyboard toggling gave ${afterEnter} then ${afterSpace}`)
+        else ok(where, 'Enter and Space open and close the section')
+        const version = await frame.$eval('.version-line', el => el.textContent ?? '')
+        if (version !== `Widget v${WIDGET_VERSION} · server unknown`) fail(where, `version line is "${version}"`)
+        else ok(where, 'version line says "server unknown" without a commit')
+        await heightSettled(page, frame)
+        await commonChecks(where, page, frame, 'light', errors)
+
+        // The row: the default, one line of cards that scrolls sideways inside itself.
+        const row = await rowState(frame)
+        const grid = await frame.$('.cards:not(.row)')
+        if (grid || row.cards.length !== 5) fail(where, `row is not the default (${row.cards.length} cards in the row)`)
+        else ok(where, 'homes show as one row by default')
+        if (!(row.max > 0) || !row.cards.some(c => c.left < row.width && c.right > row.width)) fail(where, `no card peeks in at the edge: ${JSON.stringify(row)}`)
+        else ok(where, 'the next card peeks in at the edge')
+        const rowTop = await frame.$$eval('.row-scroller .card', els => new Set(els.map(e => Math.round(e.getBoundingClientRect().top))).size)
+        if (rowTop !== 1) fail(where, 'row cards are not on one line')
+        const media = await frame.$$eval('.row-scroller .card .media', els => els.map((e) => {
+          const r = e.getBoundingClientRect()
+          return Math.abs(r.height - r.width * 9 / 16) <= 1.5
+        }))
+        if (media.some(m => !m)) fail(where, 'a row card\'s photo frame is not 16:9')
+        else ok(where, 'row cards keep the 16:9 photo frame')
+        const btns = async () => frame.evaluate(() => [...document.querySelectorAll('.row-btn')].map(b => b.getAttribute('aria-disabled')))
+        const start = await btns()
+        if (start[0] !== 'true' || start[1] !== 'false') fail(where, `previous/next at the start: ${JSON.stringify(start)}`)
+        await frame.click('.row-btn[aria-label="Next homes"]')
+        await frame.waitForTimeout(600)
+        const moved = await rowState(frame)
+        const afterNext = await btns()
+        if (!(moved.scrollLeft > 0) || afterNext[0] !== 'false') fail(where, `"Next homes" did not scroll the row (${moved.scrollLeft}, ${JSON.stringify(afterNext)})`)
+        else ok(where, '"Next homes" scrolls the row and enables "Previous homes"')
+        const info = await frame.$eval('.homes-info', el => el.textContent ?? '')
+        if (!/of 5/.test(info)) fail(where, `row position reads "${info}"`)
+        else ok(where, `the row says where it is ("${info}")`)
+        await frame.evaluate(() => document.querySelector('.row-scroller')!.scrollTo({ left: 0 }))
+        await frame.focus('.row-scroller')
+        await page.keyboard.press('ArrowRight')
+        await frame.waitForTimeout(500)
+        const keyed = await rowState(frame)
+        if (!(keyed.scrollLeft > 0)) fail(where, 'the arrow keys do not scroll the focused row')
+        else ok(where, 'the row takes focus and scrolls with the arrow keys')
+        await frame.evaluate(() => document.querySelector('.row-scroller')!.scrollTo({ left: 0 }))
+        await frame.waitForTimeout(100)
+
+        // Map pin to card in the row: the row scrolls to the card and highlights it.
+        await frame.$$eval('.map-pin', els => (els[els.length - 1] as HTMLButtonElement).click())
+        await frame.waitForTimeout(900)
+        const pinned = await rowState(frame)
+        const last = pinned.cards[pinned.cards.length - 1]!
+        if (!last.focus || last.left < -1 || last.right > pinned.width + 1) fail(where, `pin 5 did not bring its card into the row's view: ${JSON.stringify(last)} in ${pinned.width}`)
+        else ok(where, 'a map pin scrolls the row to its card and highlights it')
+        const focusedId = await frame.evaluate(() => document.activeElement?.closest('.card')?.getAttribute('data-home-id'))
+        if (focusedId !== last.id) fail(where, 'focus did not move to the pinned card')
+        await shot(page, out, `row-pinned-${width}`)
+
+        // "Show all 5": the grid, every card in the frame; then back to the row.
+        const rowHeight = await heightSettled(page, frame)
+        await frame.click('.homes-bar .view-toggle')
+        await frame.waitForTimeout(150)
+        const gridState = await frame.evaluate(() => ({
+          grid: document.querySelector('.cards:not(.row)') !== null,
+          toggle: document.querySelector('.homes-bar .view-toggle')?.textContent ?? '',
+          focused: document.activeElement?.classList.contains('view-toggle') ?? false,
+          outside: [...document.querySelectorAll('.card')].filter(c => c.getBoundingClientRect().right > document.documentElement.clientWidth).length
+        }))
+        const gridHeight = await heightSettled(page, frame)
+        if (!gridState.grid || gridState.outside > 0 || gridState.toggle !== 'Show as a row' || !gridState.focused) fail(where, `"Show all" did not show the grid: ${JSON.stringify(gridState)}`)
+        else ok(where, '"Show all 5" shows every card in a grid and keeps focus on the toggle')
+        if (width === 360 && !(gridHeight > rowHeight)) fail(where, `grid height ${gridHeight} not above row height ${rowHeight}`)
+        else ok(where, 'the reported height follows the grid')
+        await commonChecks(`${where} (grid)`, page, frame, 'light', errors)
+        await shot(page, out, `grid-${width}`)
+        await frame.$$eval('.map-pin', els => (els[els.length - 1] as HTMLButtonElement).click())
+        await frame.waitForTimeout(600)
+        const gridPin = await frame.evaluate(() => {
+          const cards = [...document.querySelectorAll('.card')]
+          const c = cards[cards.length - 1]!
+          return { focus: c.classList.contains('card-focus'), active: document.activeElement?.closest('.card') === c }
+        })
+        if (!gridPin.focus || !gridPin.active) fail(where, `pin in grid mode: ${JSON.stringify(gridPin)}`)
+        else ok(where, 'a map pin highlights and focuses its card in the grid')
+
+        // The choice and the open section survive the details view and back.
+        await frame.click('.card button.primary')
+        await frame.waitForSelector('.details h1.price', { timeout: 10000 })
+        await frame.click('button.plain')
+        await frame.waitForSelector('.cards')
+        const kept = await frame.evaluate(() => ({
+          grid: document.querySelector('.cards:not(.row)') !== null,
+          open: document.querySelector('.how-toggle')?.getAttribute('aria-expanded')
+        }))
+        if (!kept.grid || kept.open !== 'true') fail(where, `after details and back: ${JSON.stringify(kept)}`)
+        else ok(where, 'the grid choice and the open section are remembered across details and back')
+        await frame.click('.homes-foot .view-toggle')
+        await frame.waitForTimeout(150)
+        if (await frame.$('.cards.row') === null) fail(where, '"Show fewer" did not go back to the row')
+        else ok(where, '"Show fewer" goes back to the row')
+        await heightSettled(page, frame)
+        await commonChecks(`${where} (back to row)`, page, frame, 'light', errors)
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // A wheel or swipe up and down over the row still scrolls the chat: the row does not trap it.
+    {
+      const where = 'row-vertical-scroll'
+      const errors: string[] = []
+      const page = await browser.newPage({ viewport: { width: 440, height: 700 } })
+      await page.addInitScript('globalThis.__name = function (f) { return f }')
+      page.on('pageerror', e => errors.push(e.message))
+      try {
+        await page.goto(`${harness.url}/?scenario=seattle&width=360`)
+        const frame = (await (await page.waitForSelector('#widget')).contentFrame())!
+        await waitRendered(frame)
+        await frame.waitForTimeout(200)
+        await frame.$eval('.row-scroller', el => el.scrollIntoView({ block: 'center' }))
+        const box = (await (await frame.$('.row-scroller'))!.boundingBox())!
+        const before = await page.evaluate(() => window.scrollY)
+        await page.mouse.move(box.x + box.width / 2, box.y + 40)
+        await page.mouse.wheel(0, 300)
+        await page.waitForTimeout(400)
+        const after = await page.evaluate(() => window.scrollY)
+        const left = await frame.$eval('.row-scroller', el => el.scrollLeft)
+        if (!(after > before) || left !== 0) fail(where, `vertical wheel over the row: page ${before} → ${after}, row scrollLeft ${left}`)
+        else ok(where, 'a vertical wheel over the row scrolls the page, not the row')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // Results with nothing unverified have no "not checked" line.
+    for (const scenario of ['mercer', 'denver-rent']) {
+      const where = `unverified-absent ${scenario}`
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario }, 360, errors)
+      try {
+        await waitRendered(frame)
+        if (await frame.$('.unverified-line') !== null) fail(where, 'a "not checked" line shows with nothing unverified')
+        else ok(where, 'no "not checked" line when every criterion was checked')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // The version line names the server's commit when results carry one.
+    for (const theme of THEMES) {
+      const where = `version-line ${theme}`
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', theme, commit: 'c3b5ad7' }, 360, errors)
+      try {
+        await waitRendered(frame)
+        await frame.click('.how-toggle')
+        const version = await frame.$eval('.version-line', el => el.textContent ?? '')
+        if (version !== `Widget v${WIDGET_VERSION} · server c3b5ad7`) fail(where, `version line is "${version}"`)
+        else ok(where, `version line reads "${version}"`)
+        await heightSettled(page, frame)
+        await commonChecks(where, page, frame, theme, errors)
+        await shot(page, out, `version-line-${theme}`)
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // The listings service failed for every request: an error, not "no homes".
+    for (const width of WIDTHS) {
+      const where = `source-down ${width}px`
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'source-down' }, width, errors)
+      try {
+        await waitRendered(frame)
+        const v = await frame.evaluate(() => ({
+          h1: document.querySelector('h1')?.textContent ?? '',
+          text: document.getElementById('app')?.textContent ?? '',
+          funnel: document.querySelectorAll('.funnel, #how-performed, .cards').length,
+          alert: document.querySelector('[role="alert"]') !== null
+        }))
+        if (v.h1 !== 'The listings service did not answer' || !v.alert) fail(where, `heading is "${v.h1}"`)
+        else ok(where, 'says the listings service did not answer, as an alert')
+        if (!/Try again in a minute/.test(v.text)) fail(where, 'no "Try again in a minute"')
+        if (/No homes (?:for sale|for rent)|matched|wider area|widen|fetched/i.test(v.text) || v.funnel > 0) fail(where, `reads like an empty result: "${v.text.slice(0, 200)}"`)
+        else ok(where, 'no funnel, no "no homes matched", no advice to widen the area')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // It failed for one of two cities: the homes that came back, with a partial-results line.
+    {
+      const where = 'source-partial'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'source-partial' }, 760, errors)
+      try {
+        await waitRendered(frame)
+        const v = await frame.evaluate(() => ({
+          line: document.querySelector('.alert-line.partial')?.textContent ?? null,
+          cards: document.querySelectorAll('.card').length,
+          dupes: [...document.querySelectorAll('.notices li')].filter(li => /did not answer/.test(li.textContent ?? '')).length,
+          beforeMap: (() => {
+            const a = document.querySelector('.alert-line.partial')
+            const m = document.querySelector('.map')
+            return a && m ? a.getBoundingClientRect().top < m.getBoundingClientRect().top : false
+          })()
+        }))
+        if (!v.line || !/Partial results/.test(v.line) || !v.beforeMap) fail(where, `partial line: ${JSON.stringify(v)}`)
+        else ok(where, 'a partial-results line sits above the map')
+        if (v.cards === 0) fail(where, 'the homes that did come back are not shown')
+        else ok(where, `shows the ${v.cards} homes that came back`)
+        if (v.dupes > 0) fail(where, 'the failure is said twice (notice and line)')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
     // Picking a town sends a follow-up message through the host.
     {
       const where = 'clarify-choice'
@@ -402,7 +753,7 @@ async function main(): Promise<void> {
         else ok(where, 'results with distances and street checks credit OpenStreetMap, linked')
         await commonChecks(where, page, frame, theme, errors)
         await shot(page, out, `osm-credit-${theme}`)
-        await frame.click('.credit a')
+        await frame.$eval('.credit a', el => (el as HTMLAnchorElement).click())
         await page.waitForFunction(() => (window as unknown as { harness: { links: string[] } }).harness.links.length > 0, null, { timeout: 5000 })
         const links = await page.evaluate(() => (window as unknown as { harness: { links: string[] } }).harness.links)
         if (links[0] !== 'https://www.openstreetmap.org/copyright') fail(where, `credit opened ${links[0]}`)

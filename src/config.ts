@@ -94,6 +94,11 @@ const envSchema = z.object({
   ALLOWED_HOSTS: list(DEFAULT_ALLOWED_HOSTS),
   DATA_DIR: z.string().trim().default('./data'),
   LOG_MCP_REQUESTS: bool(true),
+  // Coarse flood guard on /mcp, requests per minute (0 = no limit): per signed-in user, and per
+  // address for requests without a valid token. Generous because many people share an address
+  // (ChatGPT calls from OpenAI's servers).
+  MCP_RATE_LIMIT_PER_USER: int(120, 0, 100_000),
+  MCP_RATE_LIMIT_PER_IP: int(300, 0, 100_000),
   // This server's public origin, e.g. https://homes.example.com. Used to build absolute URLs the
   // widget loads from this server (Street View images). Unset: those features stay off.
   PUBLIC_BASE_URL: z
@@ -116,6 +121,26 @@ const envSchema = z.object({
       }
       return url.origin
     }),
+  // Optional link to the usage monitor, shown on the install page at `/`. Unset: no link.
+  MONITOR_URL: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value, ctx) => {
+      if (value === undefined || value === '') return undefined
+      let url: URL
+      try {
+        url = new URL(value)
+      } catch {
+        ctx.addIssue({ code: 'custom', message: `expected a URL, got "${value}"` })
+        return z.NEVER
+      }
+      if (url.protocol !== 'https:' && !(url.protocol === 'http:' && LOOPBACK.has(url.hostname))) {
+        ctx.addIssue({ code: 'custom', message: 'expected an https URL (http only for localhost)' })
+        return z.NEVER
+      }
+      return url.href
+    }),
   // Map tiles for the widget's map, as a {z}/{x}/{y} URL template. The viewer's browser loads the
   // tiles; this server never does. Default: OpenStreetMap's public tile server (free, no key, credit
   // shown on the map). Empty turns the map off.
@@ -134,7 +159,7 @@ const envSchema = z.object({
     }),
   // Where listings come from. "fixtures" serves the files in fixtures/rentcast/ (synthetic for now)
   // with made-up map measurements: no key, no network, no spend. "live" uses RentCast (still subject
-  // to RENTCAST_ENABLED and the caps) and OpenStreetMap.
+  // to RENTCAST_ENABLED and the caps) and the places file on disk (PLACES_FILE).
   DATA_MODE: z.enum(['fixtures', 'live']).default('fixtures'),
   // Where the RentCast fixtures live: read in fixtures mode, written by `pnpm record-fixtures`.
   // Defaults to the synthetic set bundled in fixtures/rentcast/. Point it at a directory outside
@@ -162,7 +187,10 @@ const envSchema = z.object({
   HOME_PHOTOS_ENABLED: bool(false),
   SERPER_API_KEY: secret,
   // Searches sent to Serper (every attempt counts, failed ones too): over a rolling 24 hours, over
-  // all time, and the most new lookups one search may start.
+  // all time, and the most new lookups one search may start in total (the ones it waits for about
+  // 2.5 s plus the ones left to finish in the background), all within the two caps above. The range
+  // reaches a full result list (search_homes returns at most 50 homes, MAX_LIMIT in
+  // src/core/schema.ts); raising the default is the maintainer's call, made in config.
   HOME_PHOTOS_DAILY_CAP: int(100, 0, 10_000),
   HOME_PHOTOS_TOTAL_CAP: int(2000, 0, 100_000),
   HOME_PHOTOS_PER_SEARCH: int(12, 0, 50),
@@ -209,6 +237,44 @@ const envSchema = z.object({
       }
       return value
     }),
+  // The usage monitor's own hostname (for example homes-monitor.example.com), protected as a whole
+  // by its own Cloudflare Access application. The page answers only there, and that hostname serves
+  // nothing but the page (no /mcp, no login). Added to the Host allowlist while STATS_ENABLED is on.
+  // Required while STATS_ENABLED and STATS_REQUIRE_ACCESS_HEADER are both on.
+  MONITOR_HOST: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .optional()
+    .transform((value, ctx) => {
+      if (value === undefined || value === '') return undefined
+      if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/.test(value)) {
+        ctx.addIssue({ code: 'custom', message: `expected a hostname like homes-monitor.example.com, got "${value}"` })
+        return z.NEVER
+      }
+      return value
+    }),
+  // Slack-style incoming webhook (secret) for usage alerts at 80% and 100% of a cap. Empty: no
+  // alert is ever sent and no timer runs.
+  ALERT_WEBHOOK_URL: secret.transform((value, ctx) => {
+    if (value === undefined) return undefined
+    let url: URL
+    try {
+      url = new URL(value)
+    } catch {
+      // Never echo the value: it is a secret.
+      ctx.addIssue({ code: 'custom', message: 'expected an https URL' })
+      return z.NEVER
+    }
+    if (url.protocol !== 'https:') {
+      ctx.addIssue({ code: 'custom', message: 'expected an https URL' })
+      return z.NEVER
+    }
+    return url.href
+  }),
+  // The commit the server runs, shown on the usage monitor. GIT_SHA is set by the Dockerfile.
+  GIT_COMMIT: z.string().trim().optional(),
+  GIT_SHA: z.string().trim().optional(),
 
   // Login. Off by default; the allowlist comes from config only, never from the code.
   AUTH_REQUIRED: bool(false),
@@ -216,6 +282,15 @@ const envSchema = z.object({
   // The public origin clients use, e.g. https://homes.example.com. With auth on it is the OAuth
   // issuer, and <PUBLIC_URL>/mcp is the resource every access token must be issued for.
   PUBLIC_URL: z.string().trim().optional(),
+  // With AUTH_REQUIRED on: answer initialize, tools/list and the widget resource without a token, so
+  // a host that has the server installed but not signed in can still see the tools and offer
+  // sign-in. Every tool is marked as needing OAuth, and no tool runs without a valid token. Off:
+  // every request to /mcp needs a token, as before. Not yet verified in a real host.
+  AUTH_LIST_TOOLS_WITHOUT_TOKEN: bool(false),
+  // How a tools/call without a token is answered while the setting above is on. "tool-result": an
+  // error tool result carrying _meta["mcp/www_authenticate"] (OpenAI Apps SDK). "http-401": HTTP
+  // 401 with WWW-Authenticate, as for every request without a token today (MCP authorization spec).
+  AUTH_TOOL_CALL_CHALLENGE: z.enum(['tool-result', 'http-401']).default('tool-result'),
   // Signs sessions and OAuth state and encrypts the signing keys. At least 32 characters.
   AUTH_SECRET: secret,
   // "log" prints login codes to the server log and sends no mail.
@@ -243,6 +318,10 @@ export interface SmtpConfig {
 export interface AuthConfig {
   required: boolean
   allowedEmails: string[]
+  /** Answer MCP discovery (initialize, tools/list, the widget) without a token. Only with `required`. */
+  listToolsWithoutToken: boolean
+  /** How a tools/call without a token is answered while `listToolsWithoutToken` is on. */
+  toolCallChallenge: 'tool-result' | 'http-401'
   mailMode: 'log' | 'smtp'
   /** Origin without a trailing slash, e.g. https://homes.example.com. Set when `required`. */
   publicUrl: string | undefined
@@ -257,8 +336,12 @@ export interface Config {
   allowedHosts: string[]
   dataDir: string
   logMcpRequests: boolean
+  /** Requests per minute to /mcp per signed-in user and per address without a valid token; 0 is no limit. */
+  mcpRateLimit: { perUser: number, perIp: number }
   /** Public origin of this server (no trailing slash), or undefined when not set. */
   publicBaseUrl: string | undefined
+  /** Usage monitor link for the install page, or undefined for none. */
+  monitorUrl: string | undefined
   /** Tile URL template for the widget's map; null turns the map off. */
   mapTileUrl: string | null
   dataMode: 'fixtures' | 'live'
@@ -275,7 +358,13 @@ export interface Config {
     requireAccessHeader: boolean
     /** Cloudflare Access team domain and application AUD tag, when both are set. */
     access: { teamDomain: string, aud: string } | undefined
+    /** The monitor's own hostname; when set, the page answers only there and that host serves only the page. */
+    monitorHost: string | undefined
   }
+  /** Usage alerts; no webhook means none are ever sent. */
+  alerts: { webhookUrl: string | undefined }
+  /** The commit the server runs (hex), when known. */
+  commit: string | undefined
   auth: AuthConfig
 }
 
@@ -292,6 +381,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     const missing = [!e.ACCESS_TEAM_DOMAIN && 'ACCESS_TEAM_DOMAIN', !e.ACCESS_AUD && 'ACCESS_AUD'].filter(Boolean).join(' and ')
     throw new ConfigError(`Invalid configuration:\n  STATS_ENABLED=true needs ${missing} to verify Cloudflare Access tokens on /stats `
       + '(or STATS_REQUIRE_ACCESS_HEADER=false, for local use only)')
+  }
+  if (e.STATS_ENABLED && e.STATS_REQUIRE_ACCESS_HEADER && !e.MONITOR_HOST) {
+    throw new ConfigError('Invalid configuration:\n  STATS_ENABLED=true needs MONITOR_HOST, the monitor\'s own hostname behind its own '
+      + 'Cloudflare Access application (or STATS_REQUIRE_ACCESS_HEADER=false, for local use only)')
+  }
+  if (e.MONITOR_HOST && e.ALLOWED_HOSTS.includes(e.MONITOR_HOST)) {
+    throw new ConfigError('Invalid configuration:\n  MONITOR_HOST must be its own hostname, not one of ALLOWED_HOSTS: '
+      + 'the monitor host serves nothing but the usage page')
   }
   if (e.STATS_ENABLED && !e.STATS_REQUIRE_ACCESS_HEADER && e.AUTH_REQUIRED) {
     // Login on means a public server; /stats does not use the app's login, so without the Access
@@ -313,10 +410,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     port: e.PORT,
     bindHost: e.BIND_HOST,
-    allowedHosts: e.ALLOWED_HOSTS,
+    // The monitor host is allowed only while the page is on; otherwise the Host check refuses it.
+    allowedHosts: e.STATS_ENABLED && e.MONITOR_HOST ? [...e.ALLOWED_HOSTS, e.MONITOR_HOST] : e.ALLOWED_HOSTS,
     dataDir: e.DATA_DIR,
     logMcpRequests: e.LOG_MCP_REQUESTS,
+    mcpRateLimit: { perUser: e.MCP_RATE_LIMIT_PER_USER, perIp: e.MCP_RATE_LIMIT_PER_IP },
     publicBaseUrl: e.PUBLIC_BASE_URL,
+    monitorUrl: e.MONITOR_URL,
     mapTileUrl: e.MAP_TILE_URL,
     dataMode: e.DATA_MODE,
     fixturesDir: e.FIXTURES_DIR ? path.resolve(e.FIXTURES_DIR) : BUNDLED_FIXTURES_DIR,
@@ -343,8 +443,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     stats: {
       enabled: e.STATS_ENABLED,
       requireAccessHeader: e.STATS_REQUIRE_ACCESS_HEADER,
-      access: e.ACCESS_TEAM_DOMAIN && e.ACCESS_AUD ? { teamDomain: e.ACCESS_TEAM_DOMAIN, aud: e.ACCESS_AUD } : undefined
+      access: e.ACCESS_TEAM_DOMAIN && e.ACCESS_AUD ? { teamDomain: e.ACCESS_TEAM_DOMAIN, aud: e.ACCESS_AUD } : undefined,
+      monitorHost: e.MONITOR_HOST
     },
+    alerts: { webhookUrl: e.ALERT_WEBHOOK_URL },
+    commit: commitOf(e.GIT_COMMIT) ?? commitOf(e.GIT_SHA),
     auth: authConfig(e)
   }
 }
@@ -383,12 +486,19 @@ function authConfig(e: z.infer<typeof envSchema>): AuthConfig {
   return {
     required: e.AUTH_REQUIRED,
     allowedEmails: e.ALLOWED_EMAILS,
+    listToolsWithoutToken: e.AUTH_LIST_TOOLS_WITHOUT_TOKEN,
+    toolCallChallenge: e.AUTH_TOOL_CALL_CHALLENGE,
     mailMode: e.MAIL_MODE,
     publicUrl,
     secret: e.AUTH_SECRET,
     smtp,
     mailCaps: { daily: e.MAIL_DAILY_CAP, perAddress: e.MAIL_PER_ADDRESS_DAILY, perIp: e.MAIL_PER_IP_DAILY }
   }
+}
+
+/** A commit id worth showing: hex, 7 to 40 characters. Anything else ("unknown", junk) is ignored. */
+function commitOf(value: string | undefined): string | undefined {
+  return value && /^[0-9a-f]{7,40}$/i.test(value) ? value.toLowerCase() : undefined
 }
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -400,6 +510,7 @@ export function describeConfig(config: Config): Record<string, unknown> {
     rentcast: { ...config.rentcast, apiKey: config.rentcast.apiKey ? '(set)' : '(unset)' },
     streetView: { ...config.streetView, apiKey: config.streetView.apiKey ? '(set)' : '(unset)' },
     photos: { ...config.photos, apiKey: config.photos.apiKey ? '(set)' : '(unset)' },
+    alerts: { webhookUrl: config.alerts.webhookUrl ? '(set)' : '(unset)' },
     auth: {
       ...config.auth,
       allowedEmails: `(${config.auth.allowedEmails.length} entries)`,

@@ -1,7 +1,7 @@
 // Result checks for the deterministic layer. Written separately from the search core on purpose:
 // each check reads the arguments and the tool's answer and re-derives what must be true, so a bug
 // in the core's filters shows up here instead of being repeated.
-import { normalizeCriteria, type NormalizedCriteria, type NumericRange, type SearchHomesInput } from '../src/core/index.js'
+import { LOT_SIZE_NOT_APPLICABLE, normalizeCriteria, type NormalizedCriteria, type NumericRange, type SearchHomesInput } from '../src/core/index.js'
 import type { SearchHomesToolOutput, SearchWidgetMeta } from '../src/search/index.js'
 import type { Expect } from './cases.js'
 
@@ -162,6 +162,12 @@ export function homeProblems(home: Home, c: NormalizedCriteria, refs: readonly R
   for (const [field, id] of RANGES) {
     const range = c[field]
     if (!range) continue
+    // Lot size does not apply to condos and apartments: kept unchecked, and must say so.
+    if (field === 'lot_size' && LOT_SIZE_NOT_APPLICABLE.some(t => t === home.property_type)) {
+      if (!home.not_applicable.includes(id)) problems.push(`${label}: lot size kept for a ${home.property_type} but not reported as not applicable`)
+      continue
+    }
+    if (home.not_applicable.includes(id)) problems.push(`${label}: ${field} reported as not applicable to a ${home.property_type ?? 'home of unknown type'}`)
     const ok = inRange(home[field], range)
     if (ok === null) unknownOk(id, field)
     else if (!ok) problems.push(`${label}: ${field} ${home[field]} outside ${range.min ?? 'any'} to ${range.max ?? 'any'}`)
@@ -261,10 +267,18 @@ export function checkResult({ args, expect, out, meta }: CheckInput): string[] {
     if (s.remaining + s.removed !== before) problems.push(`funnel ${s.id}: ${s.remaining} + ${s.removed} removed != ${before} before`)
     if (s.unknown_kept > s.remaining) problems.push(`funnel ${s.id}: unknown_kept above remaining`)
     if (s.missing_removed > s.removed) problems.push(`funnel ${s.id}: missing_removed above removed`)
+    if (s.not_applicable_kept + s.unknown_kept > s.remaining) problems.push(`funnel ${s.id}: not_applicable_kept and unknown_kept above remaining`)
+    if (s.not_applicable_kept > 0 && s.id !== 'lot_size') problems.push(`funnel ${s.id}: not_applicable_kept on a filter that always applies`)
     before = s.remaining
   }
   if (before !== out.total_found) problems.push(`total_found ${out.total_found}, funnel ends at ${before}`)
   if (homes.length !== Math.min(out.total_found, c.limit)) problems.push(`${homes.length} homes for total_found ${out.total_found} and limit ${c.limit}`)
+  // The model-visible count must be the one the widget shows: total_found matched, homes.length shown.
+  const counts = (out.summary ?? '').match(/\d[\d,]*/g)?.map(n => Number(n.replace(/,/g, ''))) ?? []
+  const expectedCounts = out.total_found === 0 ? [] : homes.length < out.total_found ? [out.total_found, homes.length] : [out.total_found]
+  if (!expectedCounts.every(n => counts.includes(n)) || counts.some(n => !expectedCounts.includes(n))) {
+    problems.push(`summary "${out.summary}" does not state ${expectedCounts.join(' and ') || 'no matches'}`)
+  }
   const softFunnel = funnel.soft.map(s => s.id)
   for (const id of scored) if (!softFunnel.includes(id)) problems.push(`scored ${id} missing from the funnel`)
   for (const s of funnel.soft) {

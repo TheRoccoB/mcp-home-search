@@ -3,9 +3,10 @@
 // Access check. No network: the Access keys are never fetched (every token here fails earlier).
 import { afterEach, describe, expect, it } from 'vitest'
 import { ConfigError, loadConfig } from '../../src/config.js'
+import { hostRequest } from '../helpers/hostRequest.js'
 import { TEST_SECRET, startAuthServer, type AuthTestServer } from '../helpers/authServer.js'
 
-const ACCESS = { ACCESS_TEAM_DOMAIN: 'example-team', ACCESS_AUD: 'example-aud-tag-0123' }
+const ACCESS = { ACCESS_TEAM_DOMAIN: 'example-team', ACCESS_AUD: 'example-aud-tag-0123', MONITOR_HOST: 'homes-monitor.example.com' }
 
 let server: AuthTestServer | undefined
 afterEach(async () => {
@@ -24,14 +25,22 @@ describe('/stats with login on', () => {
     server = await startAuthServer({ STATS_ENABLED: 'true', ...ACCESS })
     const variants: Array<Record<string, string>> = [{}, { Authorization: 'Bearer some-login-token' }, { 'Cf-Access-Jwt-Assertion': 'not-a-jwt' }]
     for (const headers of variants) {
-      const res = await fetch(`${server.base}/stats`, { headers })
+      const res = await hostRequest(server.base, '/stats', { host: ACCESS.MONITOR_HOST, headers })
       expect(res.status).toBe(403)
-      expect(await res.text()).not.toContain('usage')
+      expect(res.body).not.toContain('usage')
     }
     // Spelling variants never reach the page, and the login routes do not serve it either.
     for (const path of ['/stats/', '/STATS', '/api/auth/stats', '/login/../stats/']) {
       expect((await fetch(`${server.base}${path}`)).status).not.toBe(200)
+      expect((await hostRequest(server.base, path, { host: ACCESS.MONITOR_HOST })).status).not.toBe(200)
     }
+    // The monitor host serves nothing of the app: no /mcp, no login pages, no OAuth metadata.
+    for (const path of ['/mcp', '/login', '/api/auth/get-session', '/.well-known/oauth-authorization-server', '/.well-known/oauth-protected-resource/mcp']) {
+      expect((await hostRequest(server.base, path, { host: ACCESS.MONITOR_HOST })).status, path).toBe(404)
+      expect((await hostRequest(server.base, path, { host: ACCESS.MONITOR_HOST, method: 'POST' })).status, path).toBe(404)
+    }
+    // And the page is not served on the app's own host, even with a token-looking header.
+    expect((await fetch(`${server.base}/stats`, { headers: { 'Cf-Access-Jwt-Assertion': 'not-a-jwt' } })).status).toBe(404)
   })
 
   it('refuses to start with the Access check switched off while login is on', () => {

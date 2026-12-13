@@ -1,5 +1,6 @@
 // The check a Google Images result must pass before its thumbnail is used: it must be Google's own
-// thumbnail copy, landscape and big enough, and its title or link must name this home's address.
+// thumbnail copy, landscape and big enough, and its title or link must name this home's address
+// (house number, street word, and the street type when both sides name one).
 // Pure functions, no network.
 import { z } from 'zod'
 
@@ -31,7 +32,44 @@ export const SerperResponseSchema = z.object({
 export interface AddressKey {
   houseNumber: string
   streetWord: string
+  /**
+   * The street type ("ct", "ave"), in one canonical spelling, when the address has one. A result
+   * that names a different type right after the street word is another street.
+   */
+  streetType?: string
+  /** The address's words between the street word and its type ("luther king jr" in "Martin Luther King Jr Blvd"). */
+  between?: string[]
 }
+
+/** Street types and their spellings, all mapped to one canonical form. */
+const STREET_TYPES: Record<string, string[]> = {
+  st: ['st', 'street', 'str'],
+  ave: ['ave', 'avenue', 'av', 'aven', 'avn'],
+  rd: ['rd', 'road'],
+  dr: ['dr', 'drive', 'drv'],
+  ct: ['ct', 'court', 'crt'],
+  ln: ['ln', 'lane'],
+  blvd: ['blvd', 'boulevard', 'boul', 'blv'],
+  pl: ['pl', 'place'],
+  way: ['way', 'wy'],
+  ter: ['ter', 'terrace', 'terr'],
+  cir: ['cir', 'circle', 'circ'],
+  pkwy: ['pkwy', 'parkway', 'pky', 'pkway'],
+  hwy: ['hwy', 'highway'],
+  trl: ['trl', 'trail'],
+  cv: ['cv', 'cove'],
+  sq: ['sq', 'square'],
+  aly: ['aly', 'alley'],
+  loop: ['loop'],
+  xing: ['xing', 'crossing'],
+  expy: ['expy', 'expressway'],
+  fwy: ['fwy', 'freeway'],
+  tpke: ['tpke', 'turnpike'],
+  pike: ['pike']
+}
+const STREET_TYPE = new Map(Object.entries(STREET_TYPES).flatMap(([canon, spellings]) => spellings.map(s => [s, canon] as const)))
+
+const tokens = (text: string): string[] => normalize(text).split(/[^a-z0-9]+/).filter(Boolean)
 
 // Percent-escapes (a link's "%20") count as separators, like hyphens.
 const normalize = (text: string): string => text.toLowerCase().replace(/%[0-9a-f]{2}/g, ' ').replace(/-/g, ' ')
@@ -52,7 +90,52 @@ export function addressKey(address: string | null | undefined): AddressKey | nul
   const words = m[2]!.split(/\s+/).filter(w => /^[a-z0-9]{3,}$/.test(w))
   // A directional is used only when it is the street's name itself ("100 North St").
   const streetWord = words.find(w => !DIRECTIONALS.has(w)) ?? words[0]
-  return streetWord ? { houseNumber: m[1]!, streetWord } : null
+  if (!streetWord) return null
+  const key: AddressKey = { houseNumber: m[1]!, streetWord }
+  // The street type: the first type word after the street word ("Elmwood Ct Unit 4" gives "ct").
+  const rest = tokens(m[2]!)
+  const at = rest.indexOf(streetWord)
+  for (let i = at + 1; at >= 0 && i < rest.length; i++) {
+    const type = STREET_TYPE.get(rest[i]!)
+    if (type) {
+      key.streetType = type
+      key.between = rest.slice(at + 1, i)
+      break
+    }
+  }
+  return key
+}
+
+/**
+ * The street types `text` names right after the street word (allowing the address's own words in
+ * between), one per mention of the street word that is followed by a type.
+ */
+function typesAfterStreetWord(text: string, key: AddressKey): string[] {
+  const t = tokens(text)
+  const between = new Set(key.between ?? [])
+  const found: string[] = []
+  t.forEach((word, i) => {
+    if (word !== key.streetWord) return
+    for (let j = i + 1; j < t.length && j <= i + 1 + between.size; j++) {
+      const type = STREET_TYPE.get(t[j]!)
+      if (type) {
+        found.push(type)
+        return
+      }
+      if (!between.has(t[j]!)) return
+    }
+  })
+  return found
+}
+
+/**
+ * False when both the address and `text` name a street type and they differ: "12 Elmwood Ct" is
+ * not "12 Elmwood Ave". When either side names none, the type does not decide.
+ */
+export function streetTypeAgrees(text: string, key: AddressKey): boolean {
+  if (!key.streetType) return true
+  const found = typesAfterStreetWord(text, key)
+  return found.length === 0 || found.includes(key.streetType)
 }
 
 function hasWord(text: string, word: string): boolean {
@@ -63,7 +146,7 @@ function hasWord(text: string, word: string): boolean {
 export function namesAddress(text: string | undefined, key: AddressKey): boolean {
   if (!text) return false
   const t = normalize(text)
-  return hasWord(t, key.houseNumber) && hasWord(t, key.streetWord)
+  return hasWord(t, key.houseNumber) && hasWord(t, key.streetWord) && streetTypeAgrees(text, key)
 }
 
 /** The thumbnail URL when it is an https URL on Google's thumbnail host, else null. */

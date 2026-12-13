@@ -66,6 +66,7 @@ export const HomeResultSchema = z.object({
   matched: z.array(CriterionIdSchema).describe('Scored criteria this home meets.'),
   missed: z.array(CriterionIdSchema).describe('Scored criteria this home does not meet.'),
   unknown: z.array(CriterionIdSchema).describe('Criteria whose value is missing for this home.'),
+  not_applicable: z.array(CriterionIdSchema).describe('Hard filters that do not apply to this kind of home (lot size for a condo or apartment); it was kept without being checked.'),
   why: z.string().describe('One line explaining the match.')
 })
 export type HomeResult = z.output<typeof HomeResultSchema>
@@ -116,7 +117,8 @@ export const FunnelHardStepSchema = z.object({
   remaining: z.number().int().min(0).describe('Homes left after this filter.'),
   removed: z.number().int().min(0),
   unknown_kept: z.number().int().min(0).describe('Homes kept because the listing lacks this value.'),
-  missing_removed: z.number().int().min(0).describe('Of `removed`, homes removed because the listing lacks this value (for example land with no bedroom count).')
+  missing_removed: z.number().int().min(0).describe('Of `removed`, homes removed because the listing lacks this value (for example land with no bedroom count).'),
+  not_applicable_kept: z.number().int().min(0).describe('Homes kept without a check because this filter does not apply to their property type (lot size for condos and apartments).')
 })
 export type FunnelHardStep = z.output<typeof FunnelHardStepSchema>
 
@@ -148,6 +150,7 @@ export const SearchHomesOutputSchema = z.object({
   criteria_report: CriteriaReportSchema,
   funnel: FunnelSchema,
   applied_filters: AppliedFiltersSchema,
+  summary: z.string().describe('The match count in words, the same numbers the user sees in the widget. Use it when saying how many homes were found.'),
   total_found: z.number().int().min(0).describe('Homes that passed every hard filter, before the limit.'),
   returned: z.number().int().min(0),
   capped: z.boolean().describe('True when the source returned a full page (500 listings): the counts cover only those 500 and more homes may exist. Suggest a smaller area or price range.'),

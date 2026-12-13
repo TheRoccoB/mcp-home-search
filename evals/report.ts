@@ -49,10 +49,31 @@ export function terminalTable(title: string, rows: readonly Row[]): string {
 export interface ModelRun {
   ran_at: string
   runner: string
+  /** The tool descriptions and input schemas the model read (evals/fingerprint.ts). */
+  tools_fingerprint?: string
   results: ModelResult[]
 }
 
-export function resultsMarkdown(det: readonly DeterministicResult[], model: ModelRun | null): string {
+/** Today's fingerprints, to tell which stored model results no longer test what they say. */
+export interface CurrentFingerprints {
+  tools: string
+  /** By case id. */
+  cases: ReadonlyMap<string, string>
+}
+
+/**
+ * Why a stored result is stale, or null when it still tests the current case. A result with no
+ * stored fingerprint cannot be checked and counts as stale.
+ */
+export function staleReason(r: ModelResult, current: CurrentFingerprints | undefined): string | null {
+  if (!current) return null
+  const now = current.cases.get(r.id)
+  if (now === undefined) return 'case removed since this run'
+  if (r.case_fingerprint === undefined) return 'run predates case fingerprints'
+  return r.case_fingerprint === now ? null : 'case changed since this run'
+}
+
+export function resultsMarkdown(det: readonly DeterministicResult[], model: ModelRun | null, current?: CurrentFingerprints): string {
   const out: string[] = [
     '# Eval results',
     '',
@@ -87,14 +108,26 @@ export function resultsMarkdown(det: readonly DeterministicResult[], model: Mode
     + `Last run: ${model.ran_at.slice(0, 10)}, ${model.results.length} cases, a subset of the deterministic set because runs are capped.`,
     '',
     markdownTable(passRows(model.results)),
-    '',
-    '| Case | Result | Notes |',
-    '|---|---|---|'
+    ''
   )
+  const stale = model.results.filter(r => staleReason(r, current) !== null)
+  const toolsChanged = current !== undefined && model.tools_fingerprint !== current.tools
+  if (toolsChanged || stale.length > 0) {
+    out.push(
+      '**Out of date.** '
+      + (toolsChanged ? 'The tool descriptions or input schemas the model reads have changed since this run, so every result below predates the current wording. ' : '')
+      + (stale.length > 0 ? `${stale.length} of ${model.results.length} cases changed since they were run (marked "stale" below). ` : '')
+      + 'The pass rates above describe the old run; `pnpm evals --model` must run again before they say anything about the current server.',
+      ''
+    )
+  }
+  out.push('| Case | Result | Notes |', '|---|---|---|')
   for (const r of model.results) {
     const note = r.passed ? (r.search_calls === 0 ? 'answered without searching' : '') : r.problems.join('; ')
-    const verdict = r.invalid ? 'invalid' : r.passed ? 'pass' : 'fail'
-    out.push(`| \`${r.id}\` | ${verdict} | ${note.replace(/\|/g, '\\|').slice(0, 400)} |`)
+    const why = staleReason(r, current)
+    const verdict = `${r.invalid ? 'invalid' : r.passed ? 'pass' : 'fail'}${why ? ' (stale)' : ''}`
+    const text = [why ? `${why}; needs a rerun` : '', note].filter(Boolean).join('. ')
+    out.push(`| \`${r.id}\` | ${verdict} | ${text.replace(/\|/g, '\\|').slice(0, 400)} |`)
   }
   out.push('')
   return out.join('\n')

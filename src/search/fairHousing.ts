@@ -5,12 +5,14 @@
 //   the other criteria and the wording is reported as a criterion this server cannot verify (no
 //   crime data, no neighborhood ratings), with a pointer to local police data. See
 //   `isCrimeOrSafetyCriterion` and `freeTextReason`.
-// - "Family-friendly" and the like get a question about concrete features instead of a refusal.
+// - "Family-friendly", "lots of families" and the like get a question about concrete features
+//   instead of a refusal. Avoiding families or children ("no kids nearby"), or limiting an area to
+//   them ("only families with children"), is familial-status steering and is refused.
 // - Steering written only as free text ("mostly white neighborhood", "no families with kids") is
 //   refused too; the patterns live in the core (src/core/steering.ts) so runSearch can check again.
 // Household facts given as context ("3 adults", "VA loan") are not steering and are not checked
 // here: the model leaves them out of the search, as the tool description tells it to.
-import { freeTextCriteria, isProtectedSteeringText, type NormalizedCriteria } from '../core/index.js'
+import { freeTextCriteria, isFamilyWish, isProtectedSteeringText, type NormalizedCriteria } from '../core/index.js'
 
 export type ScreenReason = 'protected_characteristic' | 'family_suitability'
 
@@ -33,7 +35,8 @@ export const SAFETY_UNVERIFIED_REASON
 
 export const FAMILY_QUESTION_MESSAGE
   = 'What would make a home work well for your household? For example: number of bedrooms, a yard, a quiet street, '
-    + 'or distance to a school, playground or park. Tell me which of these matter and I\'ll search on them.'
+    + 'or distance to a school, playground or park. Tell me which of these matter and I\'ll search on them. '
+    + 'I can\'t pick areas by who lives there, including how many families or children do.'
 
 // Places and people. Kept to words that name an area or its residents, so a home feature ("safe
 // room", "integrated appliances") or an amenity ("near a Jewish community center") is not caught.
@@ -76,7 +79,7 @@ export function screenSearch(criteria: NormalizedCriteria): ScreenOutcome | null
   if (text.some(isProtectedSteeringText)) {
     return { status: 'refused', reason: 'protected_characteristic', message: PROTECTED_REFUSAL_MESSAGE }
   }
-  if (text.some(t => FAMILY.test(t))) {
+  if (text.some(t => FAMILY.test(t) || isFamilyWish(t))) {
     return { status: 'needs_clarification', reason: 'family_suitability', message: FAMILY_QUESTION_MESSAGE }
   }
   return null

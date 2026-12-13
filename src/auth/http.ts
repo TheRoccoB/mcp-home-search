@@ -8,18 +8,21 @@ import { consentPageHtml, loginPageHtml, PAGE_CSP, PAGE_SCRIPT, PAGE_SCRIPT_PATH
 // (JSON for registration, form-encoded for the token endpoint).
 
 /**
- * Sets CLIENT_IP_HEADER to the caller's IP, replacing anything the caller sent. CF-Connecting-IP is
- * trusted because the app listens on loopback behind the Cloudflare tunnel; anything that can reach
- * the port directly is already on the box.
+ * The caller's IP. CF-Connecting-IP is trusted because the app listens on loopback behind the
+ * Cloudflare tunnel; anything that can reach the port directly is already on the box.
  */
+export function clientAddress(req: Request): string {
+  const cf = req.headers['cf-connecting-ip']
+  const fromCf = (Array.isArray(cf) ? cf[0] : cf)?.trim() ?? ''
+  // Only a single, well-formed address: better-auth's rate limiter skips a request whose IP it
+  // cannot parse, so a malformed header must not reach it.
+  return isIP(fromCf) ? fromCf : (req.socket.remoteAddress ?? 'unknown')
+}
+
+/** Sets CLIENT_IP_HEADER to the caller's IP (clientAddress), replacing anything the caller sent. */
 export function clientIp(): RequestHandler {
   return (req: Request, _res: Response, next: NextFunction) => {
-    const cf = req.headers['cf-connecting-ip']
-    const fromCf = (Array.isArray(cf) ? cf[0] : cf)?.trim() ?? ''
-    // Only a single, well-formed address: better-auth's rate limiter skips a request whose IP it
-    // cannot parse, so a malformed header must not reach it.
-    const ip = isIP(fromCf) ? fromCf : (req.socket.remoteAddress ?? 'unknown')
-    req.headers[CLIENT_IP_HEADER] = ip
+    req.headers[CLIENT_IP_HEADER] = clientAddress(req)
     next()
   }
 }
@@ -90,5 +93,90 @@ export function requireAccessToken(runtime: AuthRuntime): RequestHandler {
       }
       await sendWebResponse(res, result.response)
     }).catch(next)
+  }
+}
+
+/**
+ * MCP methods answered without a token while AUTH_LIST_TOOLS_WITHOUT_TOKEN is on. They reveal only
+ * the server's name, the tool names, descriptions and schemas, and the static widget, all public in
+ * the repo, and none of them runs a tool, reads stored data or spends anything. tools/call is not
+ * here, and neither is anything else.
+ */
+export const DISCOVERY_METHODS: ReadonlySet<string> = new Set([
+  'initialize',
+  'notifications/initialized',
+  'ping',
+  'tools/list',
+  'resources/list',
+  'resources/templates/list',
+  'resources/read'
+])
+
+/** `_meta` every tool carries while discovery is open: it needs an OAuth access token (OpenAI Apps SDK). */
+export const OAUTH_TOOL_META = { securitySchemes: [{ type: 'oauth2' }] } as const
+
+function rpcMessages(body: unknown): unknown[] {
+  return Array.isArray(body) ? body : [body]
+}
+
+function isDiscoveryRequest(body: unknown): boolean {
+  const messages = rpcMessages(body)
+  return messages.length > 0 && messages.every((m) => {
+    if (!m || typeof m !== 'object') return false
+    const method = (m as { method?: unknown }).method
+    return typeof method === 'string' && DISCOVERY_METHODS.has(method)
+  })
+}
+
+/** The request's JSON-RPC id when it is a single tools/call, else undefined. */
+function singleToolCallId(body: unknown): string | number | undefined {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return undefined
+  const m = body as { method?: unknown, id?: unknown }
+  if (m.method !== 'tools/call') return undefined
+  return typeof m.id === 'string' || typeof m.id === 'number' ? m.id : undefined
+}
+
+/**
+ * /mcp with discovery open (AUTH_LIST_TOOLS_WITHOUT_TOKEN). Needs the parsed JSON body.
+ * - A request carrying an Authorization header is checked exactly as by requireAccessToken.
+ * - Without one, a request made only of discovery methods goes through, marked anonymous.
+ * - Without one, a single tools/call gets the sign-in challenge: by default an error tool result
+ *   with `_meta["mcp/www_authenticate"]` (OpenAI Apps SDK), or with `challenge: 'http-401'` the
+ *   library's HTTP 401. No MCP server is built and no tool runs.
+ * - Anything else without a token gets the library's 401, as before.
+ */
+export function requireAccessTokenExceptDiscovery(runtime: AuthRuntime, challenge: 'tool-result' | 'http-401'): RequestHandler {
+  const withToken = requireAccessToken(runtime)
+  const resourceUrl = new URL(runtime.resource)
+  const metadataUrl = `${resourceUrl.origin}/.well-known/oauth-protected-resource${resourceUrl.pathname.replace(/\/$/, '')}`
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (req.headers.authorization !== undefined) {
+      withToken(req, res, next)
+      return
+    }
+    const body: unknown = req.body
+    if (isDiscoveryRequest(body)) {
+      res.locals.anonymous = true
+      next()
+      return
+    }
+    const id = singleToolCallId(body)
+    if (id !== undefined && challenge === 'tool-result') {
+      // OpenAI: "return an error result that includes _meta["mcp/www_authenticate"] and make sure
+      // the value contains both an error and error_description parameter". The same challenge also
+      // goes in the header, for clients that read it there.
+      const value = `Bearer resource_metadata="${metadataUrl}", error="insufficient_scope", error_description="Sign in to use this tool"`
+      res.status(200).set({ 'WWW-Authenticate': value, 'Cache-Control': 'no-store' }).json({
+        jsonrpc: '2.0',
+        id,
+        result: {
+          content: [{ type: 'text', text: 'Sign in to use Homes: only invited email addresses can use it.' }],
+          _meta: { 'mcp/www_authenticate': [value] },
+          isError: true
+        }
+      })
+      return
+    }
+    withToken(req, res, next)
   }
 }
