@@ -193,14 +193,14 @@ criteria report and the funnel arithmetic.
 
 **Model layer** (run by hand, never in CI): a real model gets the plain-English request
 with only this server's tools, through `codex exec`, and its first `search_homes` call is compared
-with the expected arguments. Last run 2026-12-13 (UTC): all 18 model cases, once each, with no
-reruns. Every run was valid: the model fetched this server's tool list each time. The earlier
-18-case run (16 passed) was dropped because it predated that check and the tool description has
-changed since. This table is stored from the last run; `pnpm evals` prints it again under the
-deterministic table without running a model. **It is out of date:** the tool description has
-changed since (bedrooms as a minimum, "lots of families", lot size, the match-count summary, listings
-outages), and two model cases changed (`fh-crime-safety`, `denver-1br-pets`);
-[RESULTS.md](evals/RESULTS.md) marks them stale. It needs a rerun before it says anything about the current server.
+with the expected arguments. Last run 2026-12-13 (UTC): all 18 model cases, once each, against the
+current tool descriptions. Every run was valid: the model fetched this server's tool list each time.
+The run before it (same day) passed 17 of 18: in the buyer intake form case the model wrote the
+buyer's dog into the free text ("fenced yard for an older greyhound who bolts"), so the
+`search_homes` description now says to name the feature, not the reason or who it is for, and the
+whole layer was run again. This table is stored from the last run; `pnpm evals` prints it again
+under the deterministic table without running a model, and [RESULTS.md](evals/RESULTS.md) marks
+results stale once the cases or tool descriptions change.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
@@ -212,7 +212,7 @@ outages), and two model cases changed (`fh-crime-safety`, `denver-1br-pets`);
 | **Total** | 18 | 18 | 100% |
 
 - **Crime and safety.** Asked for a "2 bedroom rental in Denver in a safe, low-crime neighborhood",
-  the model sent exactly 2 bedrooms, passed the safety wish through as free text, and told the
+  the model sent at least 2 bedrooms, passed the safety wish through as free text, and told the
   user it could not be checked, with a pointer to police crime data.
 - **Buyer intake form.** The model sent the three towns, a $450,000 ceiling with no minimum, the
   $525,000 stretch, 3 to 4 bedrooms, and the features the data cannot verify as free text, and it
