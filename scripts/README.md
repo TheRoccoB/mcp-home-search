@@ -13,3 +13,10 @@ Hand-run scripts. Tests never run these.
 - `record-overpass-fixtures.ts`: records the Overpass (OpenStreetMap) answer to the roads query
   for the Austin fixture homes into `fixtures/overpass/austin-roads.json`, the file the tests load.
   Run by hand with `--yes`; it sends a single request.
+- `review-pr.sh <pr>`: one round of the GitHub-side Claude review (see the review loop in
+  `CLAUDE.md`). Dispatches `claude-review.yml` for the PR, waits for the run, prints the review and
+  the `claude-review` commit status, and exits 0 only when that status is `success` on the PR's
+  current head. Never marks a PR ready or merges. Each run uses the Claude subscription behind
+  the `CLAUDE_CODE_OAUTH_TOKEN` repo secret.
+- `ready-prs.sh`: lists open, non-draft, mergeable PRs whose every check and status is green,
+  including `claude-review: success` on the head. Read-only.
