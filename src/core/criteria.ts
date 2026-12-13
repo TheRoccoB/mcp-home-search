@@ -6,7 +6,7 @@ import { milesBetween } from './geo.js'
 import type { EnrichmentData, EnrichmentKey, HomeEnrichment, Listing, SearchArea } from './listing.js'
 import type { NormalizedCriteria } from './normalize.js'
 import type { FilterStage, ScoreSource, UnverifiedCriterion } from './output.js'
-import type { Location, Near, NiceToHave, NumericRange, PlaceKind } from './schema.js'
+import type { Location, Near, NiceToHave, NumericRange, PlaceKind, PropertyType } from './schema.js'
 
 /** Hard filters, in the fixed order the funnel applies them. */
 export const HARD_CRITERIA = [
@@ -66,6 +66,22 @@ export interface HardCriterion {
    */
   missing: 'keep' | 'remove'
   check: (listing: Listing) => CheckResult
+  /**
+   * True for a listing this filter does not apply to (lot size for a condo): it is kept, never
+   * checked, and reported as not applicable rather than as passing or unknown.
+   */
+  notApplicable?: (listing: Listing) => boolean
+}
+
+/**
+ * Property types where lot size means nothing for the home itself (a unit in a building). The
+ * listings data gives them no lot size, so a lot filter would otherwise remove every one of them.
+ */
+export const LOT_SIZE_NOT_APPLICABLE: readonly PropertyType[] = ['Condo', 'Apartment']
+
+/** Whether lot size does not apply to this listing's property type. */
+export function lotSizeNotApplicable(listing: Listing): boolean {
+  return LOT_SIZE_NOT_APPLICABLE.some(t => sameText(t, listing.propertyType))
 }
 
 /** One home's value for a scored criterion. `met` is null when the value is unknown. */
@@ -279,12 +295,19 @@ function hardCriteria(criteria: NormalizedCriteria, options: ClassifyOptions): H
     const range = criteria[field]
     if (!range) continue
     const effective = field === 'price' ? (effectivePriceRange(criteria) as NumericRange) : range
+    let label = field === 'price' ? priceLabel(criteria) : rangeLabel(field, range, criteria.listing_type)
+    // Lot size does not apply to condos and apartments: they are kept, and the label says so
+    // (unless the property-type filter already leaves none of them).
+    const lotNotApplicable = field === 'lot_size'
+      && (!criteria.property_types || criteria.property_types.some(t => LOT_SIZE_NOT_APPLICABLE.includes(t)))
+    if (lotNotApplicable) label += ' (not applicable to condos and apartments, which are kept)'
     out.push({
       id: field,
-      label: field === 'price' ? priceLabel(criteria) : rangeLabel(field, range, criteria.listing_type),
+      label,
       ranAt: stage(field),
       missing: 'remove',
-      check: l => inRange(RANGE_FIELDS[field](l), effective)
+      check: l => inRange(RANGE_FIELDS[field](l), effective),
+      ...(lotNotApplicable ? { notApplicable: lotSizeNotApplicable } : {})
     })
   }
   if (criteria.max_hoa !== undefined) {

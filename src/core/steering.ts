@@ -27,21 +27,63 @@ const QUANTIFIED_GROUP = new RegExp(
 )
 const DEMOGRAPHIC = /\b(demographics?|racial(ly)?|ethnicity|ethnic (mix|makeup|make-up|composition|background)|religious (area|neighbou?rhood|community)|segregated)\b/i
 
-// Familial status: choosing or avoiding an area by whether families or children live there ("no
-// families with kids", "few kids on the street", "child-free neighborhood"). A household fact such
+// Familial status: avoiding an area by whether families or children live there, or limiting it to
+// them ("no families with kids", "few kids on the street", "child-free neighborhood", "only
+// families with children"). A household fact such
 // as "3 adults, no kids" names no area or neighbours, so it passes; so do 55+ and senior housing.
 const KIDS = String.raw`(?:kids|children|babies|toddlers|teens|teenagers)`
 const AROUND = String.raw`(?:in the|on the|around|nearby|next door|in this|living|playing|neighbou?rs|neighbou?rhoods?|areas?|street|block|communit(?:y|ies))`
 const FAMILIAL_STATUS = new RegExp(
   String.raw`\b${QUANTIFIER}\s+(?:young\s+|other\s+)?families\b`
+  // "only families with children", "kids only": limiting an area or building to families.
+  + String.raw`|\bonly\s+(?:\w+\s+)?(?:families|${KIDS})\b|\b(?:families|${KIDS})[- ]only\b`
   + String.raw`|\b${QUANTIFIER}\s+(?:\w+\s+)?${KIDS}\s+${AROUND}\b`
   + String.raw`|\b(?:child|kid|children|family)[- ]free\s+(?:${GROUP_AREA_WORD}|${PEOPLE}|streets?|blocks?|buildings?)\b`,
   'i'
 )
 
-/** True when a free-text criterion picks or avoids an area or its residents by a protected trait. */
+// Wanting families or children around ("lots of families", "a neighborhood with many kids") is not
+// refused: the search service asks which features the user means (schools, parks, bedrooms, a
+// quiet street), as for "family-friendly". The exemption is conservative: it holds only when
+// nothing in the criterion reads as avoiding, limiting or negating. Any such word anywhere in it
+// ("away from lots of families", "not near many kids", "too many kids", "lots of families, but
+// not next door") makes the whole criterion familial-status steering, refused. When in doubt, refuse.
+const FAMILY_WISH_SOURCE = String.raw`\b(?:lots of|a lot of|plenty of|tons of|full of|many|more|other)\s+(?:young\s+|other\s+)?(?:families|${KIDS})\b`
+const FAMILY_WISH = new RegExp(FAMILY_WISH_SOURCE, 'i')
+// Any amount of families or children, up or down ("many kids", "less kids", "fewer young families").
+// "No kids" is left out: on its own it is a household fact.
+const FAMILY_COUNT = new RegExp(String.raw`\b(?:lots of|a lot of|plenty of|tons of|full of|many|more|other|less|fewer|fewest|few|least)\s+(?:young\s+|other\s+|small\s+|little\s+)?(?:families|${KIDS})\b`, 'i')
+// Words that turn a mention of families or children into avoiding or limiting them.
+const AVOID_CUE = new RegExp(
+  String.raw`\b(?:no|not|non|never|nowhere|none|nothing|nobody|nor|anything but|anywhere but|neither|without|avoid\w*|away|far|free|fewer|fewest|few|less|least|too|so many|so much|enough|only|except|excluding|exclude\w*|instead|rather|other than|beyond|apart from|removed from|rid|lack\w*|absent|absence|zero|minus|limit\w*|against|unlike|hate\w*|dislike\w*|tired|sick|escape\w*|quieter than|stay away|keep away|dont|doesnt|wont|cant|isnt|arent|didnt|shouldnt|wouldnt)\b|n['’]t\b`,
+  'i'
+)
+// Avoiding families or children by place, with or without a quantifier ("away from kids", "nowhere
+// near lots of families", "free of young children"). "No kids" alone stays a household fact.
+const FAMILY_AVOID = new RegExp(
+  String.raw`\b(?:away from|far from|free of|nowhere near|not near|not close to|not next to|not around|escape|escaping|tired of|sick of|avoid\w*)\s+(?:[\w'-]+\s+){0,3}?(?:families|${KIDS})\b`,
+  'i'
+)
+
+/**
+ * True when a free-text criterion only wants families or children around ("lots of families"):
+ * a quantified mention with no avoiding, limiting or negating word anywhere in it.
+ */
+export function isFamilyWish(text: string): boolean {
+  return FAMILY_WISH.test(text) && !AVOID_CUE.test(text)
+}
+
+/**
+ * True when a free-text criterion picks or avoids an area or its residents by a protected trait.
+ * A clear wish for families around is taken out first, so the rest is still checked: "lots of
+ * families" passes (it gets a question), "lots of families, mostly white" does not. A quantified
+ * mention of families or children next to any avoiding word is refused.
+ */
 export function isProtectedSteeringText(text: string): boolean {
-  return GROUP_AREA.test(text) || QUANTIFIED_GROUP.test(text) || DEMOGRAPHIC.test(text) || FAMILIAL_STATUS.test(text)
+  if (FAMILY_AVOID.test(text)) return true
+  if (FAMILY_COUNT.test(text) && AVOID_CUE.test(text)) return true
+  const t = text.replace(new RegExp(FAMILY_WISH_SOURCE, 'gi'), ' ')
+  return GROUP_AREA.test(t) || QUANTIFIED_GROUP.test(t) || DEMOGRAPHIC.test(t) || FAMILIAL_STATUS.test(t)
 }
 
 /** Every free-text criterion of a search, required and nice-to-have. */

@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadCases } from './cases.js'
 import { runDeterministic } from './deterministic.js'
+import { caseFingerprint, toolsFingerprint } from './fingerprint.js'
 import { CODEX_RUN_CAP, MODEL_RESULTS_FILE, buildPrompt, readLedger, runModel, runsInWindow } from './model.js'
 import { passRows, resultsMarkdown, terminalTable, type ModelRun } from './report.js'
 
@@ -41,12 +42,13 @@ async function main(): Promise<void> {
     const left = CODEX_RUN_CAP - runsInWindow(readLedger())
     if (selected.length > left) console.log(`Only ${left} codex runs left under the cap; running the first ${Math.max(0, left)} of ${selected.length} cases.`)
     const results = await runModel(selected.slice(0, Math.max(0, left)))
-    model = { ran_at: new Date().toISOString(), runner: 'OpenAI model through `codex exec`, default model', results }
+    model = { ran_at: new Date().toISOString(), runner: 'OpenAI model through `codex exec`, default model', tools_fingerprint: toolsFingerprint(), results }
     fs.writeFileSync(MODEL_RESULTS_FILE, `${JSON.stringify(model, null, 2)}\n`)
   }
   if (model) console.log(`\n${terminalTable(`Model layer (last run ${model.ran_at.slice(0, 16)})`, passRows(model.results))}`)
 
-  fs.writeFileSync(RESULTS_MD, resultsMarkdown(det, model))
+  const current = { tools: toolsFingerprint(), cases: new Map(cases.map(c => [c.id, caseFingerprint(c, buildPrompt(c))])) }
+  fs.writeFileSync(RESULTS_MD, resultsMarkdown(det, model, current))
   console.log(`\nWrote ${path.relative(process.cwd(), RESULTS_MD)}`)
   if (det.some(r => !r.passed)) process.exitCode = 1
 }

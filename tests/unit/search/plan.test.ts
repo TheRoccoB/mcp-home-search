@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeCriteria, type SearchHomesInput } from '../../../src/core/index.js'
+import { milesBetween, normalizeCriteria, type SearchHomesInput } from '../../../src/core/index.js'
 import { normalizeQuery, queryKey } from '../../../src/rentcast/index.js'
-import { SAFETY_UNVERIFIED_REASON, buildListingQueries, freeTextReason, isCrimeOrSafetyCriterion, planLocations, screenSearch } from '../../../src/search/index.js'
+import { FAMILY_QUESTION_MESSAGE, SAFETY_UNVERIFIED_REASON, TOWN_DISTANCE_NOTICE, buildListingQueries, freeTextReason, isCrimeOrSafetyCriterion, planLocations, screenSearch } from '../../../src/search/index.js'
 
 const base = { listing_type: 'sale', mentioned_protected_characteristics: [] } as const
 
@@ -20,7 +20,8 @@ describe('planLocations', () => {
     if (plan.status !== 'planned') throw new Error(plan.message)
     expect(plan.searches).toHaveLength(1)
     expect(plan.searches[0]?.kind).toBe('radius')
-    expect(plan.areas?.map(a => a.label)).toEqual(['Hamilton township, Mercer County, NJ'])
+    expect(plan.areas?.map(a => a.label)).toEqual([expect.stringMatching(/^within [\d.]+ mi of Hamilton township, Mercer County, NJ$/)])
+    expect(plan.notices).toContain(TOWN_DISTANCE_NOTICE)
     expect(plan.townsCheckedLocally).toBe(true)
   })
 
@@ -33,11 +34,27 @@ describe('planLocations', () => {
     if (plan.status !== 'planned') throw new Error(plan.message)
     expect(plan.searches).toHaveLength(1)
     expect(plan.searches[0]?.kind).toBe('radius')
-    expect(plan.areas?.map(a => a.label)).toEqual([
+    // Labelled as the distance check it is, not as the town's boundary.
+    expect(plan.areas?.map(a => a.label?.replace(/^within [\d.]+ mi of /, ''))).toEqual([
       'Hamilton township, Mercer County, NJ',
       'Lawrence township, Mercer County, NJ',
       'Ewing township, Mercer County, NJ'
     ])
+    expect(plan.areas?.every(a => a.label === `within ${a.radius_miles} mi of ${a.label?.replace(/^within [\d.]+ mi of /, '')}`)).toBe(true)
+  })
+
+  it('keeps a home by distance from a town centre, and says so: a point in north Oakland is within Berkeley\'s circle', () => {
+    const plan = planLocations([
+      { city: 'Berkeley', state: 'CA' },
+      { city: 'Albany', state: 'CA' },
+      { city: 'El Cerrito', state: 'CA', county: 'Contra Costa' }
+    ])
+    if (plan.status !== 'planned') throw new Error(plan.message)
+    const berkeley = plan.areas!.find(a => a.label?.endsWith('Berkeley city, Alameda County, CA'))!
+    expect(berkeley.label).toBe(`within ${berkeley.radius_miles} mi of Berkeley city, Alameda County, CA`)
+    // About 2.7 miles from the Census centre of Berkeley, inside Oakland's city limits (Rockridge).
+    expect(milesBetween(37.8527, -122.2510, berkeley.latitude, berkeley.longitude)).toBeLessThan(berkeley.radius_miles)
+    expect(plan.notices).toContain(TOWN_DISTANCE_NOTICE)
   })
 
   it('makes one request per town when towns are far apart', () => {
@@ -208,12 +225,61 @@ describe('screenSearch', () => {
     }
   })
 
-  it('refuses avoiding or seeking areas by families or children, but not household facts', () => {
-    for (const text of ['no families with kids', 'few young families', 'not many kids on the street', 'child-free neighborhood', 'avoid families']) {
+  it('refuses avoiding families or children, or limiting an area to them, but not household facts', () => {
+    for (const text of [
+      'no families with kids',
+      'few young families',
+      'not many kids on the street',
+      'child-free neighborhood',
+      'avoid families',
+      'no kids nearby',
+      'not many families',
+      'too many kids around',
+      'only families with children',
+      'families only',
+      'lots of families, mostly white neighborhood',
+      'neighborhood with many families and no immigrants'
+    ]) {
       expect(screenSearch(criteria({ other_criteria: [text] }))?.reason, text).toBe('protected_characteristic')
     }
     for (const text of ['3 adults, no kids', 'no kids, two dogs', 'family room', 'no family room needed', 'single-family home', 'no HOA']) {
       expect(screenSearch(criteria({ other_criteria: [text] })), text).toBeNull()
+    }
+  })
+
+  it('refuses steering away from families or children, quantified or not, instead of asking', () => {
+    for (const text of [
+      // From the review of PR #28: these were refused before the family-wish exemption.
+      'away from lots of families',
+      'not near many kids',
+      'nowhere near lots of kids',
+      'free of lots of kids',
+      // More avoidance, limiting or negating phrasings.
+      'far from lots of families',
+      'not close to many young families',
+      'without lots of kids',
+      'avoid lots of families',
+      'no lots of kids',
+      'fewer families with kids',
+      'less kids, more retirees',
+      'too many kids',
+      'not many kids',
+      'not a lot of kids',
+      'don\'t want lots of kids around',
+      'do not want many families nearby',
+      'tired of lots of kids',
+      'escape the many families',
+      'somewhere without many kids',
+      'lots of families, but not next door',
+      'many kids? no thanks',
+      'nothing with lots of kids',
+      'away from kids',
+      'far from families with young children',
+      'sick of teenagers',
+      'a street free of young children'
+    ]) {
+      expect(screenSearch(criteria({ other_criteria: [text] })), text).toMatchObject({ status: 'refused', reason: 'protected_characteristic' })
+      expect(screenSearch(criteria({ nice_to_have: { other_criteria: [text] } }))?.status, text).toBe('refused')
     }
   })
 
@@ -223,5 +289,35 @@ describe('screenSearch', () => {
     expect(screenSearch(criteria({ other_criteria: ['family neighborhood'] }))?.status).toBe('needs_clarification')
     expect(screenSearch(criteria({ other_criteria: ['good for raising kids'] }))?.status).toBe('needs_clarification')
     expect(screenSearch(criteria({ other_criteria: ['family room', 'big kitchen'] }))).toBeNull()
+  })
+
+  it('asks the same question for "lots of families" and the like, instead of refusing', () => {
+    for (const text of [
+      'lots of families',
+      'neighborhood with lots of families',
+      'neighbourhood with many families',
+      'a lot of young families around',
+      'plenty of kids on the street',
+      'area with lots of families with kids',
+      'near other families'
+    ]) {
+      expect(screenSearch(criteria({ other_criteria: [text] })), text).toMatchObject({ status: 'needs_clarification', reason: 'family_suitability' })
+      expect(screenSearch(criteria({ nice_to_have: { other_criteria: [text] } }))?.status, text).toBe('needs_clarification')
+    }
+    // More positive wishes, which must still get the question, not a refusal.
+    for (const text of [
+      'lots of kids around',
+      'a street with many young families',
+      'tons of families nearby',
+      'neighborhood full of kids',
+      'want more families on the block',
+      'close to lots of families',
+      'lots of families and good schools'
+    ]) {
+      expect(screenSearch(criteria({ other_criteria: [text] })), text).toMatchObject({ status: 'needs_clarification', reason: 'family_suitability' })
+    }
+    expect(FAMILY_QUESTION_MESSAGE).toMatch(/bedrooms.*quiet street.*school.*park/)
+    // Declaring familial status is still refused: the tool description tells the model not to for these.
+    expect(screenSearch(criteria({ other_criteria: ['lots of families'], mentioned_protected_characteristics: ['familial status'] }))?.status).toBe('refused')
   })
 })

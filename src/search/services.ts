@@ -148,6 +148,8 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
     mapTileUrl: config.mapTileUrl,
     ...(photos ? { photos } : {}),
     close: () => {
+      // Photos first: background lookups stop before the storage they write to closes.
+      photos?.close()
       if (!options.storage) storage.close()
     }
   }
