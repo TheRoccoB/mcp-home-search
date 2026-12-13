@@ -450,8 +450,8 @@ server's public origin.
 ## Checks
 
 ```sh
-pnpm check          # lint, typecheck, unit and integration tests (615 tests in 43 files), build
-pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium (313 checks)
+pnpm check          # lint, typecheck, the unit and integration tests, and the build
+pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium
 tests/deploy/run.sh # the deploy scripts against the local Docker (26 checks)
 ```
 
