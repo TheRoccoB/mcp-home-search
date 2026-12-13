@@ -3,6 +3,7 @@
 // checks or measures it, and nothing here reads anything outside its arguments.
 import { formatMiles, formatMoney, joinOr, placeName, rangeLabel, type RangeField } from './format.js'
 import { milesBetween } from './geo.js'
+import { normalizeName, withoutTownTypeWord } from '../shared/names.js'
 import type { EnrichmentData, EnrichmentKey, HomeEnrichment, Listing, NamedTown, SearchArea } from './listing.js'
 import type { NormalizedCriteria } from './normalize.js'
 import type { FilterStage, OutsideNamedTowns, ScoreSource, UnverifiedCriterion } from './output.js'
@@ -431,15 +432,8 @@ function enrichmentProblem(key: EnrichmentKey, enrichment: EnrichmentData | unde
   return failure === undefined ? undefined : `Could not be measured: ${failure}`
 }
 
-/** A city name for comparison: lowercase, no accents or punctuation, "St" as "saint" (as the town list spells it). */
-export function cityKey(name: string): string {
-  const expand: Record<string, string> = { st: 'saint', ste: 'sainte', mt: 'mount', ft: 'fort', pt: 'point' }
-  return name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’`.]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).map(w => expand[w] ?? w).join(' ')
-}
-
-/** Type words a town's name may end with; the listing may give the name without it ("Boise City" is listed as "Boise"). */
-const TOWN_TYPE_WORDS = /\s+(?:city|town|township|village|borough|charter township)$/
+/** A city name for comparison: the town list's name key (lowercase, no accents or punctuation, "St" as "saint"). */
+export const cityKey = normalizeName
 
 /** Every key a listing's city may match for this town: its name and aliases, each also without a trailing type word. */
 function townKeys(town: NamedTown): Set<string> {
@@ -448,7 +442,8 @@ function townKeys(town: NamedTown): Set<string> {
     const key = cityKey(name)
     if (!key) continue
     keys.add(key)
-    const base = key.replace(TOWN_TYPE_WORDS, '')
+    // The listing may give the name without its type word ("Boise City" is listed as "Boise").
+    const base = withoutTownTypeWord(key)
     if (base) keys.add(base)
   }
   return keys

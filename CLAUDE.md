@@ -20,6 +20,8 @@ This repo is **public**. Every push is visible at once.
 - `src/tools/` registers MCP tools (descriptions in `src/tools/descriptions.ts`); `src/core/`,
   `src/rentcast/`, `src/places/`, `src/enrich/` and `src/auth/` hold the search logic, the
   listings client, town lookup, enrichment and login.
+- `src/shared/` holds pure helpers with no imports that several layers use: the one great-circle
+  distance (`haversineMiles`, `milesBetween`, `LatLon`) and the place-name key (`normalizeName`).
 - `src/auth/` is login, behind `AUTH_REQUIRED` (off by default): better-auth with the `emailOTP`
   and `@better-auth/mcp` plugins (`createAuthFromConfig`, `mountAuthRoutes`, `requireAccessToken`),
   the email allowlist, the mail caps and the login and consent pages. See `docs/auth-research.md`.

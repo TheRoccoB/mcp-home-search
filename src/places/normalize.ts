@@ -1,27 +1,7 @@
-// Name normalization shared by the data build script and the runtime lookup, so both sides
-// produce the same keys: "St. Louis", "Saint Louis" and "ST LOUIS" all become "saint louis".
+// Census name handling for the town list. The name key (normalizeName) and the type words a user
+// may type live in src/shared/names.ts, shared with the search core's town tag.
 
-const WORD_EXPANSIONS: Readonly<Record<string, string>> = {
-  st: 'saint',
-  ste: 'sainte',
-  mt: 'mount',
-  ft: 'fort',
-  pt: 'point'
-}
-
-/** Lowercase, strip accents and punctuation, expand St/Mt/Ft/Pt, collapse spaces. */
-export function normalizeName(name: string): string {
-  const words = name
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/['’`]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .split(' ')
-    .filter(w => w.length > 0)
-  return words.map(w => WORD_EXPANSIONS[w] ?? w).join(' ')
-}
+export { normalizeName } from '../shared/names.js'
 
 /**
  * Words the Census appends to a name to give its legal or statistical type ("Abbeville city",
@@ -63,18 +43,7 @@ export function splitTypeSuffix(censusName: string): { base: string, type: strin
   return { base: censusName, type: '' }
 }
 
-/** Type words a user may type after a town name ("Hamilton Township, NJ"). */
-export const QUERY_TYPE_WORDS: readonly string[] = [
-  'charter township',
-  'township',
-  'twp',
-  'borough',
-  'boro',
-  'village',
-  'city',
-  'town',
-  'cdp'
-]
+export { QUERY_TYPE_WORDS } from '../shared/names.js'
 
 /** Place types that are statistical areas, not incorporated towns. */
 export const STATISTICAL_PLACE_TYPES: ReadonlySet<string> = new Set(['CDP', 'comunidad', 'zona urbana'])

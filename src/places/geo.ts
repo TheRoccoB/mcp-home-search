@@ -1,21 +1,8 @@
 // Small spherical-geometry helpers. Distances are straight-line (great circle), in miles.
 
-export interface LatLon {
-  lat: number
-  lon: number
-}
+import type { LatLon } from '../shared/geo.js'
 
-const EARTH_RADIUS_MILES = 3958.8
-
-const rad = (deg: number) => (deg * Math.PI) / 180
-
-/** Great-circle distance in miles between two points (haversine formula). */
-export function haversineMiles(a: LatLon, b: LatLon): number {
-  const dLat = rad(b.lat - a.lat)
-  const dLon = rad(b.lon - a.lon)
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2
-  return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(h)))
-}
+export { haversineMiles, type LatLon } from '../shared/geo.js'
 
 /**
  * Centre of the latitude/longitude bounding box of some points. Good enough for points a few dozen

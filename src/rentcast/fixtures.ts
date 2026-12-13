@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { BUNDLED_FIXTURES_DIR } from '../config.js'
+import { milesBetween } from '../shared/geo.js'
 import { LISTING_KINDS, normalizeQuery, queryKey, type ListingQuery, type ListingQueryInput, type NumericFilter } from './query.js'
 import { listingArraySchema, type RentCastListing } from './schema.js'
 import type { ListingSearchResult, ListingSource } from './source.js'
@@ -50,17 +51,6 @@ export function loadFixtures(dir: string = FIXTURES_DIR): FixtureFile[] {
     .map(name => loadFixtureFile(path.join(dir, name)))
 }
 
-const EARTH_RADIUS_MILES = 3958.8
-
-/** Great-circle distance in miles. */
-export function haversineMiles(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const rad = (d: number) => (d * Math.PI) / 180
-  const dLat = rad(lat2 - lat1)
-  const dLon = rad(lon2 - lon1)
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2
-  return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(a)))
-}
-
 function passesFilter(value: number | null | undefined, filter: NumericFilter | undefined): boolean {
   if (!filter) return true
   if (value === null || value === undefined) return false
@@ -79,7 +69,7 @@ export function listingMatches(listing: RentCastListing, q: ListingQuery, asOf: 
   if (loc.kind === 'zip' && listing.zipCode !== loc.zipCode) return false
   if (loc.kind === 'radius') {
     if (listing.latitude == null || listing.longitude == null) return false
-    if (haversineMiles(loc.latitude, loc.longitude, listing.latitude, listing.longitude) > loc.radiusMiles) return false
+    if (milesBetween(loc.latitude, loc.longitude, listing.latitude, listing.longitude) > loc.radiusMiles) return false
   }
   if ((listing.status ?? 'Active') !== q.status) return false
   if (q.propertyTypes && !q.propertyTypes.includes(listing.propertyType as never)) return false

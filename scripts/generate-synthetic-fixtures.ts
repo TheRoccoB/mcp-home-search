@@ -11,7 +11,8 @@
 // Run: pnpm fixtures:synthetic
 import fs from 'node:fs'
 import path from 'node:path'
-import { FIXTURES_DIR, haversineMiles, type FixtureFile } from '../src/rentcast/fixtures.js'
+import { FIXTURES_DIR, type FixtureFile } from '../src/rentcast/fixtures.js'
+import { milesBetween } from '../src/shared/geo.js'
 import { FIXTURE_PLAN, type FixturePlanEntry } from '../src/rentcast/plan.js'
 import { normalizeQuery, queryKey } from '../src/rentcast/query.js'
 import type { PropertyType, RentCastListing } from '../src/rentcast/schema.js'
@@ -193,7 +194,7 @@ function build(name: string, plan: FixturePlanEntry, spec: AreaSpec): FixtureFil
     const lat = place.lat + (dist * Math.cos(angle)) / 69
     const lng = place.lng + (dist * Math.sin(angle)) / (69 * Math.cos((place.lat * Math.PI) / 180))
     if (query.location.kind === 'radius'
-      && haversineMiles(query.location.latitude, query.location.longitude, lat, lng) > query.location.radiusMiles - 0.2) continue
+      && milesBetween(query.location.latitude, query.location.longitude, lat, lng) > query.location.radiusMiles - 0.2) continue
 
     const type = weighted(spec.types)
     const isLand = type === 'Land'

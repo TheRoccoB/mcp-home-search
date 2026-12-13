@@ -1,10 +1,9 @@
 // Small geometry helpers for enrichment. Distances are straight-line ("as the crow flies"), in
 // miles, which is what the criteria report says they are.
 
-export interface LatLon {
-  lat: number
-  lon: number
-}
+import { EARTH_RADIUS_MILES, haversineMiles, type LatLon } from '../shared/geo.js'
+
+export { EARTH_RADIUS_MILES, haversineMiles, type LatLon }
 
 /** South, west, north, east, in degrees. */
 export interface BBox {
@@ -14,19 +13,10 @@ export interface BBox {
   east: number
 }
 
-export const EARTH_RADIUS_MILES = 3958.7613
 export const METERS_PER_MILE = 1609.344
 const MILES_PER_DEGREE_LAT = (Math.PI * EARTH_RADIUS_MILES) / 180
 
 const toRad = (deg: number) => (deg * Math.PI) / 180
-
-/** Great-circle distance in miles. */
-export function haversineMiles(a: LatLon, b: LatLon): number {
-  const dLat = toRad(b.lat - a.lat)
-  const dLon = toRad(b.lon - a.lon)
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2
-  return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(h)))
-}
 
 // Local flat projection around a reference point, in miles. Accurate to well under 1% over the
 // few miles enrichment looks at, and lets point-to-segment distances use plain vector maths.
