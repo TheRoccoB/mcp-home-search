@@ -116,6 +116,26 @@ const envSchema = z.object({
       }
       return url.origin
     }),
+  // Optional link to the usage monitor, shown on the install page at `/`. Unset: no link.
+  MONITOR_URL: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value, ctx) => {
+      if (value === undefined || value === '') return undefined
+      let url: URL
+      try {
+        url = new URL(value)
+      } catch {
+        ctx.addIssue({ code: 'custom', message: `expected a URL, got "${value}"` })
+        return z.NEVER
+      }
+      if (url.protocol !== 'https:' && !(url.protocol === 'http:' && LOOPBACK.has(url.hostname))) {
+        ctx.addIssue({ code: 'custom', message: 'expected an https URL (http only for localhost)' })
+        return z.NEVER
+      }
+      return url.href
+    }),
   // Map tiles for the widget's map, as a {z}/{x}/{y} URL template. The viewer's browser loads the
   // tiles; this server never does. Default: OpenStreetMap's public tile server (free, no key, credit
   // shown on the map). Empty turns the map off.
@@ -279,6 +299,8 @@ export interface Config {
   logMcpRequests: boolean
   /** Public origin of this server (no trailing slash), or undefined when not set. */
   publicBaseUrl: string | undefined
+  /** Usage monitor link for the install page, or undefined for none. */
+  monitorUrl: string | undefined
   /** Tile URL template for the widget's map; null turns the map off. */
   mapTileUrl: string | null
   dataMode: 'fixtures' | 'live'
@@ -343,6 +365,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dataDir: e.DATA_DIR,
     logMcpRequests: e.LOG_MCP_REQUESTS,
     publicBaseUrl: e.PUBLIC_BASE_URL,
+    monitorUrl: e.MONITOR_URL,
     mapTileUrl: e.MAP_TILE_URL,
     dataMode: e.DATA_MODE,
     fixturesDir: e.FIXTURES_DIR ? path.resolve(e.FIXTURES_DIR) : BUNDLED_FIXTURES_DIR,

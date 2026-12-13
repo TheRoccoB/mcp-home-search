@@ -72,6 +72,14 @@ To try it against your own copy:
 3. Start a **new chat** and ask for homes. Chats opened before the connector was added may not see
    it.
 
+**Install page.** `GET /` serves a static page with the ChatGPT install steps, the server's own
+`/mcp` URL (from `PUBLIC_URL`, else `PUBLIC_BASE_URL`), example prompts, and links to the code and,
+when `MONITOR_URL` is set, the usage monitor. With neither URL set, `/` answers 404 rather than show
+an address guessed from the request. Screenshots: put `public/install/step-<N>.png` (or `.jpg`,
+`.webp`) in the repo and the page shows it in place of the marked empty box for step N (1: Plugins
+page, 2: the Add custom MCP server form, 3: the tools menu in a new chat, 4: the sign-in page,
+5: results with the map). No code change is needed; production picks files up with the next deploy.
+
 ## 2. Demo video
 
 > **Placeholder: a 2-minute demo video goes here** (a many-criteria search, the funnel and the
@@ -421,7 +429,7 @@ all with their defaults. Every paid feature and every optional page is off by de
 
 | Group | Settings |
 |---|---|
-| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS`, `PUBLIC_BASE_URL` (image origin for the widget), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
+| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS`, `PUBLIC_BASE_URL` (image origin for the widget), `MONITOR_URL` (optional usage monitor link on `/`), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
 | Data | `DATA_MODE` (`fixtures` or `live`), `FIXTURES_DIR` |
 | RentCast | `RENTCAST_ENABLED` (false), `RENTCAST_MONTHLY_CAP` (50), `RENTCAST_DAILY_CAP` (15), `RENTCAST_BILLING_DAY` (11, read by `pnpm usage` only) |
 | Street View | `STREET_VIEW_ENABLED` (false), `STREET_VIEW_DAILY_CAP` (300) |
@@ -438,7 +446,7 @@ server's public origin.
 ## Checks
 
 ```sh
-pnpm check          # lint, typecheck, unit and integration tests (602 tests in 42 files), build
+pnpm check          # lint, typecheck, unit and integration tests (615 tests in 43 files), build
 pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium (313 checks)
 tests/deploy/run.sh # the deploy scripts against the local Docker (26 checks)
 ```
