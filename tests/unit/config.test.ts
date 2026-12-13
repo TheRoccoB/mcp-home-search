@@ -25,7 +25,7 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ DATA_MODE: 'real' })).toThrow(ConfigError)
     expect(config.rentcast).toEqual({ enabled: false, apiKey: undefined, monthlyCap: 50, dailyCap: 15, billingDay: 11 })
     expect(config.streetView).toEqual({ enabled: false, apiKey: undefined, dailyCap: 300 })
-    expect(config.photos).toEqual({ enabled: false, apiKey: undefined, dailyCap: 100, totalCap: 2000, perSearch: 12 })
+    expect(config.photos).toEqual({ enabled: false, apiKey: undefined, dailyCap: 100, totalCap: 2000, perSearch: 50 })
     expect(config.auth).toEqual({
       required: false,
       allowedEmails: [],
@@ -124,7 +124,7 @@ describe('loadConfig', () => {
 
   it('refuses to start with home photos on unless live mode, PUBLIC_BASE_URL and SERPER_API_KEY are all set', () => {
     const ready = { HOME_PHOTOS_ENABLED: 'true', DATA_MODE: 'live', PUBLIC_BASE_URL: 'https://homes.example.com', SERPER_API_KEY: 'test-key-not-real' }
-    expect(loadConfig(ready).photos).toEqual({ enabled: true, apiKey: 'test-key-not-real', dailyCap: 100, totalCap: 2000, perSearch: 12 })
+    expect(loadConfig(ready).photos).toEqual({ enabled: true, apiKey: 'test-key-not-real', dailyCap: 100, totalCap: 2000, perSearch: 50 })
     expect(() => loadConfig({ ...ready, DATA_MODE: 'fixtures' })).toThrow(/HOME_PHOTOS_ENABLED=true needs DATA_MODE=live/)
     expect(() => loadConfig({ ...ready, PUBLIC_BASE_URL: '' })).toThrow(/needs PUBLIC_BASE_URL/)
     expect(() => loadConfig({ ...ready, SERPER_API_KEY: '' })).toThrow(/needs SERPER_API_KEY/)

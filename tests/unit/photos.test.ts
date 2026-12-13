@@ -237,23 +237,55 @@ describe('one lookup', () => {
     expect(s.calls.map(c => c.url)).toEqual([SERPER_IMAGES_URL, THUMB, 'https://encrypted-tbn1.gstatic.com/images?q=tbn:moved'])
   })
 
-  it('stores nothing after a network error or a non-200 answer, but still counts the search', async () => {
+  it('stores nothing after a network error or a non-200 answer, counts the search, and skips the home for 24 hours', async () => {
     for (const answer of [
       () => Promise.reject(new TypeError('fetch failed')),
       () => new Response('{"message":"bad key"}', { status: 403 })
     ]) {
       const s = stub(answer)
-      const { photos, storage } = make(s)
+      let now = new Date('2026-06-01T12:00:00Z')
+      const { photos, storage } = make(s, {}, () => now)
       await photos.prepare([home('h1')])
       expect(storage.db.prepare('SELECT COUNT(*) AS n FROM home_photos').get()).toEqual({ n: 0 })
       expect(photos.budget().total.used).toBe(1)
+      now = new Date(now.getTime() + 23 * 60 * 60 * 1000)
       await photos.prepare([home('h1')])
-      expect(s.calls).toHaveLength(2) // tried again on the next search
+      expect(s.calls).toHaveLength(1) // not tried again within the day
+      now = new Date(now.getTime() + 60 * 60 * 1000 + 1000)
+      await photos.prepare([home('h1')])
+      expect(s.calls).toHaveLength(2) // tried again a day later
     }
     const s = stub([result()], () => new Response('nope', { status: 500, headers: { 'content-type': 'image/jpeg' } }))
     const { photos, storage } = make(s)
     await photos.prepare([home('h1')])
     expect(storage.db.prepare('SELECT COUNT(*) AS n FROM home_photos').get()).toEqual({ n: 0 })
+    await photos.prepare([home('h1')])
+    expect(s.calls.filter(c => c.url === SERPER_IMAGES_URL)).toHaveLength(1) // a failed thumbnail holds it back too
+  })
+
+  it('with a broken key, pays once per home per day, not once per search', async () => {
+    const s = stub(() => new Response('{"message":"bad key"}', { status: 403 }))
+    const { photos } = make(s)
+    const homes = Array.from({ length: 3 }, (_, i) => home(`h${i}`, `${100 + i} Quillfeather Ln, Example City, ST 00000`))
+    for (let i = 0; i < 5; i++) await photos.prepare(homes)
+    expect(s.calls).toHaveLength(3)
+  })
+
+  it('holds back a home whose request never finished (a pending row) for a day', async () => {
+    const s = stub([result()])
+    const { photos, storage } = make(s)
+    photos.ledger.reserve(new Date('2026-06-01T11:00:00Z'), 'h1')
+    await photos.prepare([home('h1')])
+    expect(s.calls).toHaveLength(0)
+    expect(storage.db.prepare('SELECT COUNT(*) AS n FROM photo_requests').get()).toEqual({ n: 1 })
+  })
+
+  it('fails closed when the ledger cannot be read', async () => {
+    const s = stub([result()])
+    const { photos, storage } = make(s)
+    storage.db.exec('DROP TABLE photo_requests')
+    await photos.prepare([home('h1')])
+    expect(s.calls).toHaveLength(0)
   })
 
   it('skips homes without a house number, without a request', async () => {
@@ -307,6 +339,75 @@ describe('caps', () => {
     expect(searches(s)).toBe(4)
     await photos.prepare(homes(10))
     expect(searches(s)).toBe(8)
+  })
+
+  it('waits only the time budget, then looks up the rest of the list in the background', async () => {
+    let running = 0
+    let peak = 0
+    const s = stub(async () => {
+      running++
+      peak = Math.max(peak, running)
+      await new Promise(resolve => setTimeout(resolve, 15))
+      running--
+      return new Response('{"images":[]}', { status: 200 })
+    })
+    const storage = Storage.openInMemory()
+    const photos = new HomePhotos({ config: photoConfig({ perSearch: 50 }), storage, fetch: s.fetch, now: () => new Date('2026-06-01T12:00:00Z'), budgetMs: 20 })
+    const started = Date.now()
+    await photos.prepare(homes(29))
+    expect(Date.now() - started).toBeLessThan(500)
+    expect(searches(s)).toBeLessThan(29)
+    await photos.idle()
+    expect(searches(s)).toBe(29)
+    expect(peak).toBe(4)
+    expect(photos.budget().total.used).toBe(29)
+  })
+
+  it('concurrent searches for the same homes never multiply the background work', async () => {
+    let running = 0
+    let peak = 0
+    const s = stub(async () => {
+      running++
+      peak = Math.max(peak, running)
+      await new Promise(resolve => setTimeout(resolve, 5))
+      running--
+      return new Response('{"images":[]}', { status: 200 })
+    })
+    const storage = Storage.openInMemory()
+    const photos = new HomePhotos({ config: photoConfig({ perSearch: 50 }), storage, fetch: s.fetch, now: () => new Date('2026-06-01T12:00:00Z'), budgetMs: 5 })
+    await Promise.all([photos.prepare(homes(20)), photos.prepare(homes(20)), photos.prepare(homes(25).slice(10))])
+    await photos.idle()
+    expect(searches(s)).toBe(25)
+    expect(peak).toBe(4)
+  })
+
+  it('stops cleanly on shutdown: drops the queue, aborts running lookups, starts no more', async () => {
+    const unhandled: unknown[] = []
+    const onUnhandled = (e: unknown) => unhandled.push(e)
+    process.on('unhandledRejection', onUnhandled)
+    try {
+      const calls: string[] = []
+      const f: typeof fetch = async (input, init) => {
+        calls.push(String(input))
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal!.reason as Error))
+        })
+      }
+      const storage = Storage.openInMemory()
+      const photos = new HomePhotos({ config: photoConfig({ perSearch: 50 }), storage, fetch: f, now: () => new Date('2026-06-01T12:00:00Z'), budgetMs: 5 })
+      await photos.prepare(homes(20))
+      expect(calls).toHaveLength(4)
+      photos.close()
+      await photos.idle()
+      storage.close()
+      expect(calls).toHaveLength(4)
+      await photos.prepare(homes(30))
+      expect(calls).toHaveLength(4)
+      await new Promise(resolve => setTimeout(resolve, 10))
+      expect(unhandled).toEqual([])
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
   })
 
   it('runs at most 4 lookups at once', async () => {

@@ -31,5 +31,12 @@ export const photosMigrations: readonly Migration[] = [
         fetched_ms INTEGER NOT NULL
       );
     `
+  },
+  {
+    version: 2,
+    up: `
+      -- A failed lookup holds its home back for a day; this finds that home's recent requests.
+      CREATE INDEX photo_requests_listing ON photo_requests (listing_id, requested_ms);
+    `
   }
 ]
