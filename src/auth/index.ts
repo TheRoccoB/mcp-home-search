@@ -12,7 +12,7 @@ export {
   type HomesAuth,
   type VerifyResult
 } from './auth.js'
-export { clientIp, DISCOVERY_METHODS, mountAuthRoutes, OAUTH_TOOL_META, requireAccessToken, requireAccessTokenExceptDiscovery } from './http.js'
+export { clientAddress, clientIp, DISCOVERY_METHODS, mountAuthRoutes, OAUTH_TOOL_META, requireAccessToken, requireAccessTokenExceptDiscovery } from './http.js'
 export { MailBudget, type MailBudgetRefusal, type MailCaps } from './mailBudget.js'
 export { LogMailer, SmtpMailer, type LogLine, type Mailer } from './mailer.js'
 export { isAllowedRedirectUri } from './redirects.js'

@@ -68,6 +68,11 @@ export const usageMigrations: readonly Migration[] = [
         db.exec(`PRAGMA secure_delete = ${Number(previous) ? 'ON' : 'OFF'}`)
       }
     }
+  },
+  {
+    // Requests to /mcp refused by the rate limit (src/rateLimit.ts), a number per day only.
+    version: 3,
+    up: 'ALTER TABLE usage_daily ADD COLUMN rate_limited INTEGER NOT NULL DEFAULT 0;'
   }
 ]
 
@@ -158,6 +163,17 @@ export class UsageLog {
     }
   }
 
+  /** Adds one request refused by the /mcp rate limit to today's count. Never throws. */
+  recordRateLimited(): void {
+    try {
+      const day = utcDay(this.now())
+      this.storage.db.prepare(`INSERT INTO usage_daily (day, rate_limited) VALUES (?, 1)
+        ON CONFLICT (day) DO UPDATE SET rate_limited = rate_limited + 1`).run(day)
+    } catch (error) {
+      console.error('[usage] could not record a rate-limited request', error instanceof Error ? error.message : error)
+    }
+  }
+
   private write(usage: SearchUsage): void {
     const day = utcDay(this.now())
     const db = this.storage.db
@@ -193,7 +209,7 @@ export class UsageLog {
 
   /** Daily totals from `sinceDay` (inclusive, YYYY-MM-DD), newest first. Days with no searches are left out. */
   days(sinceDay: string): DayUsage[] {
-    const rows = this.storage.db.prepare(`SELECT * FROM usage_daily WHERE day >= ? ORDER BY day DESC`)
+    const rows = this.storage.db.prepare(`SELECT * FROM usage_daily WHERE day >= ? AND searches > 0 ORDER BY day DESC`)
       .all(sinceDay) as Record<string, number | string>[]
     return rows.map(r => ({
       day: String(r.day),
@@ -210,6 +226,13 @@ export class UsageLog {
         'none': Number(r.fetch_none)
       }
     }))
+  }
+
+  /** Requests refused by the /mcp rate limit per day from `sinceDay` (inclusive); days with none are left out. */
+  rateLimitedDays(sinceDay: string): Map<string, number> {
+    const rows = this.storage.db.prepare('SELECT day, rate_limited AS n FROM usage_daily WHERE day >= ? AND rate_limited > 0')
+      .all(sinceDay) as { day: string, n: number }[]
+    return new Map(rows.map(r => [String(r.day), Number(r.n)]))
   }
 
   /** The most common unverified known criteria since `sinceDay`, each used in at least `minSearches` searches. */

@@ -94,6 +94,11 @@ const envSchema = z.object({
   ALLOWED_HOSTS: list(DEFAULT_ALLOWED_HOSTS),
   DATA_DIR: z.string().trim().default('./data'),
   LOG_MCP_REQUESTS: bool(true),
+  // Coarse flood guard on /mcp, requests per minute (0 = no limit): per signed-in user, and per
+  // address for requests without a valid token. Generous because many people share an address
+  // (ChatGPT calls from OpenAI's servers).
+  MCP_RATE_LIMIT_PER_USER: int(120, 0, 100_000),
+  MCP_RATE_LIMIT_PER_IP: int(300, 0, 100_000),
   // This server's public origin, e.g. https://homes.example.com. Used to build absolute URLs the
   // widget loads from this server (Street View images). Unset: those features stay off.
   PUBLIC_BASE_URL: z
@@ -338,6 +343,8 @@ export interface Config {
   allowedHosts: string[]
   dataDir: string
   logMcpRequests: boolean
+  /** Requests per minute to /mcp per signed-in user and per address without a valid token; 0 is no limit. */
+  mcpRateLimit: { perUser: number, perIp: number }
   /** Public origin of this server (no trailing slash), or undefined when not set. */
   publicBaseUrl: string | undefined
   /** Usage monitor link for the install page, or undefined for none. */
@@ -420,6 +427,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     allowedHosts: e.STATS_ENABLED && e.MONITOR_HOST ? [...e.ALLOWED_HOSTS, e.MONITOR_HOST] : e.ALLOWED_HOSTS,
     dataDir: e.DATA_DIR,
     logMcpRequests: e.LOG_MCP_REQUESTS,
+    mcpRateLimit: { perUser: e.MCP_RATE_LIMIT_PER_USER, perIp: e.MCP_RATE_LIMIT_PER_IP },
     publicBaseUrl: e.PUBLIC_BASE_URL,
     monitorUrl: e.MONITOR_URL,
     mapTileUrl: e.MAP_TILE_URL,
