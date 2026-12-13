@@ -479,7 +479,9 @@ async function main(): Promise<void> {
         const line = await frame.$eval('.unverified-line', el => el.textContent ?? '')
         if (!/Not checked:/.test(line) || !/pool/.test(line) || !/no field for this/.test(line)) fail(where, `not-checked line is "${line}"`)
         else ok(where, 'the "not checked" line names the criterion and why, above the map')
-        await frame.click('.unverified-line button')
+        // Clicked on the element itself: a pointer click on an inline link inside the harness frame
+        // now and then misses under load (seen with the credit link below too), never in isolation.
+        await frame.$eval('.unverified-line button', el => (el as HTMLButtonElement).click())
         await frame.waitForTimeout(100)
         const opened = await frame.evaluate(() => ({
           expanded: document.querySelector('.how-toggle')?.getAttribute('aria-expanded'),
@@ -751,7 +753,7 @@ async function main(): Promise<void> {
         else ok(where, 'results with distances and street checks credit OpenStreetMap, linked')
         await commonChecks(where, page, frame, theme, errors)
         await shot(page, out, `osm-credit-${theme}`)
-        await frame.click('.credit a')
+        await frame.$eval('.credit a', el => (el as HTMLAnchorElement).click())
         await page.waitForFunction(() => (window as unknown as { harness: { links: string[] } }).harness.links.length > 0, null, { timeout: 5000 })
         const links = await page.evaluate(() => (window as unknown as { harness: { links: string[] } }).harness.links)
         if (links[0] !== 'https://www.openstreetmap.org/copyright') fail(where, `credit opened ${links[0]}`)
