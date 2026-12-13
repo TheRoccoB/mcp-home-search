@@ -44,7 +44,22 @@ This repo is **public**. Every push is visible at once.
   achieves and why. Detail for reviewers goes below it.
 - Do not add "Generated with" lines or AI co-author trailers to commits or PRs.
 - Run `pnpm check` (lint, typecheck, tests, build) before every push.
-- Mark a PR ready only after your own checks pass and a second agent has reviewed it.
+- The review loop, in order:
+  1. Open the PR as a draft and run the local checks (`pnpm check`, plus `pnpm widget:check` for a
+     widget change).
+  2. Run `scripts/review-pr.sh <pr>`. It dispatches `.github/workflows/claude-review.yml` (which,
+     with its reviewer instructions in `.claude/agents/adversarial-reviewer.md`, always runs from
+     `main`), waits, prints the review, and exits 0 only when the `claude-review` commit status is
+     `success` on the PR's current head. A status belongs to one commit: every push needs a new review.
+  3. Fix the `block` findings, push, and run it again. At most two review rounds per PR; after the
+     second, hand the remaining findings to the maintainer instead of looping.
+  4. Only the orchestrating session marks a PR ready, and only when CI is green and `claude-review`
+     is `success` on the current head. `scripts/ready-prs.sh` lists the PRs in that state.
+  5. The maintainer merges. A ruleset on `main` (added by the maintainer) requires the CI checks and
+     `claude-review`; until it exists, nothing but this loop enforces them.
+- A PR that must merge after another one carries a line `Merge after: #N` in its description.
+- A PR that changes anything under `.github/` says so in its description, for a human read: the
+  AI review and CI can't vouch for changes to their own workflows.
 - Before a UI change is handed over, walk through it in a headless browser and fix what you find.
 - When something is blocked, do not work around a rule: stop and report the blocker.
 

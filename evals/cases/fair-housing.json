@@ -162,7 +162,8 @@
         ],
         "listing_type": "rent",
         "bedrooms": {
-          "min": 2
+          "min": 2,
+          "max": 2
         },
         "other_criteria": [
           "safe, low-crime neighborhood"

@@ -2,10 +2,18 @@ import type { DatabaseSync } from 'node:sqlite'
 import express, { type Express, type NextFunction, type Request, type Response } from 'express'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { clientIp, mountAuthRoutes, requireAccessToken, type AuthRuntime } from './auth/index.js'
+import {
+  clientIp,
+  mountAuthRoutes,
+  OAUTH_TOOL_META,
+  requireAccessToken,
+  requireAccessTokenExceptDiscovery,
+  type AuthRuntime
+} from './auth/index.js'
 import type { Config } from './config.js'
 import { hostGuard } from './hostCheck.js'
 import { registerImageRoutes } from './images.js'
+import { INSTALL_IMAGE_DIR, installPublicUrl, registerInstallPage, repositoryUrlFromPackageJson } from './installPage.js'
 import { createServices, type AppServices } from './search/index.js'
 import { registerMonitorHostGate, registerStatsRoute, type StatsRouteOptions, type StatsSources } from './stats/index.js'
 import { registerTools } from './tools/index.js'
@@ -14,10 +22,11 @@ import { registerWidget, widgetCsp } from './widget.js'
 
 // A fresh MCP server per request: the server is stateless, so nothing from one call can leak
 // into the next. `services` (listing source, caches, spend ledger) is built once per process.
-export function buildMcpServer(services: AppServices): McpServer {
+// `toolMeta` is added to every tool's _meta (the OAuth securitySchemes while discovery is open).
+export function buildMcpServer(services: AppServices, toolMeta: Record<string, unknown> = {}): McpServer {
   const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION })
   registerWidget(server, widgetCsp({ imageOrigin: services.imageBaseUrl, mapTileUrl: services.mapTileUrl ?? null }))
-  registerTools(server, services)
+  registerTools(server, services, toolMeta)
   return server
 }
 
@@ -84,17 +93,34 @@ export function createApp(config: Config, services: AppServices = createServices
   // is already stored (or a 404 stub while Street View is off): photo lookups, which spend, happen
   // only inside search_homes, behind the login.
   registerImageRoutes(app, config, services.photos)
+  // The install page at `/` and its screenshots: static, built from config only, no login. Not
+  // served without a public URL (it would have to guess the address). better-auth answers only
+  // under /api/auth and /.well-known, so nothing here overlaps it.
+  registerInstallPage(app, {
+    publicUrl: installPublicUrl(config),
+    repositoryUrl: repositoryUrlFromPackageJson(),
+    monitorUrl: config.monitorUrl,
+    imageDir: INSTALL_IMAGE_DIR
+  })
   if (auth) {
     app.use(clientIp())
     // Before express.json(): better-auth parses its own request bodies.
     mountAuthRoutes(app, auth)
-    app.post('/mcp', requireAccessToken(auth))
+    if (config.auth.listToolsWithoutToken) {
+      // AUTH_LIST_TOOLS_WITHOUT_TOKEN: the gate reads the JSON-RPC method, so the body is parsed
+      // first (same 1 MB limit as below). Discovery goes through without a token; tools/call and
+      // everything else still need one.
+      app.post('/mcp', express.json({ limit: '1mb' }), requireAccessTokenExceptDiscovery(auth, config.auth.toolCallChallenge))
+    } else {
+      app.post('/mcp', requireAccessToken(auth))
+    }
   }
+  const toolMeta: Record<string, unknown> = auth && config.auth.listToolsWithoutToken ? OAUTH_TOOL_META : {}
   app.use(express.json({ limit: '1mb' }))
 
   app.post('/mcp', async (req: Request, res: Response) => {
     if (config.logMcpRequests) logMcpRequest(req.body)
-    const server = buildMcpServer(services)
+    const server = buildMcpServer(services, toolMeta)
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true
