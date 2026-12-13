@@ -12,6 +12,7 @@ import {
 import type { Config } from './config.js'
 import { hostGuard } from './hostCheck.js'
 import { registerImageRoutes } from './images.js'
+import { INSTALL_IMAGE_DIR, installPublicUrl, registerInstallPage, repositoryUrlFromPackageJson } from './installPage.js'
 import { createServices, type AppServices } from './search/index.js'
 import { registerStatsRoute } from './stats/index.js'
 import { registerTools } from './tools/index.js'
@@ -61,6 +62,15 @@ export function createApp(config: Config, services: AppServices = createServices
   // is already stored (or a 404 stub while Street View is off): photo lookups, which spend, happen
   // only inside search_homes, behind the login.
   registerImageRoutes(app, config, services.photos)
+  // The install page at `/` and its screenshots: static, built from config only, no login. Not
+  // served without a public URL (it would have to guess the address). better-auth answers only
+  // under /api/auth and /.well-known, so nothing here overlaps it.
+  registerInstallPage(app, {
+    publicUrl: installPublicUrl(config),
+    repositoryUrl: repositoryUrlFromPackageJson(),
+    monitorUrl: config.monitorUrl,
+    imageDir: INSTALL_IMAGE_DIR
+  })
   if (auth) {
     app.use(clientIp())
     // Before express.json(): better-auth parses its own request bodies.

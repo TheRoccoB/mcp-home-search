@@ -4,6 +4,10 @@
   "private": true,
   "description": "MCP server that searches US homes for sale or rent and reports which criteria it applied, scored or could not verify.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheRoccoB/mcp-home-search.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
