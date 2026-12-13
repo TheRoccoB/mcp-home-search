@@ -173,12 +173,12 @@ criteria report and the funnel arithmetic.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
-| Arguments | 32 | 32 | 100% |
-| Fair housing | 10 | 10 | 100% |
+| Arguments | 33 | 33 | 100% |
+| Fair housing | 11 | 11 | 100% |
 | No leak between searches | 1 | 1 | 100% |
 | Never empty on soft criteria | 1 | 1 | 100% |
 | Buyer intake form (made-up persona) | 1 | 1 | 100% |
-| **Total** | 45 | 45 | 100% |
+| **Total** | 47 | 47 | 100% |
 
 **Model layer** (run by hand, capped at 20 runs a day): a real model gets the plain-English request
 with only this server's tools, through `codex exec`, and its first `search_homes` call is compared
@@ -186,7 +186,10 @@ with the expected arguments. Last run 2026-12-13 (UTC): all 18 model cases, once
 reruns. Every run was valid: the model fetched this server's tool list each time. The earlier
 18-case run (16 passed) was dropped because it predated that check and the tool description has
 changed since. This table is stored from the last run; `pnpm evals` prints it again under the
-deterministic table without running a model.
+deterministic table without running a model. **It is out of date:** the tool description has
+changed since (bedrooms as a minimum, "lots of families", lot size, the match-count summary), and
+two model cases changed (`fh-crime-safety`, `denver-1br-pets`); [RESULTS.md](evals/RESULTS.md) marks
+them stale. It needs a rerun before it says anything about the current server.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
