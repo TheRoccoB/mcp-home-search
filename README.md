@@ -80,8 +80,9 @@ To try it against your own copy:
 when `MONITOR_URL` is set, the usage monitor. With neither URL set, `/` answers 404 rather than show
 an address guessed from the request. Screenshots: put `public/install/step-<N>.png` (or `.jpg`,
 `.webp`) in the repo and the page shows it in place of the marked empty box for step N (1: Plugins
-page, 2: the Add custom MCP server form, 3: the tools menu in a new chat, 4: the sign-in page,
-5: results with the map). No code change is needed; production picks files up with the next deploy.
+page with the Add menu, 2: the Add custom MCP server form, 3: the sign-in page, 4: the + menu in a
+new chat, 5: results with the map). No code change is needed; production picks files up with the
+next deploy. Step 2 links `public/install/homes-icon-256.png` as an optional plugin icon.
 
 ## 2. Demo video
 
