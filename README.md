@@ -337,8 +337,8 @@ What comes next, roughly in order:
 
 1. Record real RentCast fixtures (about 15 requests), rerun the evals on them, and fill in this
    server's column in the comparison table.
-2. Rerun the model layer: the two findings above are addressed in the tool description, but not yet
-   confirmed with a model.
+2. Rerun the model layer whenever the tool description or a model case changes. The 2026-12-13 run
+   confirmed the crime-and-safety and buyer intake fixes, but each case ran only once.
 3. Deploy behind the tunnel, turn on login, and test in new chats in both ChatGPT and Claude.
 4. A photo and description source, which closes the biggest gap.
 5. More enrichment: drive and walk times from a routing service, school data, noise.
