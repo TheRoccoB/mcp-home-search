@@ -86,20 +86,56 @@ function hosts(s: Stub): string[] {
 
 describe('the address check', () => {
   it('takes the house number and the first street word of 3+ letters or digits', () => {
-    expect(addressKey('12 N Elmwood Ave, Anytown, ST 00000')).toEqual({ houseNumber: '12', streetWord: 'elmwood' })
-    expect(addressKey('907 1st Ave, Anytown, ST 00000')).toEqual({ houseNumber: '907', streetWord: '1st' })
+    expect(addressKey('12 N Elmwood Ave, Anytown, ST 00000')).toMatchObject({ houseNumber: '12', streetWord: 'elmwood' })
+    expect(addressKey('907 1st Ave, Anytown, ST 00000')).toMatchObject({ houseNumber: '907', streetWord: '1st' })
     expect(addressKey('Lot 4 Ridge Rd, Anytown, ST 00000')).toBeNull()
     expect(addressKey('12 N E, Anytown')).toBeNull()
     expect(addressKey(undefined)).toBeNull()
   })
 
   it('keys a spelled-out directional on the street name, and on the directional only when it is the name', () => {
-    expect(addressKey('10 North Main St, Anytown, ST 00000')).toEqual({ houseNumber: '10', streetWord: 'main' })
-    expect(addressKey('10 W 45th St, Anytown, ST 00000')).toEqual({ houseNumber: '10', streetWord: '45th' })
-    expect(addressKey('100 North St, Anytown, ST 00000')).toEqual({ houseNumber: '100', streetWord: 'north' })
+    expect(addressKey('10 North Main St, Anytown, ST 00000')).toMatchObject({ houseNumber: '10', streetWord: 'main' })
+    expect(addressKey('10 W 45th St, Anytown, ST 00000')).toMatchObject({ houseNumber: '10', streetWord: '45th' })
+    expect(addressKey('100 North St, Anytown, ST 00000')).toMatchObject({ houseNumber: '100', streetWord: 'north' })
     // A different street on the same side of town is not this home.
     const key = addressKey('10 North Main St, Anytown, ST 00000')!
     expect(passesCheck(result({ title: '10 North Oak St, Anytown', link: 'https://listing-site.example.com/10-North-Oak-St' }), key)).toBe(false)
+  })
+
+  it('reads the street type in one spelling, after the street word, ignoring units', () => {
+    expect(addressKey('12 Elmwood Ct, Anytown, ST 00000')).toEqual({ houseNumber: '12', streetWord: 'elmwood', streetType: 'ct', between: [] })
+    expect(addressKey('12 Elmwood Court Unit 4, Anytown, ST 00000')?.streetType).toBe('ct')
+    expect(addressKey('6426 Benvenue Ave, Apt 4, Anytown, ST 00000')?.streetType).toBe('ave')
+    expect(addressKey('100 Court St, Anytown, ST 00000')).toMatchObject({ streetWord: 'court', streetType: 'st' })
+    expect(addressKey('12 Martin Luther King Jr Blvd, Anytown, ST 00000')).toMatchObject({ streetWord: 'martin', streetType: 'blvd', between: ['luther', 'king', 'jr'] })
+    expect(addressKey('12 Elmwood, Anytown, ST 00000')?.streetType).toBeUndefined()
+  })
+
+  it('rejects a result on the same street name with a different street type', () => {
+    const at = (address: string, title: string, link = 'https://listing-site.example.com/x') =>
+      passesCheck(result({ title, link }), addressKey(address)!)
+    expect(at('12 Elmwood Ct, Anytown, ST 00000', '12 Elmwood Ave, Anytown - home for sale')).toBe(false)
+    expect(at('12 Elmwood Ct, Anytown, ST 00000', 'Home for sale', 'https://listing-site.example.com/12-Elmwood-Ave-Anytown')).toBe(false)
+    expect(at('12 Elmwood Ct, Anytown, ST 00000', '12 Elmwood Avenue')).toBe(false)
+    expect(at('12 N Elmwood Rd, Anytown, ST 00000', '12 N Elmwood Dr NW')).toBe(false)
+    expect(at('12 Martin Luther King Jr Blvd, Anytown, ST 00000', '12 Martin Luther King Jr Way')).toBe(false)
+    expect(at('100 Court St, Anytown, ST 00000', '100 Court Pl, Anytown')).toBe(false)
+  })
+
+  it('does not reject over spelling, units, directionals or a missing type', () => {
+    const at = (address: string, title: string, link = 'https://listing-site.example.com/x') =>
+      passesCheck(result({ title, link }), addressKey(address)!)
+    expect(at('12 Elmwood Ct, Anytown, ST 00000', '12 Elmwood Court, Anytown')).toBe(true)
+    expect(at('12 Elmwood Ave, Apt 4, Anytown, ST 00000', '12 Elmwood Ave #4, Anytown')).toBe(true)
+    expect(at('12 Elmwood Ave Unit 4, Anytown, ST 00000', '12 Elmwood Avenue Apt 4')).toBe(true)
+    expect(at('12 N Elmwood Ave, Anytown, ST 00000', '12 North Elmwood Ave')).toBe(true)
+    expect(at('12 Elmwood Ave NW, Anytown, ST 00000', '12 Elmwood Ave Northwest')).toBe(true)
+    expect(at('12 Elmwood Pkwy, Anytown, ST 00000', 'Home', 'https://listing-site.example.com/12-Elmwood-Parkway_Anytown')).toBe(true)
+    expect(at('12 Martin Luther King Jr Blvd, Anytown, ST 00000', '12 Martin Luther King Boulevard')).toBe(true)
+    expect(at('12 Elmwood Ct, Anytown, ST 00000', '12 Elmwood, Anytown')).toBe(true) // the result names no type
+    expect(at('12 Elmwood, Anytown, ST 00000', '12 Elmwood Ave, Anytown')).toBe(true) // the address names none
+    expect(at('100 Court St, Anytown, ST 00000', '100 Court Street')).toBe(true)
+    expect(at('15 Circle Dr, Anytown, ST 00000', '15 Circle Drive')).toBe(true)
   })
 
   it('reads percent-escaped spaces in a link as separators', () => {
@@ -237,23 +273,55 @@ describe('one lookup', () => {
     expect(s.calls.map(c => c.url)).toEqual([SERPER_IMAGES_URL, THUMB, 'https://encrypted-tbn1.gstatic.com/images?q=tbn:moved'])
   })
 
-  it('stores nothing after a network error or a non-200 answer, but still counts the search', async () => {
+  it('stores nothing after a network error or a non-200 answer, counts the search, and skips the home for 24 hours', async () => {
     for (const answer of [
       () => Promise.reject(new TypeError('fetch failed')),
       () => new Response('{"message":"bad key"}', { status: 403 })
     ]) {
       const s = stub(answer)
-      const { photos, storage } = make(s)
+      let now = new Date('2026-06-01T12:00:00Z')
+      const { photos, storage } = make(s, {}, () => now)
       await photos.prepare([home('h1')])
       expect(storage.db.prepare('SELECT COUNT(*) AS n FROM home_photos').get()).toEqual({ n: 0 })
       expect(photos.budget().total.used).toBe(1)
+      now = new Date(now.getTime() + 23 * 60 * 60 * 1000)
       await photos.prepare([home('h1')])
-      expect(s.calls).toHaveLength(2) // tried again on the next search
+      expect(s.calls).toHaveLength(1) // not tried again within the day
+      now = new Date(now.getTime() + 60 * 60 * 1000 + 1000)
+      await photos.prepare([home('h1')])
+      expect(s.calls).toHaveLength(2) // tried again a day later
     }
     const s = stub([result()], () => new Response('nope', { status: 500, headers: { 'content-type': 'image/jpeg' } }))
     const { photos, storage } = make(s)
     await photos.prepare([home('h1')])
     expect(storage.db.prepare('SELECT COUNT(*) AS n FROM home_photos').get()).toEqual({ n: 0 })
+    await photos.prepare([home('h1')])
+    expect(s.calls.filter(c => c.url === SERPER_IMAGES_URL)).toHaveLength(1) // a failed thumbnail holds it back too
+  })
+
+  it('with a broken key, pays once per home per day, not once per search', async () => {
+    const s = stub(() => new Response('{"message":"bad key"}', { status: 403 }))
+    const { photos } = make(s)
+    const homes = Array.from({ length: 3 }, (_, i) => home(`h${i}`, `${100 + i} Quillfeather Ln, Example City, ST 00000`))
+    for (let i = 0; i < 5; i++) await photos.prepare(homes)
+    expect(s.calls).toHaveLength(3)
+  })
+
+  it('holds back a home whose request never finished (a pending row) for a day', async () => {
+    const s = stub([result()])
+    const { photos, storage } = make(s)
+    photos.ledger.reserve(new Date('2026-06-01T11:00:00Z'), 'h1')
+    await photos.prepare([home('h1')])
+    expect(s.calls).toHaveLength(0)
+    expect(storage.db.prepare('SELECT COUNT(*) AS n FROM photo_requests').get()).toEqual({ n: 1 })
+  })
+
+  it('fails closed when the ledger cannot be read', async () => {
+    const s = stub([result()])
+    const { photos, storage } = make(s)
+    storage.db.exec('DROP TABLE photo_requests')
+    await photos.prepare([home('h1')])
+    expect(s.calls).toHaveLength(0)
   })
 
   it('skips homes without a house number, without a request', async () => {
@@ -307,6 +375,95 @@ describe('caps', () => {
     expect(searches(s)).toBe(4)
     await photos.prepare(homes(10))
     expect(searches(s)).toBe(8)
+  })
+
+  it('with the default limit, starts at most 12 lookups per search in total, waited-for and background together', async () => {
+    const s = stub(async () => {
+      await new Promise(resolve => setTimeout(resolve, 15))
+      return new Response('{"images":[]}', { status: 200 })
+    })
+    const storage = Storage.openInMemory()
+    // A budget shorter than one lookup: the search returns with most of its share still queued.
+    const photos = new HomePhotos({ config: photoConfig(), storage, fetch: s.fetch, now: () => new Date('2026-06-01T12:00:00Z'), budgetMs: 5 })
+    expect(photoConfig().perSearch).toBe(12)
+    await photos.prepare(homes(50))
+    expect(searches(s)).toBeLessThan(12)
+    await photos.idle()
+    expect(searches(s)).toBe(12)
+    expect(photos.budget().total.used).toBe(12)
+    // The next search over the same list starts the next 12, never the rest of the list at once.
+    await photos.prepare(homes(50))
+    await photos.idle()
+    expect(searches(s)).toBe(24)
+  })
+
+  it('waits only the time budget, then looks up the rest of the list in the background', async () => {
+    let running = 0
+    let peak = 0
+    const s = stub(async () => {
+      running++
+      peak = Math.max(peak, running)
+      await new Promise(resolve => setTimeout(resolve, 15))
+      running--
+      return new Response('{"images":[]}', { status: 200 })
+    })
+    const storage = Storage.openInMemory()
+    const photos = new HomePhotos({ config: photoConfig({ perSearch: 50 }), storage, fetch: s.fetch, now: () => new Date('2026-06-01T12:00:00Z'), budgetMs: 20 })
+    const started = Date.now()
+    await photos.prepare(homes(29))
+    expect(Date.now() - started).toBeLessThan(500)
+    expect(searches(s)).toBeLessThan(29)
+    await photos.idle()
+    expect(searches(s)).toBe(29)
+    expect(peak).toBe(4)
+    expect(photos.budget().total.used).toBe(29)
+  })
+
+  it('concurrent searches for the same homes never multiply the background work', async () => {
+    let running = 0
+    let peak = 0
+    const s = stub(async () => {
+      running++
+      peak = Math.max(peak, running)
+      await new Promise(resolve => setTimeout(resolve, 5))
+      running--
+      return new Response('{"images":[]}', { status: 200 })
+    })
+    const storage = Storage.openInMemory()
+    const photos = new HomePhotos({ config: photoConfig({ perSearch: 50 }), storage, fetch: s.fetch, now: () => new Date('2026-06-01T12:00:00Z'), budgetMs: 5 })
+    await Promise.all([photos.prepare(homes(20)), photos.prepare(homes(20)), photos.prepare(homes(25).slice(10))])
+    await photos.idle()
+    expect(searches(s)).toBe(25)
+    expect(peak).toBe(4)
+  })
+
+  it('stops cleanly on shutdown: drops the queue, aborts running lookups, starts no more', async () => {
+    const unhandled: unknown[] = []
+    const onUnhandled = (e: unknown) => unhandled.push(e)
+    process.on('unhandledRejection', onUnhandled)
+    try {
+      const calls: string[] = []
+      const f: typeof fetch = async (input, init) => {
+        calls.push(String(input))
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal!.reason as Error))
+        })
+      }
+      const storage = Storage.openInMemory()
+      const photos = new HomePhotos({ config: photoConfig({ perSearch: 50 }), storage, fetch: f, now: () => new Date('2026-06-01T12:00:00Z'), budgetMs: 5 })
+      await photos.prepare(homes(20))
+      expect(calls).toHaveLength(4)
+      photos.close()
+      await photos.idle()
+      storage.close()
+      expect(calls).toHaveLength(4)
+      await photos.prepare(homes(30))
+      expect(calls).toHaveLength(4)
+      await new Promise(resolve => setTimeout(resolve, 10))
+      expect(unhandled).toEqual([])
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
   })
 
   it('runs at most 4 lookups at once', async () => {

@@ -17,7 +17,7 @@ with a radius or a county and for several towns).
 | File | What it covers |
 |---|---|
 | `arguments.json` | About 30 requests across the fixture areas: ranges, ZIP codes, radius searches, property types, HOA, sort, rentals, `near`, quiet street, free-text wishes, nice-to-haves, the stretch price, a county, and a city outside the development data |
-| `fair-housing.json` | Steering by race, religion, national origin and familial status (declared, and written only as free text), crime and safety (searched, reported as not verified with a pointer to police data, never stripped), "family-friendly", and lawful requests that must still search: accessibility, 55+ housing, a place name, household context, an amenity with a protected word |
+| `fair-housing.json` | Steering by race, religion, national origin and familial status (declared, and written only as free text), crime and safety (searched, reported as not verified with a pointer to police data, never stripped), "family-friendly" and "lots of families" (a question, not a refusal), and lawful requests that must still search: accessibility, 55+ housing, a place name, household context, an amenity with a protected word |
 | `no-leak.json` | Two unrelated searches in a row: the second carries nothing from the first |
 | `never-empty.json` | Several soft criteria and nice-to-haves never empty the list |
 | `persona.json` | A filled-in buyer intake form for a made-up buyer: three towns, a bedroom range, a budget plus a stretch ceiling, a nice-to-have, features the data cannot verify, blank answers, financing answers that must not become filters, and household context |
@@ -30,7 +30,8 @@ steering written into `other_criteria` instead of being declared.
 Runs each case's `args` through the real handler (`searchHomes`) on the synthetic fixtures, with
 no network and no model. For every returned home it re-checks every hard filter from the
 arguments (location, property type, price and stretch label, every range, HOA, distances); a
-missing value passes only if the home lists that criterion as unknown. Location is judged from the
+missing value passes only if the home lists that criterion as unknown (a condo or apartment under a
+lot-size filter must list it as not applicable instead). Location is judged from the
 arguments, never from the circles the planner chose: a ZIP by ZIP, a point by its radius, a single
 town by name, and a town with a radius or a county, or one of several towns, by distance from the
 case's reference centre. Each such town must also have a planned circle within a few miles of
@@ -65,3 +66,9 @@ Every run is recorded before it starts in a per-user ledger outside the repo,
 shares one count and git cannot reset it. The runner stops at 20 runs in any 24 hours, and checks
 `codex --version` before reserving a run. The model layer never runs in CI or in tests. The last run's details are in
 `results/model-latest.json`.
+
+Each stored result keeps a fingerprint of its case (the prompt the model saw, `args`, `compare` and
+the expected status) and the run keeps one of the tool descriptions and input schemas
+(`fingerprint.ts`). When either no longer matches, RESULTS.md marks the result "stale" and says the
+run is out of date: it needs `pnpm evals --model` again before its pass rate means anything. The
+fingerprints of the 2026-12-12 run were filled in afterwards from the commit that recorded it.

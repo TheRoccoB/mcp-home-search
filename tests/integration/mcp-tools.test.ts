@@ -189,14 +189,14 @@ describe('search_homes', () => {
     const { out } = await search({
       locations: [{ city: 'Denver', state: 'CO' }],
       listing_type: 'rent',
-      bedrooms: { min: 2, max: 2 },
+      bedrooms: { min: 2 },
       price: { max: 2500 },
       near: [{ kind: 'transit_stop', max_miles: 0.5 }],
       mentioned_protected_characteristics: []
     })
     expect(out.status).toBe('ok')
     expect(out.homes?.length).toBeGreaterThan(0)
-    expect(out.homes?.every(h => h.bedrooms === 2 && (h.price ?? 0) <= 2500)).toBe(true)
+    expect(out.homes?.every(h => (h.bedrooms ?? 0) >= 2 && (h.price ?? 0) <= 2500)).toBe(true)
     expect(out.homes?.[0]?.why).toContain('/mo')
   })
 
@@ -217,7 +217,9 @@ describe('search_homes', () => {
     expect(out.funnel?.hard[0]?.label).toContain('Mercer County')
     // The source searched a wider circle; keeping homes in the named towns happened on this server.
     expect(out.funnel?.hard[0]?.ran_at).toBe('local')
-    expect(out.applied_filters?.lines).toContain('Filter (by this server): in Hamilton township, Mercer County, NJ, Lawrence township, Mercer County, NJ or Ewing township, Mercer County, NJ')
+    expect(out.applied_filters?.lines.find(l => l.startsWith('Filter (by this server): within')))
+      .toMatch(/^Filter \(by this server\): within [\d.]+ mi of Hamilton township, Mercer County, NJ, within [\d.]+ mi of Lawrence township, Mercer County, NJ or within [\d.]+ mi of Ewing township, Mercer County, NJ$/)
+    expect(out.notices?.some(n => /not by city limits/.test(n))).toBe(true)
     // Listings carry mailing cities such as Lawrenceville and Trenton.
     expect(new Set(out.homes?.map(h => h.city)).size).toBeGreaterThan(1)
     const widget = meta?.[WIDGET_META_KEY] as SearchWidgetMeta

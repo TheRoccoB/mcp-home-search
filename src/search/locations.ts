@@ -126,6 +126,11 @@ function canonicalCity(loc: Location, gaz: Gazetteer): string {
 
 const MAX_RADIUS = 100
 
+/** Told to the model whenever several towns (or a town with a county) are matched by distance. */
+export const TOWN_DISTANCE_NOTICE
+  = 'Homes were kept by distance from each named town\'s centre (the radius in the location filter), not by city limits, '
+    + 'so some may lie just outside the town and carry a neighbouring city in their address. Say so if a home\'s city differs.'
+
 /** Plans the listing requests for a search's locations. Pure apart from reading the town list. */
 export function planLocations(locations: readonly Location[], gazetteer?: Gazetteer): LocationPlan {
   const gaz = () => gazetteer ?? getGazetteer()
@@ -189,10 +194,13 @@ export function planLocations(locations: readonly Location[], gazetteer?: Gazett
     for (const s of plan.searches) {
       searches.push({ kind: 'radius', latitude: s.center.lat, longitude: s.center.lon, radiusMiles: Math.min(MAX_RADIUS, s.radiusMiles) })
       for (const t of s.towns) {
-        areas.push({ latitude: t.center.lat, longitude: t.center.lon, radius_miles: t.radiusMiles, label: t.label })
+        // Labelled as the distance it is: a home is kept by how far it lies from the town's centre,
+        // not by the town's boundary or the listing's mailing city.
+        areas.push({ latitude: t.center.lat, longitude: t.center.lon, radius_miles: t.radiusMiles, label: `within ${t.radiusMiles} mi of ${t.label}` })
       }
     }
     notices.push(...plan.notes.filter(n => n.startsWith('Searched')))
+    notices.push(TOWN_DISTANCE_NOTICE)
   }
 
   // A ZIP has no circle: the core keeps a home that is in any area or in any of the ZIP codes.

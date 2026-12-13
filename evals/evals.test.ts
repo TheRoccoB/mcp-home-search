@@ -8,12 +8,14 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { describe, expect, it } from 'vitest'
 import type { SearchHomesInput } from '../src/core/index.js'
 import { fixtureServices, searchHomes } from '../src/search/index.js'
+import { SEARCH_HOMES_DESCRIPTION } from '../src/tools/descriptions.js'
 import { loadCases, type EvalCase } from './cases.js'
 import { checkResult } from './checks.js'
 import { compareArgs } from './compare.js'
 import { runDeterministic } from './deterministic.js'
 import {
   CODEX_RUN_CAP,
+  buildPrompt,
   LEDGER_FILE,
   NO_TOOL_LIST,
   codexArgs,
@@ -30,7 +32,8 @@ import {
   stateDir,
   withLedgerLock
 } from './model.js'
-import { passRows, resultsMarkdown } from './report.js'
+import { passRows, resultsMarkdown, staleReason } from './report.js'
+import { caseFingerprint, toolsFingerprint } from './fingerprint.js'
 
 const cases = loadCases()
 
@@ -51,6 +54,33 @@ describe('case files', () => {
       .map(f => fs.readFileSync(path.join(import.meta.dirname, 'cases', f), 'utf8')).join('\n')
     expect(text.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)?.filter(e => !e.endsWith('@example.com')) ?? []).toEqual([])
     expect(text.match(/https?:\/\/[^\s"]+/g)?.filter(u => !u.includes('example.com')) ?? []).toEqual([])
+  })
+
+  it('read "N bedrooms" and "N baths" as at least N: a maximum only where the user limits it', () => {
+    // A max needs a stated range ("3 or 4", "2-3"), "studio or one-bedroom", "only", "exactly" or "no more than".
+    const limits = /\d\s*(-|to|or)\s*\d|\b(\d|one|two|three|four)\s+or\s+(\d|one|two|three|four)\b|studio or|\bonly\b|exactly|no more than|at most/i
+    const argSets = cases.flatMap(c => [
+      { id: c.id, prompt: c.prompt, args: c.args },
+      ...(c.variants ?? []).map(v => ({ id: `${c.id}/${v.name}`, prompt: c.prompt, args: v.args }))
+    ])
+    const capped = argSets.filter(a => [a.args.bedrooms, a.args.bathrooms, a.args.nice_to_have?.bedrooms, a.args.nice_to_have?.bathrooms]
+      .some(r => r?.max !== undefined))
+    expect(capped.filter(a => !limits.test(a.prompt)).map(a => a.id)).toEqual([])
+    expect(capped.length).toBeGreaterThan(0)
+  })
+})
+
+describe('the search_homes description', () => {
+  it('says bedrooms and bathrooms are a minimum unless the user limits them, with no exact-count example', () => {
+    expect(SEARCH_HOMES_DESCRIPTION).toMatch(/Bedrooms and bathrooms mean "at least", for sale and for rent/)
+    expect(SEARCH_HOMES_DESCRIPTION).toContain('"exactly 2 bedrooms" or "2 bedrooms only" is {min:2,max:2}')
+    // Every example line: an equal min and max appears only where the request says "exactly" or "only".
+    const examples = SEARCH_HOMES_DESCRIPTION.split('EXAMPLES')[1]!.split('\n').filter(l => l.startsWith('- '))
+    for (const line of examples) {
+      const m = /bedrooms \{min:(\d+),max:(\d+)\}/.exec(line)
+      if (m && m[1] === m[2]) expect(line).toMatch(/exactly|only/i)
+    }
+    expect(examples.find(l => l.includes('Two-bedroom apartment to rent'))).toContain('bedrooms {min:2}, price')
   })
 })
 
@@ -104,10 +134,31 @@ describe('result checks catch a wrong answer', () => {
     out.homes![0]!.bedrooms = null
     out.criteria_report!.unverified = []
     out.funnel!.hard[1]!.removed += 1
+    out.summary = `${out.funnel!.fetched} homes for sale matched every filter, all shown.`
     const problems = checkResult({ args, expect: { status: 'ok' }, out, meta: r.meta }).join('\n')
     expect(problems).toMatch(/bedrooms is missing but not reported as unknown/)
     expect(problems).toMatch(/"pool" not reported as unverified/)
     expect(problems).toMatch(/funnel price: /)
+    expect(problems).toMatch(/summary ".*" does not state/)
+  })
+
+  it('keeps condos under a lot filter as not applicable, and flags a condo or a house reported the wrong way', async () => {
+    const lotCase = cases.find(x => x.id === 'austin-lot-keeps-condos')!
+    const services = fixtureServices()
+    const r = await searchHomes(services, lotCase.args)
+    services.close()
+    const out = r.structuredContent
+    const condos = out.homes!.filter(h => h.property_type === 'Condo')
+    expect(condos.length).toBeGreaterThan(0)
+    expect(condos.every(h => h.not_applicable.includes('lot_size'))).toBe(true)
+    expect(out.funnel!.hard.find(s => s.id === 'lot_size')?.not_applicable_kept).toBeGreaterThan(0)
+    expect(checkResult({ args: lotCase.args, expect: lotCase.expect, out, meta: r.meta })).toEqual([])
+    condos[0]!.not_applicable = []
+    const house = out.homes!.find(h => h.property_type === 'Single Family')!
+    house.not_applicable = ['lot_size']
+    const problems = checkResult({ args: lotCase.args, expect: lotCase.expect, out, meta: r.meta }).join('\n')
+    expect(problems).toMatch(/lot size kept for a Condo but not reported as not applicable/)
+    expect(problems).toMatch(/lot_size reported as not applicable to a Single Family/)
   })
 
   it('flags a search that ran when it should have been refused', async () => {
@@ -334,5 +385,33 @@ describe('model layer plumbing (no codex runs)', () => {
     expect(runsInWindow(readLedger(file), now)).toBe(CODEX_RUN_CAP)
     // A day later the window is clear again.
     expect(reserveRun('next-night', file, now + 25 * 3_600_000)).toBe(1)
+  })
+})
+
+describe('stale model results', () => {
+  const c = cases.find(x => x.id === 'denver-1br-pets')!
+  const run = { calls: [], finalMessage: 'ok', shellCommands: 0 }
+  const current = () => ({ tools: toolsFingerprint(), cases: new Map(cases.map(x => [x.id, caseFingerprint(x, buildPrompt(x))])) })
+
+  it('records the case fingerprint with each result and the same case gives the same fingerprint', () => {
+    const r = modelResult(c, run, [], false, 0, 1000)
+    expect(r.case_fingerprint).toBe(caseFingerprint(c, buildPrompt(c)))
+    expect(staleReason(r, current())).toBeNull()
+  })
+
+  it('marks a result stale when its case, or the tool wording, changed since the run', () => {
+    const r = modelResult(c, run, [], false, 0, 1000)
+    const changed = { ...c, args: { ...c.args, bedrooms: { min: 1, max: 1 } } }
+    expect(caseFingerprint(changed, buildPrompt(changed))).not.toBe(r.case_fingerprint)
+    const old = { ...r, case_fingerprint: caseFingerprint(changed, buildPrompt(changed)) }
+    expect(staleReason(old, current())).toBe('case changed since this run')
+    expect(staleReason({ ...r, case_fingerprint: undefined }, current())).toBe('run predates case fingerprints')
+    const md = resultsMarkdown([], { ran_at: '2026-12-12T00:00:00Z', runner: 'test', tools_fingerprint: 'older', results: [old] }, current())
+    expect(md).toContain('**Out of date.**')
+    expect(md).toContain('tool descriptions or input schemas the model reads have changed')
+    expect(md).toContain('| `denver-1br-pets` | pass (stale) | case changed since this run; needs a rerun. answered without searching |')
+    const fresh = resultsMarkdown([], { ran_at: '2026-12-12T00:00:00Z', runner: 'test', tools_fingerprint: toolsFingerprint(), results: [r] }, current())
+    expect(fresh).not.toContain('Out of date')
+    expect(fresh).toContain('| `denver-1br-pets` | pass |')
   })
 })
