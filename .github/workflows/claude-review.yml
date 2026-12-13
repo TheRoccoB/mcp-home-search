@@ -53,9 +53,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ inputs.pr }}
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
+          # `gh workflow run --ref <branch>` would run that branch's copy of this file: refuse it.
+          [ "$REF" = "refs/heads/$DEFAULT_BRANCH" ] || { echo "::error::dispatch this from $DEFAULT_BRANCH, not $REF"; exit 1; }
           [[ "$PR" =~ ^[0-9]+$ ]] || { echo "bad PR number"; exit 1; }
           [ "$(gh pr view "$PR" --json state -q .state)" = OPEN ] || { echo "PR $PR is not open"; exit 1; }
+          # The status is per commit, not per base: a PASS on a PR into another branch would still
+          # count after the PR is retargeted to main with unreviewed commits in between.
+          [ "$(gh pr view "$PR" --json baseRefName -q .baseRefName)" = "$DEFAULT_BRANCH" ] \
+            || { echo "::error::PR $PR does not target $DEFAULT_BRANCH; only PRs into it are reviewed"; exit 1; }
           echo "number=$PR" >> "$GITHUB_OUTPUT"
           head=$(gh pr view "$PR" --json headRefOid -q .headRefOid)
           [[ "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "could not resolve the PR head"; exit 1; }

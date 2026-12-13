@@ -8,9 +8,9 @@
 # comment and the `claude-review` commit status on the PR's current head.
 #
 # Exit status: 0 only when `claude-review` is `success` on the PR's current head; 1 otherwise
-# (BLOCK, INCOMPLETE, failed run, or the head moved since the review); 2 for a usage error or a PR
-# that isn't open. It never marks a PR ready, approves or merges; that stays with the orchestrator
-# (ready) and the maintainer (merge). Needs `gh` logged in with access to the repo; uses the repo of
+# (BLOCK, INCOMPLETE, failed run, or the head moved since the review); 2 for a usage error, a PR
+# that isn't open, or a failed dispatch. It never marks a PR ready, approves or merges; that stays
+# with the orchestrator (ready) and the maintainer (merge). Needs `gh` logged in with access to the repo; uses the repo of
 # the current directory unless GH_REPO is set.
 set -euo pipefail
 
@@ -71,7 +71,7 @@ echo "run conclusion: $conclusion"
 echo
 echo "---- latest Claude review comment ----"
 gh pr view "$pr" --json comments \
-  -q '[.comments[] | select(.body | startswith("**Claude review:"))] | last | if . then "\(.url)\n\n\(.body)" else "(none)" end'
+  -q '[.comments[] | select((.author.login | IN("github-actions", "github-actions[bot]")) and (.body | startswith("**Claude review:")))] | last | if . then "\(.url)\n\n\(.body)" else "(none)" end'
 echo "--------------------------------------"
 echo
 

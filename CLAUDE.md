@@ -54,7 +54,8 @@ This repo is **public**. Every push is visible at once.
      second, hand the remaining findings to the maintainer instead of looping.
   4. Only the orchestrating session marks a PR ready, and only when CI is green and `claude-review`
      is `success` on the current head. `scripts/ready-prs.sh` lists the PRs in that state.
-  5. The maintainer merges. A ruleset on `main` requires the CI checks and `claude-review`.
+  5. The maintainer merges. A ruleset on `main` (added by the maintainer) requires the CI checks and
+     `claude-review`; until it exists, nothing but this loop enforces them.
 - A PR that must merge after another one carries a line `Merge after: #N` in its description.
 - A PR that changes anything under `.github/` says so in its description, for a human read: the
   AI review and CI can't vouch for changes to their own workflows.
