@@ -397,8 +397,8 @@ Trade-offs made on purpose:
 - **Coverage.** RentCast is not the full MLS; some homes on the big apps will be missing.
 - **Map checks are limited.** Only the first 50 homes that pass every hard filter (in result
   order) are measured; the rest say "not checked". The nearest-place lookup searches the requested
-  distance (at least a quarter mile) and never beyond 5 miles; a place farther out is reported as
-  none within that distance.
+  distance (at least a quarter mile, at most the 25 miles a search may ask for); a place farther out
+  is reported as none within that distance.
 - **Straight-line distance**, not drive or walk time. "30 minutes from downtown" can only be
   approximated by miles, and is reported as an approximation.
 - **The funnel and RentCast.** Only the place, listing type and price go to RentCast; every other

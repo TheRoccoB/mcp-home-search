@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { milesBetween, normalizeCriteria, type SearchHomesInput } from '../../../src/core/index.js'
 import { normalizeQuery, queryKey } from '../../../src/rentcast/index.js'
-import { FAMILY_QUESTION_MESSAGE, SAFETY_UNVERIFIED_REASON, TOWN_DISTANCE_NOTICE, buildListingQueries, freeTextReason, isCrimeOrSafetyCriterion, planLocations, screenSearch } from '../../../src/search/index.js'
+import { FAMILY_QUESTION_MESSAGE, PLACE_UNVERIFIED_REASON, SAFETY_UNVERIFIED_REASON, TOWN_DISTANCE_NOTICE, buildListingQueries, freeTextReason, isCrimeOrSafetyCriterion, planLocations, screenSearch } from '../../../src/search/index.js'
 
 const base = { listing_type: 'sale', mentioned_protected_characteristics: [] } as const
 
@@ -163,6 +163,14 @@ describe('screenSearch', () => {
     expect(screenSearch(criteria({ nice_to_have: { other_criteria: ['safest part of town'] } }))).toBeNull()
     expect(freeTextReason('pool')).toBeUndefined()
     expect(SAFETY_UNVERIFIED_REASON).toMatch(/police/)
+  })
+
+  it('gives place-based wishes the map has no data for a map reason, not the photos one', () => {
+    for (const text of ['near the beach', 'close to the lake', 'walking distance to downtown', '10 minutes from the airport', 'a few blocks from the ocean']) {
+      expect(freeTextReason(text), text).toBe(PLACE_UNVERIFIED_REASON)
+    }
+    for (const text of ['pool', 'ocean view', 'big backyard', 'updated kitchen']) expect(freeTextReason(text), text).toBeUndefined()
+    expect(freeTextReason('near a low-crime area')).toBe(SAFETY_UNVERIFIED_REASON)
   })
 
   it('still refuses steering when it comes with safety wording', () => {

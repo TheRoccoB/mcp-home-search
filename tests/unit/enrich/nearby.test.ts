@@ -8,6 +8,7 @@ import {
   searchMilesFor,
   type PlaceRow
 } from '../../../src/enrich/index.js'
+import { MAX_NEAR_MILES } from '../../../src/core/schema.js'
 import { at, openPlaces } from './synthetic.js'
 
 const ring = (corners: Array<[number, number]>) => corners.map(([n, e]) => at(n, e))
@@ -149,7 +150,7 @@ describe('measureNearby (from the places file)', () => {
     try {
       expect(measureNearby(db, [{ id: 'h', ...at(0) }], 'park', 0.25, OSM_SOURCE).homes.h).toEqual({ status: 'none_within', searchedMiles: 0.25, meets: false })
       expect(measureNearby(db, [{ id: 'h', ...at(0) }], 'park', 0.4, OSM_SOURCE).homes.h).toEqual({ status: 'none_within', searchedMiles: 0.4, meets: false })
-      // Within the 5 mile cap the place is seen, though farther than the 0.25 asked.
+      // Searching farther finds the place, though it is farther than the 0.25 asked.
       expect(nearestStoredPlace(db, at(0), 'park', 5)!.place.name).toBe('Pocket Park')
     } finally {
       close()
@@ -192,9 +193,25 @@ describe('measureNearby (from the places file)', () => {
     }
   })
 
-  it('clamps the distance searched', () => {
+  it('measures distances past 5 miles: a hospital 7 mi away meets "within 10 mi"', () => {
+    const hospital: PlaceRow = { kind: 'hospital', name: 'County Hospital', source: 'osm', point: at(7 * 1609.344) }
+    const { db, close } = openPlaces({ places: [hospital] })
+    try {
+      const r = measureNearby(db, [{ id: 'h', ...at(0) }], 'hospital', 10, OSM_SOURCE)
+      expect(r.searchedMiles).toBe(10)
+      expect(r.homes.h).toMatchObject({ status: 'measured', name: 'County Hospital', meets: true })
+      expect(measureNearby(db, [{ id: 'h', ...at(0) }], 'hospital', 25, OSM_SOURCE).homes.h).toMatchObject({ status: 'measured', meets: true })
+      expect(measureNearby(db, [{ id: 'h', ...at(0) }], 'hospital', 5, OSM_SOURCE).homes.h).toEqual({ status: 'none_within', searchedMiles: 5, meets: false })
+    } finally {
+      close()
+    }
+  })
+
+  it('clamps the distance searched, and searches as far as any search may ask', () => {
     expect(searchMilesFor(0.1)).toBe(0.25)
     expect(searchMilesFor(2)).toBe(2)
+    expect(searchMilesFor(10)).toBe(10)
+    expect(MAX_SEARCH_MILES).toBe(MAX_NEAR_MILES)
     expect(searchMilesFor(50)).toBe(MAX_SEARCH_MILES)
   })
 })

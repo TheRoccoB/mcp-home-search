@@ -16,7 +16,7 @@
   // The widget version this file was built as. pnpm widget:build replaces the placeholder with the
   // number in widget/version.json; the unbuilt source parses as NaN and never shows the notice.
   const BUILT_VERSION = parseInt('__WIDGET_VERSION__', 10)
-  const UPDATE_NOTICE = 'A newer version of this view is available. In ChatGPT, open Plugins, choose Homes and press Refresh tools, then start a new chat. In other apps, remove and re-add the connector.'
+  const UPDATE_NOTICE = 'A newer version of this view is available. In ChatGPT, open Plugins, choose Homes by Rocco and press Refresh tools, then start a new chat. In other apps, remove and re-add the connector.'
 
   const PLACE_NAMES = {
     park: 'Park',
@@ -923,9 +923,16 @@
     }
 
     const root = h('div', { class: 'stack' })
-    root.appendChild(renderSearchHeader(sc, rent, homes.length, partial))
-    // The partial-results line below says this one more plainly.
-    const notices = Array.isArray(sc.notices) ? sc.notices.filter(n => typeof n === 'string' && n && !(partial && /listings service did not answer/i.test(n))) : []
+    const fetched = sc.funnel && isNum(sc.funnel.fetched) ? sc.funnel.fetched : null
+    // The partial-results line below says the failure more plainly; with the allowance used up and
+    // nothing saved, the box below says so. Neither is repeated as a notice.
+    const capNothingSaved = homes.length === 0 && fetched === 0 && sc.spend_cap_reached === true
+    const notices = Array.isArray(sc.notices)
+      ? sc.notices.filter(n => typeof n === 'string' && n
+        && !(partial && /listings service did not answer/i.test(n))
+        && !(capNothingSaved && /listing-request allowance/i.test(n)))
+      : []
+    root.appendChild(renderSearchHeader(sc, rent, homes.length, partial, capNothingSaved))
     if (notices.length > 0) root.appendChild(h('ul', { class: 'notices' }, notices.map(n => h('li', { text: n }))))
     if (partial) {
       root.appendChild(h('p', { class: 'alert-line partial', role: 'status' }, [
@@ -936,8 +943,9 @@
     if (report.unverified.length > 0) root.appendChild(unverifiedLine(report.unverified))
 
     if (homes.length === 0) {
-      const fetched = sc.funnel && isNum(sc.funnel.fetched) ? sc.funnel.fetched : null
-      if (partial && fetched === 0) {
+      if (capNothingSaved) {
+        root.appendChild(messageBox('Listing allowance used up', 'This server has used its listing-request allowance for now and has no saved listings for this search, so nothing could be searched. This does not mean there are no homes here. Try again later.'))
+      } else if (partial && fetched === 0) {
         root.appendChild(messageBox('No listings came back', 'The part of the area the listings service answered for had no homes in this price range, and the rest could not be searched. Try again in a minute.'))
       } else if (fetched === 0) {
         root.appendChild(messageBox('No listings came back', 'The listings source had nothing for this area and price range, so no filter here removed anything. A wider area or a different price is the quickest way to see results.'))
@@ -1154,11 +1162,12 @@
     return lines.some(l => /for rent/i.test(l))
   }
 
-  function renderSearchHeader(sc, rent, shown, partial) {
+  function renderSearchHeader(sc, rent, shown, partial, capNothingSaved) {
     const total = isNum(sc.total_found) ? sc.total_found : shown
     const what = rent ? 'for rent' : 'for sale'
     let title
-    if (total === 0) title = partial ? 'No homes ' + what + ' in the part that was searched' : 'No homes ' + what + ' matched'
+    if (capNothingSaved) title = 'Nothing could be searched'
+    else if (total === 0) title = partial ? 'No homes ' + what + ' in the part that was searched' : 'No homes ' + what + ' matched'
     else if (shown < total) title = 'Top ' + count.format(shown) + ' of ' + plural(total, 'home', 'homes') + ' ' + what
     else title = plural(total, 'home', 'homes') + ' ' + what
     // The server's count sentence, word for word: the model is told to say the same numbers.

@@ -62,12 +62,23 @@ export function isCrimeOrSafetyCriterion(text: string): boolean {
   return CRIME.test(text) || SAFETY_AREA.test(text) || SAFETY_ALONE.test(text) || SAFE_AT_NIGHT.test(text)
 }
 
+// "Near the beach", "walking distance to the lake", "10 minutes from downtown": a wish about where
+// the home is relative to some place, not a feature of the listing.
+const PLACE_WISH = /\b(near|nearby|close to|walk(ing distance)? (to|from)|steps (to|from)|minutes? (to|from)|(blocks?|miles?|mi|km) (to|from|of))\b/i
+
+/** Reason for a place-based wish that is not one of the kinds of place the map checks measure. */
+export const PLACE_UNVERIFIED_REASON
+  = 'This server has map data only for parks, playgrounds, grocery stores, transit stops, schools, hospitals, pharmacies, '
+    + 'libraries and gyms, so the distance to this kind of place could not be checked. Check a map.'
+
 /**
  * The unverified reason for a free-text criterion when it is not the generic one: crime and safety
- * get their own, so the user hears why and where to look. Passed to the core's `runSearch`.
+ * get their own, so the user hears why and where to look, and so do wishes to be near a kind of
+ * place the map data does not hold. Passed to the core's `runSearch`.
  */
 export function freeTextReason(text: string): string | undefined {
-  return isCrimeOrSafetyCriterion(text) ? SAFETY_UNVERIFIED_REASON : undefined
+  if (isCrimeOrSafetyCriterion(text)) return SAFETY_UNVERIFIED_REASON
+  return PLACE_WISH.test(text) ? PLACE_UNVERIFIED_REASON : undefined
 }
 
 /** Returns why the search must not run as asked, or null when it may run. */

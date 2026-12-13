@@ -8,6 +8,7 @@ import {
   type BBox,
   type LatLon
 } from './geo.js'
+import { MAX_NEAR_MILES } from '../core/schema.js'
 import { PLACE_KIND_INFO, type PlaceKind } from './kinds.js'
 import type { PlacesDb } from './placesDb.js'
 import {
@@ -23,11 +24,14 @@ import {
 // this server's disk (src/enrich/placesDb.ts). Distances are straight-line, to the place itself:
 // 0 inside a park's or school's grounds, else to its outline; to the point for places mapped as one.
 
-/** Distances searched are clamped to this range, in miles. */
+/**
+ * Distances searched are clamped to this range, in miles. The top is the largest distance a search
+ * may ask for, so a home is never marked as failing a distance that was not measured.
+ */
 export const MIN_SEARCH_MILES = 0.25
-export const MAX_SEARCH_MILES = 5
+export const MAX_SEARCH_MILES = MAX_NEAR_MILES
 /** The search grows through these radii (miles) up to the distance searched, stopping at a hit. */
-export const SEARCH_STEPS_MILES = [0.25, 0.5, 1, 2, 5] as const
+export const SEARCH_STEPS_MILES = [0.25, 0.5, 1, 2, 5, 10] as const
 
 /** Reason for homes not reached because the caller gave up (or the time ran out). */
 export const NOT_CHECKED_IN_TIME = 'map checks took too long; try again, or search a smaller area'

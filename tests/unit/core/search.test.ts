@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CAPPED_NOTICE,
+  CAP_REACHED_NOTHING_SAVED_SENTENCE,
   EMPTY_RESULT_NOTICE,
   NOT_MEASURED_REASON,
   NO_LISTINGS_NOTICE,
@@ -315,6 +316,19 @@ describe('runSearch: edges', () => {
     const { output } = runSearch({ criteria: base, listings: [] })
     expect(output.notices).toEqual([NO_LISTINGS_NOTICE])
     expect(output.notices).not.toContain(EMPTY_RESULT_NOTICE)
+  })
+
+  it('says only that the allowance is used up when the cap was reached and nothing was saved', () => {
+    const allowance = 'This server has used its listing-request allowance for now, so only saved listings could be searched.'
+    const { output } = runSearch({
+      criteria: base,
+      listings: [],
+      source: { capped: false, fromCache: false, dataAsOf: null, spendCapReached: true, notices: [allowance] }
+    })
+    expect(output.notices).toEqual([allowance])
+    expect(output.summary).toBe(CAP_REACHED_NOTHING_SAVED_SENTENCE)
+    expect(output.summary_instruction).toMatch(/do not suggest a wider area/)
+    expect(SearchHomesOutputSchema.safeParse(output).success).toBe(true)
   })
 
   it('adds notices for an empty result and a capped page, and copies source facts', () => {
