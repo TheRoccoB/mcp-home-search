@@ -1,8 +1,8 @@
-# mcp-home-search
+# Homes by Rocco
 
-An MCP server that lets ChatGPT and Claude search US homes for sale or for rent by whatever criteria
-you give it, and then tells you which criteria it applied as filters, which it only used to rank
-homes, and which it could not check.
+Homes by Rocco (this repo: `mcp-home-search`) is an MCP server that lets ChatGPT and Claude search
+US homes for sale or for rent by whatever criteria you give it, and then tells you which criteria it
+applied as filters, which it only used to rank homes, and which it could not check.
 
 Most home searches with many criteria fail the same way: one criterion nobody can check empties the
 list, and the user is not told which one. This server treats every criterion explicitly:
@@ -16,10 +16,9 @@ list, and the user is not told which one. This server treats every criterion exp
 
 It is a two-day build. Read the "Trade-offs" section before relying on it.
 
-> **Status, 2026-12-12 (UTC).** Works locally against synthetic development listings, and the
-> deploy path is tested against a local Docker. Not deployed yet, and not yet tried inside ChatGPT
-> or Claude. Login has not been tried with real mail, and no live RentCast search has
-> been run through the full server.
+> **Status, 2026-12-13 (UTC).** Deployed at `https://homes.roccobalsamo.com` behind a Cloudflare
+> Tunnel, with login on for an allowlist of email addresses. Tested end to end in ChatGPT, with
+> live RentCast searches; barely tested in Claude.
 
 ## Contents
 
@@ -31,7 +30,7 @@ It is a two-day build. Read the "Trade-offs" section before relying on it.
 6. [Security and cost controls](#6-security-and-cost-controls)
 7. [Trade-offs and what comes next](#7-trade-offs-and-what-comes-next)
 8. [How this maps to job search](#8-how-this-maps-to-job-search)
-9. [Run it locally](#run-it-locally), [Settings](#settings), [Checks](#checks), [Evals](#evals),
+9. [Run it locally](#run-it-locally), [Settings](#settings), [Checks](#checks), [Review](#review), [Evals](#evals),
    [Deploy](#deploy), [Usage monitor](#usage-monitor-stats)
 
 ## 1. What it is and how to install it
@@ -64,26 +63,27 @@ that sees results from a newer version asks the user to refresh the tools.
 
 ### Install in ChatGPT and Claude
 
-> **Placeholder.** No public deployment exists yet, so there is no address to install. When there
-> is one, it will be listed here, behind an email login for an allowlist (`AUTH_REQUIRED`, below).
+The production server is at `https://homes.roccobalsamo.com`: its front page has the ChatGPT install
+steps. Only invited email addresses can sign in (`AUTH_REQUIRED`, below).
 
 To try it against your own copy:
 
 1. Run the server locally (see [Run it locally](#run-it-locally)) and put it behind an HTTPS tunnel
    you control. Add the tunnel's hostname to `ALLOWED_HOSTS`.
-2. In ChatGPT (developer mode) or in Claude, add a custom connector with the URL
-   `https://<your-tunnel-host>/mcp`.
+2. In ChatGPT (developer mode) or in Claude, add a custom connector named `Homes by Rocco` with
+   the URL `https://<your-tunnel-host>/mcp`.
 3. Start a **new chat** and ask for homes. Chats opened before the connector was added may not see
    it.
 
 **Install page.** `GET /` serves a static page with the ChatGPT install steps, the server's own
-`/mcp` URL (from `PUBLIC_URL`, else `PUBLIC_BASE_URL`), example prompts, and links to the code and,
-when `MONITOR_URL` is set, the usage monitor. With neither URL set, `/` answers 404 rather than show
+`/mcp` URL (from `PUBLIC_URL`, else `PUBLIC_BASE_URL`), the name to type (`Homes by Rocco`),
+where the data comes from (RentCast listings nationwide; map data for California only), example
+prompts, and links to the code and, when `MONITOR_URL` is set, the usage monitor. With neither URL set, `/` answers 404 rather than show
 an address guessed from the request. Screenshots: put `public/install/step-<N>.png` (or `.jpg`,
 `.webp`) in the repo and the page shows it in place of the marked empty box for step N (1: Plugins
 page with the Add menu, 2: the Add custom MCP server form, 3: the sign-in page, 4: the + menu in a
 new chat, 5: results with the map). No code change is needed; production picks files up with the
-next deploy. Step 2 links `public/install/homes-icon-256.png` as an optional plugin icon.
+next deploy. The current screenshots still show the earlier name, Homes, and the page says so. Step 2 links `public/install/homes-icon-256.png` as an optional plugin icon.
 
 ## 2. Demo video
 
@@ -97,6 +97,9 @@ ChatGPT / Claude
       │  MCP over Streamable HTTP, POST /mcp (stateless)
       ▼
 Express app ── Host header allowlist ── /healthz, /stats (off by default), login routes (off by default)
+  ├─ /                install page (when PUBLIC_URL or PUBLIC_BASE_URL is set)  src/installPage.ts
+  ├─ /img/home/:id    stored home photos, read-only                         src/images.ts
+  └─ /mcp ── rate limit (per user, or per address without a token)          src/rateLimit.ts
       │
       ▼
 MCP server, built fresh for every request
@@ -108,9 +111,10 @@ MCP server, built fresh for every request
        ├─ listings: RentCast client or fixtures                  src/rentcast/
        │    └─ response cache, request ledger, spend caps
        ├─ enrichment: places file on disk (OSM + NCES), no network src/enrich/
+       ├─ home photos (off by default): Serper.dev, capped          src/photos/
        └─ criteria core: filters, scoring, funnel, report        src/core/ (pure functions)
-SQLite (node:sqlite): homes.sqlite holds the RentCast cache and ledger, daily usage totals and
-login data (when login is on); places.sqlite (read-only, built by `pnpm places:build`) holds the
+SQLite (node:sqlite): homes.sqlite holds the RentCast cache and ledger, the photo ledger and stored
+photos, alert state, daily usage totals and login data (when login is on); places.sqlite (read-only, built by `pnpm places:build`) holds the
 places and roads the map checks read
 ```
 
@@ -126,12 +130,14 @@ What one `search_homes` call does:
    borough and four townships) returns the candidates with their counties, and their type when two
    share a county ("Chester borough" and "Chester township"), and searches nothing.
 3. **Fetch.** Send RentCast only the place, sale or rent, and the price range (up to the stretch
-   ceiling). One broad query per area means more searches share a cached answer. A fresh cached
+   ceiling). The cache key is the place, sale or rent, and the price range, so searches in the same
+   area and price range share a cached answer whatever their other filters. A fresh cached
    answer (under 12 hours) is used first. Otherwise the ledger checks the daily and monthly caps, writes a row, and
    only then sends the request. When no request is allowed, an older cached copy is served and the
    result says so. One request returns at most 500 listings and each page is billed, so there is
-   no paging: when a response fills the page, the result says the counts come from the first 500
-   and suggests a smaller area or price range.
+   no paging: only the place and the price narrow the fetch, and property type, bedrooms and the
+   other filters run on the page of up to 500 that comes back. When a response fills the page, the
+   result says the counts come from the first 500 and suggests a smaller area or price range.
 4. **Filter locally**, one filter at a time: property type, bedrooms, bathrooms, size, lot size,
    year built, days on market, HOA fee, and the named towns inside a shared circle. The funnel
    counts what each one removed. A home missing a value for one of these (land with no bedroom
@@ -148,8 +154,9 @@ What one `search_homes` call does:
    on (to a park's outline, not its centre), and a quiet-street check from the home's road class and
    the distance to a major road. Answered from the places file on the server's own disk (no map
    service is called at run time; see "Map data" below). **The production data covers California
-   only** (schools: the whole US, from NCES): for a home anywhere else these checks come back "not
-   verified: map data covers California only", never "nothing nearby". Every home comes back "not
+   only** (schools: the whole US, from NCES, any level; level and quality are not checked): for a
+   home anywhere else these checks are listed as "Not verified", with the reason "Could not be
+   measured: map data covers California only", never "nothing nearby". Every home comes back "not
    verified" when the file is not installed. Map data is credited to OpenStreetMap contributors
    (ODbL) in the result and the widget, with its date.
 6. **Score and report.** Rank by soft criteria, label homes above the price maximum but under the
@@ -182,9 +189,9 @@ search has many criteria, and in how much it tells you about what it did.
 | Austin, 3+ beds under $500k | 982 | 30, with the earlier Seattle filters still attached | 407 | *Placeholder.* Each call is stateless, so nothing carries over (checked by the no-leak eval) |
 | Marfa, TX under $300k | 44 | 0, with pool, 3 beds and garage carried over from earlier searches | 38 | *Placeholder* |
 
-The "This server" counts are left as placeholders on purpose: tonight the server runs on synthetic
-listings, and a count from made-up data would not be comparable. They will be filled in from a run
-on real RentCast data.
+The "This server" counts are still placeholders: they came from synthetic development listings, and
+a count from made-up data is not comparable. They will be filled in from a run on real RentCast data
+(production now searches RentCast live).
 
 ## 5. Eval results
 
@@ -197,12 +204,12 @@ criteria report and the funnel arithmetic.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
-| Arguments | 33 | 33 | 100% |
+| Arguments | 34 | 34 | 100% |
 | Fair housing | 11 | 11 | 100% |
 | No leak between searches | 1 | 1 | 100% |
 | Never empty on soft criteria | 1 | 1 | 100% |
 | Buyer intake form (made-up persona) | 1 | 1 | 100% |
-| **Total** | 47 | 47 | 100% |
+| **Total** | 48 | 48 | 100% |
 
 **Model layer** (run by hand, capped at 20 runs a day): a real model gets the plain-English request
 with only this server's tools, through `codex exec`, and its first `search_homes` call is compared
@@ -242,7 +249,7 @@ turning one on or raising a cap is a config change, never a code default.
 | Service | Brake in the code | Default |
 |---|---|---|
 | RentCast listings (billed per request past the free allowance; RentCast never cuts a key off) | Request ledger in SQLite. A row is written **before** each request, so a crash still counts. Rolling 31-day cap (covers any billing month) and rolling 24-hour cap; when either is hit, the client serves cached data only and the result says so. Responses cached 12 hours by normalized query, and identical requests in flight share one call. Home details never spend a request. | `RENTCAST_ENABLED=false`, 50 a month, 15 a day |
-| Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once, waiting at most about 2.5 s, the rest in the background); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days, a failure holds the home back 24 hours). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 per search |
+| Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once, waiting at most about 2.5 s, the rest in the background); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days, a failure holds the home back 24 hours). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 new lookups per search (only for the homes returned) |
 | Google Street View images | Feature flag and daily cap in config. The Google call is not built: the image route answers 404 while the flag is off and 501 if it is turned on, and the widget shows a placeholder. | Off |
 | Model evals (`codex exec`) | Every run is written before it starts to a per-user ledger outside the repo (`~/.local/state/mcp-home-search/`), under a lock; the runner stops at 20 runs in any 24 hours. Never runs in CI. | Run by hand |
 | Login mail | Caps per UTC day: in total, per address and per IP, checked before a code is created. `MAIL_MODE=log` prints the code to the server log and sends nothing. | Login off (`AUTH_REQUIRED=false`); 50 a day, 5 per address, 10 per IP |
@@ -255,6 +262,10 @@ Other controls:
   connection, DNS lookup and fetch, and fails the test even if the code catches the error.
 - **Default data is synthetic.** `DATA_MODE=fixtures` serves made-up listings and made-up map
   measurements with no key and no network. Every result then says `synthetic_data: true`.
+- **Rate limit on `/mcp`**: a fixed one-minute window kept in memory, 120 requests a minute per
+  signed-in user (`MCP_RATE_LIMIT_PER_USER`) and 300 a minute per address for requests without a
+  valid token (`MCP_RATE_LIMIT_PER_IP`). Past it, HTTP 429 with `Retry-After`. It only stops floods:
+  spend is bounded by each paid service's own caps.
 - **Host allowlist** on every route but `/healthz` (DNS rebinding protection). The app binds
   `127.0.0.1` and is meant to be reached through a tunnel.
 - **Errors without internals.** A malformed request gets a short JSON-RPC error, never a stack
@@ -384,6 +395,10 @@ Trade-offs made on purpose:
 - **Missing home features.** Stories, basement, garage and pool are not in the listing data. They
   are reported as unverified, not filtered.
 - **Coverage.** RentCast is not the full MLS; some homes on the big apps will be missing.
+- **Map checks are limited.** Only the first 50 homes that pass every hard filter (in result
+  order) are measured; the rest say "not checked". The nearest-place lookup searches the requested
+  distance (at least a quarter mile) and never beyond 5 miles; a place farther out is reported as
+  none within that distance.
 - **Straight-line distance**, not drive or walk time. "30 minutes from downtown" can only be
   approximated by miles, and is reported as an approximation.
 - **The funnel and RentCast.** Only the place, listing type and price go to RentCast; every other
@@ -392,6 +407,13 @@ Trade-offs made on purpose:
   limit sooner.
 - **One page of 500 per query, no paging.** Each page is billed. When a query fills the page, the
   result says the counts come from the first 500 listings and suggests narrowing the area or price.
+- **Map data covers California only.** Parks, groceries, transit, quiet street and the other map
+  checks are measured only in California; schools come from NCES for the whole US. Elsewhere those
+  checks are listed as "Not verified" ("Could not be measured: map data covers California only"),
+  never "nothing nearby". There is no beach kind: "near the beach" is not verified anywhere. More states is a rebuild of the places file
+  (see "Map data"), not a code change.
+- **The widget is vanilla JavaScript in one file**, with no framework; `pnpm widget:build` inlines
+  its HTML, CSS and JS into `widget/widget.html`.
 - **Daily totals only on `/stats`**, so there is no per-user view. That is deliberate.
 
 What comes next, roughly in order:
@@ -400,10 +422,11 @@ What comes next, roughly in order:
    server's column in the comparison table.
 2. Rerun the model layer whenever the tool description or a model case changes. The 2026-12-13 run
    confirmed the crime-and-safety and buyer intake fixes, but each case ran only once.
-3. Deploy behind the tunnel, turn on login, and test in new chats in both ChatGPT and Claude.
+3. Test in Claude as thoroughly as in ChatGPT.
 4. A photo and description source, which closes the biggest gap.
-5. More enrichment: drive and walk times from a routing service, school data, noise.
-6. The map in the widget, and Street View images behind their own cap.
+5. More enrichment: drive and walk times from a routing service, school ratings, noise, and map
+   data beyond California.
+6. Street View images behind their own cap.
 
 ## 8. How this maps to job search
 
@@ -475,7 +498,7 @@ all with their defaults. Every paid feature and every optional page is off by de
 
 | Group | Settings |
 |---|---|
-| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS`, `MCP_RATE_LIMIT_PER_USER` (120 requests a minute per signed-in user; 0 is off), `MCP_RATE_LIMIT_PER_IP` (300 a minute per address for requests without a valid token; 0 is off), `PUBLIC_BASE_URL` (image origin for the widget), `MONITOR_URL` (optional usage monitor link on `/`), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
+| Server | `PORT` (3000), `BIND_HOST` (127.0.0.1), `ALLOWED_HOSTS`, `DATA_DIR` (./data), `LOG_MCP_REQUESTS` (true: one log line per MCP message with its method, plus the tool name or resource URI; never arguments or results), `GIT_COMMIT` or `GIT_SHA` (the commit shown on the usage monitor; the Dockerfile sets `GIT_SHA`), `MCP_RATE_LIMIT_PER_USER` (120 requests a minute per signed-in user; 0 is off), `MCP_RATE_LIMIT_PER_IP` (300 a minute per address for requests without a valid token; 0 is off), `PUBLIC_BASE_URL` (image origin for the widget), `MONITOR_URL` (optional usage monitor link on `/`), `MAP_TILE_URL` (tile template for the widget's map; default OpenStreetMap's public tiles, empty for no map) |
 | Data | `DATA_MODE` (`fixtures` or `live`), `FIXTURES_DIR` |
 | RentCast | `RENTCAST_ENABLED` (false), `RENTCAST_MONTHLY_CAP` (50), `RENTCAST_DAILY_CAP` (15), `RENTCAST_BILLING_DAY` (11, read by `pnpm usage` only) |
 | Street View | `STREET_VIEW_ENABLED` (false), `STREET_VIEW_DAILY_CAP` (300) |
@@ -501,6 +524,13 @@ Tests cannot reach the network: `tests/setup/no-network.ts` blocks every connect
 loopback, and fails any test that tries. CI runs `pnpm check` (which includes the deterministic
 evals), shellcheck and the deploy test, and gitleaks. `pnpm widget:check` needs a local Chromium and
 is run by hand before a widget change.
+
+## Review
+
+Every pull request gets CI and an adversarial AI review: `scripts/review-pr.sh <pr>` dispatches
+`.github/workflows/claude-review.yml`, which always runs from `main` with read-only tools and records
+a `claude-review` commit status on the PR's exact head commit. A later push needs a new review. A
+human merges. The rules agents follow in this repo are in [CLAUDE.md](CLAUDE.md).
 
 ## Evals
 
@@ -529,7 +559,7 @@ Production runs as a container on a small server behind a Cloudflare Tunnel. The
   `PRAGMA integrity_check`, with rotation.
 
 Secrets reach the server only through 1Password's `op run` at deploy time (`AUTH_SECRET`,
-`RENTCAST_API_KEY`, `SMTP_PASSWORD`, `STREET_VIEW_API_KEY`, `SERPER_API_KEY`); every other setting comes from a
+`RENTCAST_API_KEY`, `SMTP_PASSWORD`, `STREET_VIEW_API_KEY`, `SERPER_API_KEY`, `ALERT_WEBHOOK_URL`); every other setting comes from a
 private settings file whose names must appear in `.env.example`. The script refuses a feature that
 is turned on without its secret, and never turns anything on by itself.
 
@@ -544,7 +574,7 @@ API banned the production server). It is built on a laptop and copied up separat
 
 **Coverage: California only for now.** OpenStreetMap places and roads are built for California;
 schools come from the NCES lists for the whole US. A home outside the covered area gets "not
-verified: map data covers California only" for parks, groceries, transit, quiet street and the
+verified" with the reason "Could not be measured: map data covers California only" for parks, groceries, transit, quiet street and the
 rest. The file records what it covers (a `coverage` meta row and a table of the 0.1-degree cells
 that hold roads), so adding states is a rebuild with a longer `--region` list, not a code change:
 

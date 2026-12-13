@@ -249,9 +249,9 @@ export function renderStatsPage(s: StatsSnapshot): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="${m.refreshSeconds}">
-<meta name="robots" content="noindex"><title>Home search: usage monitor</title><style>${STYLE}</style></head>
+<meta name="robots" content="noindex"><title>Homes by Rocco: usage monitor</title><style>${STYLE}</style></head>
 <body><main>
-<h1>Home search: usage monitor</h1>
+<h1>Homes by Rocco: usage monitor</h1>
 <p class="muted">Generated ${escapeHtml(s.generatedAt.replace('T', ' ').slice(0, 19))} UTC · refreshes every ${m.refreshSeconds} s · data mode <code>${s.dataMode}</code> · commit <code>${m.commit ? escapeHtml(m.commit.slice(0, 12)) : 'unknown'}</code> · <a href="/stats.json">JSON</a></p>
 <h2>Limits</h2>
 ${limitsSection(s)}

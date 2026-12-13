@@ -47,7 +47,7 @@ export function alertMessage(limit: LimitView, threshold: Threshold): string {
   const pct = limit.cap > 0 ? Math.round((limit.used / limit.cap) * 100) : 100
   const head = threshold === 100 ? 'Limit reached' : 'Warning: 80% of a limit used'
   const tail = threshold === 100 ? `Users now see: ${limit.whenReached}` : `At the limit: ${limit.whenReached}`
-  return `[Home search] ${head}. ${limit.label}, ${limit.windowLabel}: ${limit.used} of ${limit.cap} (${pct}%), cap ${limit.setting}. ${tail}`
+  return `[Homes by Rocco] ${head}. ${limit.label}, ${limit.windowLabel}: ${limit.used} of ${limit.cap} (${pct}%), cap ${limit.setting}. ${tail}`
 }
 
 export class UsageAlerts {

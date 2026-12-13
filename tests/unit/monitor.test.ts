@@ -289,7 +289,7 @@ describe('the monitor host', () => {
     const base = await serve({})
     const page = await hostRequest(base, '/stats', { host: MONITOR, headers: { [ACCESS_HEADER]: accessToken() } })
     expect(page.status).toBe(200)
-    expect(page.body).toContain('Home search: usage monitor')
+    expect(page.body).toContain('Homes by Rocco: usage monitor')
     const json = await hostRequest(base, '/stats.json', { host: `${MONITOR}:443`, headers: { [ACCESS_HEADER]: accessToken() } })
     expect(json.status).toBe(200)
     expect(json.headers['content-type']).toContain('application/json')

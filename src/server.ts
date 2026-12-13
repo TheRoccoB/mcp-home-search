@@ -18,7 +18,7 @@ import { mcpRateLimits } from './rateLimit.js'
 import { createServices, type AppServices } from './search/index.js'
 import { registerMonitorHostGate, registerStatsRoute, type StatsRouteOptions, type StatsSources } from './stats/index.js'
 import { registerTools, type ToolBuildInfo } from './tools/index.js'
-import { SERVER_NAME, SERVER_VERSION } from './version.js'
+import { SERVER_NAME, SERVER_TITLE, SERVER_VERSION } from './version.js'
 import { registerWidget, widgetCsp } from './widget.js'
 
 // A fresh MCP server per request: the server is stateless, so nothing from one call can leak
@@ -26,7 +26,7 @@ import { registerWidget, widgetCsp } from './widget.js'
 // `toolMeta` is added to every tool's _meta (the OAuth securitySchemes while discovery is open).
 // `build.commit` is the server's short commit hash (config.commit), shown small in the widget.
 export function buildMcpServer(services: AppServices, toolMeta: Record<string, unknown> = {}, build: ToolBuildInfo = {}): McpServer {
-  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION })
+  const server = new McpServer({ name: SERVER_NAME, title: SERVER_TITLE, version: SERVER_VERSION })
   registerWidget(server, widgetCsp({ imageOrigin: services.imageBaseUrl, mapTileUrl: services.mapTileUrl ?? null }))
   registerTools(server, services, toolMeta, build)
   return server

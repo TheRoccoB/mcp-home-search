@@ -117,6 +117,7 @@ describe('MCP over Streamable HTTP', () => {
     const client = await connect()
     try {
       expect(client.getServerVersion()?.name).toBe('mcp-home-search')
+      expect(client.getServerVersion()?.title).toBe('Homes by Rocco')
       const { tools } = await client.listTools()
       expect(tools.map(t => t.name).sort()).toEqual(['estimate_payment', 'get_home_details', 'search_homes'])
       const search = tools.find(tool => tool.name === 'search_homes')

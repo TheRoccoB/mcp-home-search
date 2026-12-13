@@ -41,7 +41,7 @@ async function browserLogin(server: AuthTestServer, authorizationUrl: URL, email
   expect(loginUrl.pathname).toBe('/login')
   const page = await browser.get(loginUrl)
   expect(page.status).toBe(200)
-  expect(await page.text()).toContain('Log in to homes search')
+  expect(await page.text()).toContain('Log in to Homes by Rocco')
 
   const send = await browser.postJson('/api/auth/email-otp/send-verification-otp', { email, type: 'sign-in' })
   expect(send.status).toBe(200)

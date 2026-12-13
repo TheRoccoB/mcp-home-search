@@ -170,7 +170,7 @@ export function requireAccessTokenExceptDiscovery(runtime: AuthRuntime, challeng
         jsonrpc: '2.0',
         id,
         result: {
-          content: [{ type: 'text', text: 'Sign in to use Homes: only invited email addresses can use it.' }],
+          content: [{ type: 'text', text: 'Sign in to use Homes by Rocco: only invited email addresses can use it.' }],
           _meta: { 'mcp/www_authenticate': [value] },
           isError: true
         }

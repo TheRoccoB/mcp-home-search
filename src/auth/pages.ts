@@ -47,7 +47,7 @@ ${body}
 }
 
 export function loginPageHtml(): string {
-  return page('Log in', 'login', `<h1>Log in to homes search</h1>
+  return page('Log in', 'login', `<h1>Log in to Homes by Rocco</h1>
 <p class="note">Only invited addresses can log in. We email you a 6-digit code.</p>
 <form id="email-form">
   <label for="email">Email address</label>
@@ -64,7 +64,7 @@ export function loginPageHtml(): string {
 }
 
 export function consentPageHtml(): string {
-  return page('Allow access', 'consent', `<h1>Allow <span id="client-name">this app</span> to use homes search?</h1>
+  return page('Allow access', 'consent', `<h1>Allow <span id="client-name">this app</span> to use Homes by Rocco?</h1>
 <p>It will be able to search homes and estimate payments for you, and see the email address you log in with.</p>
 <p class="note">After you allow it, you are sent back to <strong id="redirect-host">the app</strong>.</p>
 <p class="note" id="loopback-warning" hidden>This app runs on your own computer. Only allow it if you just started connecting it yourself.</p>
