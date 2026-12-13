@@ -873,6 +873,27 @@ async function main(): Promise<void> {
       }
     }
 
+    // The listing allowance is used up and nothing was saved: only the allowance message.
+    for (const width of WIDTHS) {
+      const where = `cap-nothing-saved ${width}px`
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'cap-nothing-saved' }, width, errors)
+      try {
+        await waitRendered(frame)
+        const text = await frame.evaluate(() => document.getElementById('app')?.textContent ?? '')
+        const said = (text.match(/allowance/gi) ?? []).length
+        if (!/Listing allowance used up/.test(text)) fail(where, `no allowance message: "${text.slice(0, 200)}"`)
+        else ok(where, 'says the listing allowance is used up')
+        if (/wider area|No listings came back|listings source had nothing/i.test(text)) fail(where, `also says to widen the area: "${text.slice(0, 300)}"`)
+        else ok(where, 'no advice to widen the area')
+        if (said > 3) fail(where, `the allowance is said ${said} times`)
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
     // It failed for one of two cities: the homes that came back, with a partial-results line.
     {
       const where = 'source-partial'
@@ -978,7 +999,7 @@ async function main(): Promise<void> {
             const el = document.querySelector('#app > .update-notice')
             return { text: el?.textContent ?? null, first: document.getElementById('app')?.firstElementChild === el }
           })
-          if (!notice.text || !/newer version of this view/.test(notice.text) || !/Refresh tools/.test(notice.text)) fail(where, `notice is ${JSON.stringify(notice.text)}`)
+          if (!notice.text || !/newer version of this view/.test(notice.text) || !/Homes by Rocco and press Refresh tools/.test(notice.text)) fail(where, `notice is ${JSON.stringify(notice.text)}`)
           else if (!notice.first) fail(where, 'the notice is not at the top')
           else ok(where, 'says a newer version is available, at the top, when the server names a newer one')
           await commonChecks(where, page, frame, theme, errors)

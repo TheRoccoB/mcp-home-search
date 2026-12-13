@@ -418,8 +418,13 @@ export interface MatchSummaryOptions {
   split?: TownSplit
   /** True when the listings service did not answer for part of the area. */
   partial?: boolean
+  /** True when nothing was fetched because the listing-request allowance is used up and nothing was saved. */
+  capReachedNothingSaved?: boolean
 }
 
+/** The match sentence when the allowance is used up and no saved listings cover the search. */
+export const CAP_REACHED_NOTHING_SAVED_SENTENCE
+  = 'No homes could be searched: this server has used its listing-request allowance for now and has no saved listings for this search.'
 /** Added to the sentence when part of the area could not be searched. */
 export const PARTIAL_SENTENCE = 'These results are partial: the listings service did not answer for part of the area.'
 
@@ -440,7 +445,11 @@ export function matchSummary(
   const homes = (x: number) => `${n(x)} ${x === 1 ? 'home' : 'homes'}`
   const instruction: string[] = []
   let sentence: string
-  if (totalFound === 0) {
+  if (totalFound === 0 && options.capReachedNothingSaved) {
+    sentence = CAP_REACHED_NOTHING_SAVED_SENTENCE
+    instruction.push('Say that this server has used its listing allowance for now and has no saved listings for this search, so it could not search; '
+      + 'do not say there are no homes here and do not suggest a wider area. Suggest trying again later.')
+  } else if (totalFound === 0) {
     sentence = options.partial
       ? `No homes ${what} matched every filter in the part of the area that could be searched.`
       : `No homes ${what} matched every filter.`
@@ -515,8 +524,14 @@ export function runSearch(input: RunSearchInput): RunSearchResult {
   const capped = input.source?.capped ?? false
   const notices = [...(input.source?.notices ?? [])]
   if (capped) notices.push(CAPPED_NOTICE)
-  if (fetched.length === 0) notices.push(NO_LISTINGS_NOTICE)
-  else if (kept.length === 0) notices.push(EMPTY_RESULT_NOTICE)
+  // With the allowance used up and nothing saved, an empty fetch says nothing about the market:
+  // the allowance notice is the whole story, not "try a wider area".
+  const capReachedNothingSaved = fetched.length === 0 && (input.source?.spendCapReached ?? false)
+  if (fetched.length === 0) {
+    if (!capReachedNothingSaved) notices.push(NO_LISTINGS_NOTICE)
+  } else if (kept.length === 0) {
+    notices.push(EMPTY_RESULT_NOTICE)
+  }
 
   const towns = input.namedTowns ?? []
   const split: TownSplit | undefined = towns.length > 0
@@ -528,7 +543,8 @@ export function runSearch(input: RunSearchInput): RunSearchResult {
     : undefined
   const summary = matchSummary(kept.length, returned.length, criteria.listing_type, {
     ...(split ? { split } : {}),
-    partial: input.source?.partial ?? false
+    partial: input.source?.partial ?? false,
+    capReachedNothingSaved
   })
 
   const output: SearchHomesOutput = {

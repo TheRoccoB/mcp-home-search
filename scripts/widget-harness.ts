@@ -138,6 +138,12 @@ export const SCENARIOS: Record<string, Scenario> = {
     tool: 'search_homes',
     args: twoCities,
     options: { listings: 'partial' }
+  },
+  'cap-nothing-saved': {
+    title: 'Listing allowance used up, nothing saved',
+    tool: 'search_homes',
+    args: seattleFive,
+    options: { listings: 'cap' }
   }
 }
 
@@ -172,9 +178,10 @@ export interface HarnessOptions {
   commit: string | null
   /**
    * ok: the fixtures answer; fail: every listings request fails, as when RentCast times out;
-   * partial: the first request of each search answers and the rest fail.
+   * partial: the first request of each search answers and the rest fail; cap: every request is
+   * refused at the monthly cap with nothing saved.
    */
-  listings: 'ok' | 'fail' | 'partial'
+  listings: 'ok' | 'fail' | 'partial' | 'cap'
 }
 
 function parseOptions(q: Record<string, unknown>): HarnessOptions {
@@ -182,7 +189,7 @@ function parseOptions(q: Record<string, unknown>): HarnessOptions {
   const on = (v: unknown) => v === '1' || v === 'true' || v === true
   const serverVersion = q.server_version === 'newer' || q.server_version === 'older' || q.server_version === 'none' ? q.server_version : 'same'
   const commit = typeof q.commit === 'string' && /^[0-9a-f]{7,40}$/i.test(q.commit) ? q.commit : null
-  const listings = q.listings === 'fail' || q.listings === 'partial' ? q.listings : 'ok'
+  const listings = q.listings === 'fail' || q.listings === 'partial' || q.listings === 'cap' ? q.listings : 'ok'
   return { images, photos: on(q.photos), osm: on(q.osm), capped: on(q.capped), map: q.map === 'off' || q.map === 'broken' ? q.map : 'on', serverVersion, commit, listings }
 }
 
@@ -200,6 +207,11 @@ function failedSearch(query: Parameters<ListingSource['search']>[0]): Awaited<Re
     error: 'RentCast request timed out (harness)',
     budget: null
   }
+}
+
+/** A listings answer refused at the monthly cap with nothing saved, as RentCastClient gives. */
+function cappedSearch(query: Parameters<ListingSource['search']>[0]): Awaited<ReturnType<ListingSource['search']>> {
+  return { ...failedSearch(query), queryKey: 'harness-capped', error: null, refused: { reason: 'monthly-cap', message: 'monthly cap reached (harness)' } }
 }
 
 const HANDSHAKE_LINE = 'const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }'
@@ -284,6 +296,7 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
     const listings: ListingSource = {
       search: async (q) => {
         calls++
+        if (options.listings === 'cap') return cappedSearch(q)
         if (options.listings === 'fail' || (options.listings === 'partial' && calls > 1)) return failedSearch(q)
         const r = await base.listings.search(q)
         return options.capped ? { ...r, fullPage: true } : r

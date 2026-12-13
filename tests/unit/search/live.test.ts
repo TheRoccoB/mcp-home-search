@@ -4,7 +4,7 @@
 // is ever called (the fetch stub refuses anything but RentCast).
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../../../src/config.js'
-import { CAPPED_NOTICE, SOURCE_PAGE_LIMIT, type SearchHomesInput } from '../../../src/core/index.js'
+import { CAPPED_NOTICE, CAP_REACHED_NOTHING_SAVED_SENTENCE, SOURCE_PAGE_LIMIT, type SearchHomesInput } from '../../../src/core/index.js'
 import { RENTCAST_MAX_LIMIT, loadFixtures } from '../../../src/rentcast/index.js'
 import { getHomeDetails, liveServices, searchHomes, toEnrichmentData } from '../../../src/search/index.js'
 import { Storage } from '../../../src/storage/index.js'
@@ -110,6 +110,11 @@ describe('live data mode', () => {
     expect(calls).toHaveLength(1)
     expect(other.spend_cap_reached).toBe(true)
     expect(other.notices?.join(' ')).toMatch(/allowance/)
+    // Nothing was saved for Boise: only the allowance message, never "try a wider area".
+    expect(other.funnel?.fetched).toBe(0)
+    expect(other.notices).toHaveLength(1)
+    expect(other.notices?.join(' ')).not.toMatch(/wider area/)
+    expect(other.summary).toBe(CAP_REACHED_NOTHING_SAVED_SENTENCE)
   })
 })
 
