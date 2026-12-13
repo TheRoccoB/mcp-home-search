@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeCriteria, type SearchHomesInput } from '../../../src/core/index.js'
+import { milesBetween, normalizeCriteria, type SearchHomesInput } from '../../../src/core/index.js'
 import { normalizeQuery, queryKey } from '../../../src/rentcast/index.js'
-import { FAMILY_QUESTION_MESSAGE, SAFETY_UNVERIFIED_REASON, buildListingQueries, freeTextReason, isCrimeOrSafetyCriterion, planLocations, screenSearch } from '../../../src/search/index.js'
+import { FAMILY_QUESTION_MESSAGE, SAFETY_UNVERIFIED_REASON, TOWN_DISTANCE_NOTICE, buildListingQueries, freeTextReason, isCrimeOrSafetyCriterion, planLocations, screenSearch } from '../../../src/search/index.js'
 
 const base = { listing_type: 'sale', mentioned_protected_characteristics: [] } as const
 
@@ -20,7 +20,8 @@ describe('planLocations', () => {
     if (plan.status !== 'planned') throw new Error(plan.message)
     expect(plan.searches).toHaveLength(1)
     expect(plan.searches[0]?.kind).toBe('radius')
-    expect(plan.areas?.map(a => a.label)).toEqual(['Hamilton township, Mercer County, NJ'])
+    expect(plan.areas?.map(a => a.label)).toEqual([expect.stringMatching(/^within [\d.]+ mi of Hamilton township, Mercer County, NJ$/)])
+    expect(plan.notices).toContain(TOWN_DISTANCE_NOTICE)
     expect(plan.townsCheckedLocally).toBe(true)
   })
 
@@ -33,11 +34,27 @@ describe('planLocations', () => {
     if (plan.status !== 'planned') throw new Error(plan.message)
     expect(plan.searches).toHaveLength(1)
     expect(plan.searches[0]?.kind).toBe('radius')
-    expect(plan.areas?.map(a => a.label)).toEqual([
+    // Labelled as the distance check it is, not as the town's boundary.
+    expect(plan.areas?.map(a => a.label?.replace(/^within [\d.]+ mi of /, ''))).toEqual([
       'Hamilton township, Mercer County, NJ',
       'Lawrence township, Mercer County, NJ',
       'Ewing township, Mercer County, NJ'
     ])
+    expect(plan.areas?.every(a => a.label === `within ${a.radius_miles} mi of ${a.label?.replace(/^within [\d.]+ mi of /, '')}`)).toBe(true)
+  })
+
+  it('keeps a home by distance from a town centre, and says so: a point in north Oakland is within Berkeley\'s circle', () => {
+    const plan = planLocations([
+      { city: 'Berkeley', state: 'CA' },
+      { city: 'Albany', state: 'CA' },
+      { city: 'El Cerrito', state: 'CA', county: 'Contra Costa' }
+    ])
+    if (plan.status !== 'planned') throw new Error(plan.message)
+    const berkeley = plan.areas!.find(a => a.label?.endsWith('Berkeley city, Alameda County, CA'))!
+    expect(berkeley.label).toBe(`within ${berkeley.radius_miles} mi of Berkeley city, Alameda County, CA`)
+    // About 2.7 miles from the Census centre of Berkeley, inside Oakland's city limits (Rockridge).
+    expect(milesBetween(37.8527, -122.2510, berkeley.latitude, berkeley.longitude)).toBeLessThan(berkeley.radius_miles)
+    expect(plan.notices).toContain(TOWN_DISTANCE_NOTICE)
   })
 
   it('makes one request per town when towns are far apart', () => {
