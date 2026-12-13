@@ -176,6 +176,17 @@ button:focus-visible, .link-btn:focus-visible, summary:focus-visible {
 }
 .notices li + li { margin-top: 2px; }
 
+/* An older build than the server serves: the host has not refreshed its tool list. */
+.update-notice {
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  color: var(--fg);
+  font-size: 12px;
+}
+
 .panel {
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -471,6 +482,10 @@ th.num { text-align: right; }
   // late, and the widget connects whenever it does. These only change what the frame says while it
   // waits. The dev harness shortens them (scripts/widget-harness.ts) to test a late reply quickly.
   const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }
+  // The widget version this file was built as. pnpm widget:build replaces the placeholder with the
+  // number in widget/version.json; the unbuilt source parses as NaN and never shows the notice.
+  const BUILT_VERSION = parseInt('7', 10)
+  const UPDATE_NOTICE = 'A newer version of this view is available. In ChatGPT, open Plugins, choose Homes and press Refresh tools, then start a new chat. In other apps, remove and re-add the connector.'
 
   const PLACE_NAMES = {
     park: 'Park',
@@ -494,7 +509,8 @@ th.num { text-align: right; }
     hostSlow: false, // no ui/initialize reply after HANDSHAKE.slowMs and no window.openai
     noHost: false, // the error view is the "no host" message, which a late reply replaces
     detailsToken: 0,
-    returnTo: null // home id whose card to scroll back to
+    returnTo: null, // home id whose card to scroll back to
+    serverVersion: null // highest widget_version a result named: the widget this server serves now
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -814,7 +830,15 @@ th.num { text-align: right; }
 
   function widgetMeta(result) {
     const meta = result && result._meta
-    return meta && typeof meta === 'object' && meta[META_KEY] && typeof meta[META_KEY] === 'object' ? meta[META_KEY] : null
+    const data = meta && typeof meta === 'object' && meta[META_KEY] && typeof meta[META_KEY] === 'object' ? meta[META_KEY] : null
+    if (data && Number.isInteger(data.widget_version) && data.widget_version > (state.serverVersion || 0)) state.serverVersion = data.widget_version
+    return data
+  }
+
+  // The host keeps the widget address it saw when the tool list was last refreshed, so it may run
+  // an older build than the server now serves. Shown only when the server names a newer version.
+  function isOutdated() {
+    return Number.isInteger(BUILT_VERSION) && Number.isInteger(state.serverVersion) && state.serverVersion > BUILT_VERSION
   }
 
   function isDetails(sc, meta) {
@@ -908,7 +932,8 @@ th.num { text-align: right; }
     } catch (error) {
       content = messageBox('This result could not be shown', error && error.message ? error.message : String(error), true)
     }
-    app.replaceChildren(content)
+    if (isOutdated()) app.replaceChildren(h('p', { class: 'update-notice', text: UPDATE_NOTICE }), content)
+    else app.replaceChildren(content)
     app.setAttribute('aria-busy', state.view === 'loading' || (state.details && state.details.status === 'loading') ? 'true' : 'false')
     reportSize()
   }
