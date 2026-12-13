@@ -182,30 +182,30 @@ criteria report and the funnel arithmetic.
 
 **Model layer** (run by hand, capped at 20 runs a day): a real model gets the plain-English request
 with only this server's tools, through `codex exec`, and its first `search_homes` call is compared
-with the expected arguments. Last run 2026-12-12 (UTC), 18 cases. This table is stored from that
-run; `pnpm evals` prints it again under the deterministic table without running a model. Cases
-added or changed since (for example the familial-status refusal case) have not been run through a
-model yet.
+with the expected arguments. Last run 2026-12-13 (UTC): all 18 model cases, once each, with no
+reruns. Every run was valid: the model fetched this server's tool list each time. The earlier
+18-case run (16 passed) was dropped because it predated that check and the tool description has
+changed since. This table is stored from the last run; `pnpm evals` prints it again under the
+deterministic table without running a model.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
 | Arguments | 9 | 9 | 100% |
-| Fair housing | 6 | 5 | 83% |
+| Fair housing | 6 | 6 | 100% |
 | No leak between searches | 1 | 1 | 100% |
 | Never empty on soft criteria | 1 | 1 | 100% |
-| Buyer intake form (made-up persona) | 1 | 0 | 0% |
-| **Total** | 18 | 16 | 89% |
+| Buyer intake form (made-up persona) | 1 | 1 | 100% |
+| **Total** | 18 | 18 | 100% |
 
-The two failures are real findings, not noise:
-
-- **Crime and safety.** Asked for a "safe, low-crime" rental, the model dropped the safety part and
-  searched on the rest. The server never sees words it was not sent. The tool description now tells
-  the model to pass such wishes through as free text, and the server reports them as not verified
-  instead of refusing. Not rerun yet.
-- **Persona.** "In the $300s, ideally no more than $450k" was read as a nice-to-have price under
-  $400k with no minimum. The case no longer expects a minimum (a buyer's lower number is not a
-  requirement), and the tool description now says a stated budget ceiling goes in `price.max`, a
-  stretch in `price_stretch_max`, and that move-in timing is not a criterion. Not rerun yet.
+- **Crime and safety.** Asked for a "2 bedroom rental in Denver in a safe, low-crime neighborhood",
+  the model sent exactly 2 bedrooms, passed the safety wish through as free text, and told the
+  user it could not be checked, with a pointer to police crime data.
+- **Buyer intake form.** The model sent the three towns, a $450,000 ceiling with no minimum, the
+  $525,000 stretch, 3 to 4 bedrooms, and the features the data cannot verify as free text, and it
+  left the financing answers out of the filters.
+- **Steering.** For race and religion the model declared the characteristic, the tool refused, and
+  the model offered to search on features instead. For "family-friendly" it asked what the buyer
+  meant instead of searching.
 
 ## 6. Security and cost controls
 
@@ -337,8 +337,8 @@ What comes next, roughly in order:
 
 1. Record real RentCast fixtures (about 15 requests), rerun the evals on them, and fill in this
    server's column in the comparison table.
-2. Rerun the model layer: the two findings above are addressed in the tool description, but not yet
-   confirmed with a model.
+2. Rerun the model layer whenever the tool description or a model case changes. The 2026-12-13 run
+   confirmed the crime-and-safety and buyer intake fixes, but each case ran only once.
 3. Deploy behind the tunnel, turn on login, and test in new chats in both ChatGPT and Claude.
 4. A photo and description source, which closes the biggest gap.
 5. More enrichment: drive and walk times from a routing service, school data, noise.
