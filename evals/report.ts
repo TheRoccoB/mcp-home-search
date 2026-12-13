@@ -98,7 +98,7 @@ export function resultsMarkdown(det: readonly DeterministicResult[], model: Mode
   }
   out.push('## Model layer', '')
   if (!model) {
-    out.push('Not run yet. `pnpm evals --model` runs it (needs a logged-in Codex CLI; capped at 20 runs a day).', '')
+    out.push('Not run yet. `pnpm evals --model` runs it (needs a logged-in Codex CLI; capped at 200 runs a day).', '')
     return out.join('\n')
   }
   out.push(

@@ -26,7 +26,7 @@ RETURNS
 KEY RULES
 1. Set only what the user stated. Do not invent price limits, bedroom counts or property types.
 2. Requirements go in the top-level fields. Things the user called optional ("would be nice", "ideally", "bonus") go in \`nice_to_have\`, except a softly worded budget ceiling, which is still \`price.max\` (rule 6). \`near\`, \`quiet_street\` and everything in \`nice_to_have\` rank homes and never remove one.
-3. A wish with no matching field (pool, basement, garage, fenced yard, view, single story) goes in \`other_criteria\` in the user's words. It is reported as unverified. Never drop it silently.
+3. A wish with no matching field (pool, basement, garage, fenced yard, view, single story) goes in \`other_criteria\` in the user's words. Write the feature only, not why they want it or who it is for ("fenced yard", not "fenced yard because our dog runs off"). It is reported as unverified. Never drop it silently.
    - This includes "safe" or "low crime": put the user's words in \`other_criteria\` (or \`nice_to_have.other_criteria\` if optional) and search. The server runs the search on everything else and reports safety as not verified, because it has no crime data and does not rate neighborhoods, with a pointer to local police department data. Do not strip it, do not refuse because of it, and tell the user it was not checked.
 4. Each call stands alone: the server remembers nothing between calls. Repeat every criterion that still applies and leave out the ones the user dropped.
 5. Several towns: one \`locations\` entry per town, up to 3. If the result says a town is ambiguous or unknown (even a single town), ask the user which one and search again with the chosen candidate's \`city\` and \`county\` exactly as listed.

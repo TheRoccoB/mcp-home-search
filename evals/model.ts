@@ -40,8 +40,11 @@ export function stateDir(env: NodeJS.ProcessEnv = process.env, home = os.homedir
 export const LEDGER_FILE = path.join(stateDir(), 'codex-ledger.json')
 export const MODEL_RESULTS_FILE = path.join(RESULTS_DIR, 'model-latest.json')
 
-/** Most `codex exec` runs in any 24 hours. Lowering it is fine; raising it is the maintainer's call. */
-export const CODEX_RUN_CAP = 20
+/**
+ * Most `codex exec` runs in any 24 hours. Raised from 20 to 200 by the maintainer on 2026-12-12
+ * (one full run is 18 cases). Lowering it is fine; raising it is the maintainer's call.
+ */
+export const CODEX_RUN_CAP = 200
 const WINDOW_MS = 24 * 3_600_000
 const RUN_TIMEOUT_MS = 300_000
 

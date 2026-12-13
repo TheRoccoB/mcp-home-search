@@ -45,7 +45,7 @@ describe('case files', () => {
     expect(count('no_leak')).toBeGreaterThanOrEqual(1)
     expect(count('never_empty')).toBeGreaterThanOrEqual(1)
     expect(count('persona')).toBeGreaterThanOrEqual(1)
-    // The model layer is capped at 20 runs a night, so it runs a subset.
+    // A full model run must fit under the daily cap with room to spare.
     expect(cases.filter(c => c.model).length).toBeLessThanOrEqual(CODEX_RUN_CAP - 2)
   })
 
@@ -375,6 +375,20 @@ describe('model layer plumbing (no codex runs)', () => {
 
   it('reports a missing codex CLI instead of crashing', () => {
     expect(codexAvailable('mcp-home-search-no-such-codex-binary')).toBe(false)
+  })
+
+  it('fails closed when the ledger cannot be read or written', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-'))
+    const corrupt = path.join(dir, 'ledger.json')
+    fs.writeFileSync(corrupt, '{not json')
+    expect(() => reserveRun('a', corrupt)).toThrow()
+    expect(fs.readFileSync(corrupt, 'utf8')).toBe('{not json')
+    fs.writeFileSync(path.join(dir, 'blocker'), '')
+    expect(() => reserveRun('a', path.join(dir, 'blocker', 'ledger.json'))).toThrow()
+  })
+
+  it('caps runs at 200 in any 24 hours (raised from 20 by the maintainer)', () => {
+    expect(CODEX_RUN_CAP).toBe(200)
   })
 
   it('stops at the run cap', () => {

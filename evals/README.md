@@ -63,9 +63,15 @@ a run that used it anyway fails, and its reply is not saved.
 Every run is recorded before it starts in a per-user ledger outside the repo,
 `$XDG_STATE_HOME/mcp-home-search/codex-ledger.json` (or `~/.local/state/mcp-home-search/` when
 `XDG_STATE_HOME` is not set), under an exclusive lock, so every checkout and worktree on the machine
-shares one count and git cannot reset it. The runner stops at 20 runs in any 24 hours, and checks
-`codex --version` before reserving a run. The model layer never runs in CI or in tests. The last run's details are in
+shares one count and git cannot reset it. The runner stops at 200 runs in any 24 hours, and checks
+`codex --version` before reserving a run. If the ledger cannot be read or written, no run starts.
+The model layer never runs in CI or in tests. The last run's details are in
 `results/model-latest.json`.
+
+The cap was 20 runs in any 24 hours. The maintainer raised it to 200 on 2026-12-12: one full run is
+18 cases, so 20 left no room to rerun after a change, and a full run is a small share of the
+ChatGPT plan's Codex allowance. The cap still stops an unattended loop, or several worktrees at once,
+from running `codex exec` without limit.
 
 Each stored result keeps a fingerprint of its case (the prompt the model saw, `args`, `compare` and
 the expected status) and the run keeps one of the tool descriptions and input schemas

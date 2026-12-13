@@ -88,7 +88,7 @@ const BaseCaseSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   /** The user's request, as the model would see it. */
   prompt: z.string().min(1),
-  /** Included in the model layer's capped run (OVERNIGHT.md: at most 20 runs a night). */
+  /** Included in the model layer's run (`pnpm evals --model`, capped at 200 runs in any 24 hours). */
   model: z.boolean().default(false),
   notes: z.string().optional(),
   args: ArgsSchema,

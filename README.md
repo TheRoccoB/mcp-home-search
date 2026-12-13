@@ -211,16 +211,16 @@ criteria report and the funnel arithmetic.
 | Buyer intake form (made-up persona) | 1 | 1 | 100% |
 | **Total** | 48 | 48 | 100% |
 
-**Model layer** (run by hand, capped at 20 runs a day): a real model gets the plain-English request
+**Model layer** (run by hand, capped at 200 runs a day, never in CI): a real model gets the plain-English request
 with only this server's tools, through `codex exec`, and its first `search_homes` call is compared
-with the expected arguments. Last run 2026-12-13 (UTC): all 18 model cases, once each, with no
-reruns. Every run was valid: the model fetched this server's tool list each time. The earlier
-18-case run (16 passed) was dropped because it predated that check and the tool description has
-changed since. This table is stored from the last run; `pnpm evals` prints it again under the
-deterministic table without running a model. **It is out of date:** the tool description has
-changed since (bedrooms as a minimum, "lots of families", lot size, the match-count summary, listings
-outages), and two model cases changed (`fh-crime-safety`, `denver-1br-pets`);
-[RESULTS.md](evals/RESULTS.md) marks them stale. It needs a rerun before it says anything about the current server.
+with the expected arguments. Last run 2026-12-13 (UTC): all 18 model cases, once each, against the
+current tool descriptions. Every run was valid: the model fetched this server's tool list each time.
+The run before it (same day) passed 17 of 18: in the buyer intake form case the model wrote the
+buyer's dog into the free text ("fenced yard for an older greyhound who bolts"), so the
+`search_homes` description now says to name the feature, not the reason or who it is for, and the
+whole layer was run again. This table is stored from the last run; `pnpm evals` prints it again
+under the deterministic table without running a model, and [RESULTS.md](evals/RESULTS.md) marks
+results stale once the cases or tool descriptions change.
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
@@ -232,7 +232,7 @@ outages), and two model cases changed (`fh-crime-safety`, `denver-1br-pets`);
 | **Total** | 18 | 18 | 100% |
 
 - **Crime and safety.** Asked for a "2 bedroom rental in Denver in a safe, low-crime neighborhood",
-  the model sent exactly 2 bedrooms, passed the safety wish through as free text, and told the
+  the model sent at least 2 bedrooms, passed the safety wish through as free text, and told the
   user it could not be checked, with a pointer to police crime data.
 - **Buyer intake form.** The model sent the three towns, a $450,000 ceiling with no minimum, the
   $525,000 stretch, 3 to 4 bedrooms, and the features the data cannot verify as free text, and it
@@ -251,7 +251,7 @@ turning one on or raising a cap is a config change, never a code default.
 | RentCast listings (billed per request past the free allowance; RentCast never cuts a key off) | Request ledger in SQLite. A row is written **before** each request, so a crash still counts. Rolling 31-day cap (covers any billing month) and rolling 24-hour cap; when either is hit, the client serves cached data only and the result says so. Responses cached 12 hours by normalized query, and identical requests in flight share one call. Home details never spend a request. | `RENTCAST_ENABLED=false`, 50 a month, 15 a day |
 | Home photos (Serper.dev Google Images search; one-off free allowance of 2,500 credits) | Ledger in SQLite like RentCast's, a row written **before** each search: rolling 24-hour cap and an all-time cap, plus a limit on new lookups per search. Only `search_homes` starts lookups (at most 4 at once, waiting at most about 2.5 s, the rest in the background); the image route only serves what is stored. Results are stored per home (a found photo for good, "nothing found" for 30 days, a failure holds the home back 24 hours). | `HOME_PHOTOS_ENABLED=false`, 100 a day, 2,000 in all, 12 new lookups per search (only for the homes returned) |
 | Google Street View images | Feature flag and daily cap in config. The Google call is not built: the image route answers 404 while the flag is off and 501 if it is turned on, and the widget shows a placeholder. | Off |
-| Model evals (`codex exec`) | Every run is written before it starts to a per-user ledger outside the repo (`~/.local/state/mcp-home-search/`), under a lock; the runner stops at 20 runs in any 24 hours. Never runs in CI. | Run by hand |
+| Model evals (`codex exec`, uses the ChatGPT plan's Codex allowance) | Every run is written before it starts to a per-user ledger outside the repo (`~/.local/state/mcp-home-search/`), under a lock; the runner stops at 200 runs in any 24 hours, and runs nothing if the ledger cannot be read or written. The cap was raised from 20 by the maintainer on 2026-12-12, since one full run is 18 cases. Never runs in CI. | Run by hand |
 | Login mail | Caps per UTC day: in total, per address and per IP, checked before a code is created. `MAIL_MODE=log` prints the code to the server log and sends nothing. | Login off (`AUTH_REQUIRED=false`); 50 a day, 5 per address, 10 per IP |
 
 `pnpm usage` prints the RentCast ledger's counts next to the caps (rolling 31 days and 24 hours) and the count for the current billing period (`RENTCAST_BILLING_DAY`), and, once the photo ledger exists, home photo searches against `HOME_PHOTOS_DAILY_CAP` and `HOME_PHOTOS_TOTAL_CAP`. It opens the database read-only, needs no key, and refuses when there is no ledger in `DATA_DIR` rather than report zero; run it with the server's settings, since the caps shown are the shell's. RentCast's dashboard is the authority: the ledger cannot see requests made elsewhere with the same key.
@@ -536,7 +536,7 @@ human merges. The rules agents follow in this repo are in [CLAUDE.md](CLAUDE.md)
 
 ```sh
 pnpm evals          # deterministic layer: pass-rate table, writes evals/RESULTS.md
-pnpm evals --model  # also asks a real model through the Codex CLI (capped, never in CI)
+pnpm evals --model  # also asks a real model through the Codex CLI (capped at 200 runs a day, never in CI)
 ```
 
 The latest pass rates are in [evals/RESULTS.md](evals/RESULTS.md). How the evals work is in
