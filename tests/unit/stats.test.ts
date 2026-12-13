@@ -19,6 +19,7 @@ import {
   usageMigrations
 } from '../../src/stats/index.js'
 import { Storage } from '../../src/storage/index.js'
+import { hostRequest } from '../helpers/hostRequest.js'
 
 const cleanup: (() => void | Promise<void>)[] = []
 afterEach(async () => {
@@ -207,20 +208,20 @@ async function serve(env: Record<string, string>, services?: AppServices): Promi
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 }
 
-const ACCESS_ENV = { ACCESS_TEAM_DOMAIN: 'example-team.cloudflareaccess.com', ACCESS_AUD: 'aud0123456789abcdef' }
+const ACCESS_ENV = { ACCESS_TEAM_DOMAIN: 'example-team.cloudflareaccess.com', ACCESS_AUD: 'aud0123456789abcdef', MONITOR_HOST: 'homes-monitor.example.com' }
 
 describe('/stats route', () => {
   it('does not exist unless STATS_ENABLED is on', async () => {
-    expect(loadConfig({}).stats).toEqual({ enabled: false, requireAccessHeader: true, access: undefined })
+    expect(loadConfig({}).stats).toEqual({ enabled: false, requireAccessHeader: true, access: undefined, monitorHost: undefined })
     const base = await serve({})
     expect((await fetch(`${base}/stats`)).status).toBe(404)
   })
 
   it('refuses a request that did not come through Cloudflare Access, without fetching keys', async () => {
     const base = await serve({ STATS_ENABLED: 'true', ...ACCESS_ENV })
-    const res = await fetch(`${base}/stats`)
+    const res = await hostRequest(base, '/stats', { host: ACCESS_ENV.MONITOR_HOST })
     expect(res.status).toBe(403)
-    expect(await res.text()).not.toContain('Searches')
+    expect(res.body).not.toContain('Searches')
   })
 
   it('answers only on the exact path /stats', async () => {

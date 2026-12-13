@@ -216,6 +216,44 @@ const envSchema = z.object({
       }
       return value
     }),
+  // The usage monitor's own hostname (for example homes-monitor.example.com), protected as a whole
+  // by its own Cloudflare Access application. The page answers only there, and that hostname serves
+  // nothing but the page (no /mcp, no login). Added to the Host allowlist while STATS_ENABLED is on.
+  // Required while STATS_ENABLED and STATS_REQUIRE_ACCESS_HEADER are both on.
+  MONITOR_HOST: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .optional()
+    .transform((value, ctx) => {
+      if (value === undefined || value === '') return undefined
+      if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/.test(value)) {
+        ctx.addIssue({ code: 'custom', message: `expected a hostname like homes-monitor.example.com, got "${value}"` })
+        return z.NEVER
+      }
+      return value
+    }),
+  // Slack-style incoming webhook (secret) for usage alerts at 80% and 100% of a cap. Empty: no
+  // alert is ever sent and no timer runs.
+  ALERT_WEBHOOK_URL: secret.transform((value, ctx) => {
+    if (value === undefined) return undefined
+    let url: URL
+    try {
+      url = new URL(value)
+    } catch {
+      // Never echo the value: it is a secret.
+      ctx.addIssue({ code: 'custom', message: 'expected an https URL' })
+      return z.NEVER
+    }
+    if (url.protocol !== 'https:') {
+      ctx.addIssue({ code: 'custom', message: 'expected an https URL' })
+      return z.NEVER
+    }
+    return url.href
+  }),
+  // The commit the server runs, shown on the usage monitor. GIT_SHA is set by the Dockerfile.
+  GIT_COMMIT: z.string().trim().optional(),
+  GIT_SHA: z.string().trim().optional(),
 
   // Login. Off by default; the allowlist comes from config only, never from the code.
   AUTH_REQUIRED: bool(false),
@@ -288,7 +326,13 @@ export interface Config {
     requireAccessHeader: boolean
     /** Cloudflare Access team domain and application AUD tag, when both are set. */
     access: { teamDomain: string, aud: string } | undefined
+    /** The monitor's own hostname; when set, the page answers only there and that host serves only the page. */
+    monitorHost: string | undefined
   }
+  /** Usage alerts; no webhook means none are ever sent. */
+  alerts: { webhookUrl: string | undefined }
+  /** The commit the server runs (hex), when known. */
+  commit: string | undefined
   auth: AuthConfig
 }
 
@@ -305,6 +349,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     const missing = [!e.ACCESS_TEAM_DOMAIN && 'ACCESS_TEAM_DOMAIN', !e.ACCESS_AUD && 'ACCESS_AUD'].filter(Boolean).join(' and ')
     throw new ConfigError(`Invalid configuration:\n  STATS_ENABLED=true needs ${missing} to verify Cloudflare Access tokens on /stats `
       + '(or STATS_REQUIRE_ACCESS_HEADER=false, for local use only)')
+  }
+  if (e.STATS_ENABLED && e.STATS_REQUIRE_ACCESS_HEADER && !e.MONITOR_HOST) {
+    throw new ConfigError('Invalid configuration:\n  STATS_ENABLED=true needs MONITOR_HOST, the monitor\'s own hostname behind its own '
+      + 'Cloudflare Access application (or STATS_REQUIRE_ACCESS_HEADER=false, for local use only)')
+  }
+  if (e.MONITOR_HOST && e.ALLOWED_HOSTS.includes(e.MONITOR_HOST)) {
+    throw new ConfigError('Invalid configuration:\n  MONITOR_HOST must be its own hostname, not one of ALLOWED_HOSTS: '
+      + 'the monitor host serves nothing but the usage page')
   }
   if (e.STATS_ENABLED && !e.STATS_REQUIRE_ACCESS_HEADER && e.AUTH_REQUIRED) {
     // Login on means a public server; /stats does not use the app's login, so without the Access
@@ -326,7 +378,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     port: e.PORT,
     bindHost: e.BIND_HOST,
-    allowedHosts: e.ALLOWED_HOSTS,
+    // The monitor host is allowed only while the page is on; otherwise the Host check refuses it.
+    allowedHosts: e.STATS_ENABLED && e.MONITOR_HOST ? [...e.ALLOWED_HOSTS, e.MONITOR_HOST] : e.ALLOWED_HOSTS,
     dataDir: e.DATA_DIR,
     logMcpRequests: e.LOG_MCP_REQUESTS,
     publicBaseUrl: e.PUBLIC_BASE_URL,
@@ -363,8 +416,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     stats: {
       enabled: e.STATS_ENABLED,
       requireAccessHeader: e.STATS_REQUIRE_ACCESS_HEADER,
-      access: e.ACCESS_TEAM_DOMAIN && e.ACCESS_AUD ? { teamDomain: e.ACCESS_TEAM_DOMAIN, aud: e.ACCESS_AUD } : undefined
+      access: e.ACCESS_TEAM_DOMAIN && e.ACCESS_AUD ? { teamDomain: e.ACCESS_TEAM_DOMAIN, aud: e.ACCESS_AUD } : undefined,
+      monitorHost: e.MONITOR_HOST
     },
+    alerts: { webhookUrl: e.ALERT_WEBHOOK_URL },
+    commit: commitOf(e.GIT_COMMIT) ?? commitOf(e.GIT_SHA),
     auth: authConfig(e)
   }
 }
@@ -411,6 +467,11 @@ function authConfig(e: z.infer<typeof envSchema>): AuthConfig {
   }
 }
 
+/** A commit id worth showing: hex, 7 to 40 characters. Anything else ("unknown", junk) is ignored. */
+function commitOf(value: string | undefined): string | undefined {
+  return value && /^[0-9a-f]{7,40}$/i.test(value) ? value.toLowerCase() : undefined
+}
+
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 // A copy safe to log: secrets and the email allowlist are replaced by whether they are set.
@@ -420,6 +481,7 @@ export function describeConfig(config: Config): Record<string, unknown> {
     rentcast: { ...config.rentcast, apiKey: config.rentcast.apiKey ? '(set)' : '(unset)' },
     streetView: { ...config.streetView, apiKey: config.streetView.apiKey ? '(set)' : '(unset)' },
     photos: { ...config.photos, apiKey: config.photos.apiKey ? '(set)' : '(unset)' },
+    alerts: { webhookUrl: config.alerts.webhookUrl ? '(set)' : '(unset)' },
     auth: {
       ...config.auth,
       allowedEmails: `(${config.auth.allowedEmails.length} entries)`,

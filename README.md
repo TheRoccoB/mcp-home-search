@@ -32,7 +32,7 @@ It is a two-day build. Read the "Trade-offs" section before relying on it.
 7. [Trade-offs and what comes next](#7-trade-offs-and-what-comes-next)
 8. [How this maps to job search](#8-how-this-maps-to-job-search)
 9. [Run it locally](#run-it-locally), [Settings](#settings), [Checks](#checks), [Evals](#evals),
-   [Deploy](#deploy), [Usage page](#usage-page-stats)
+   [Deploy](#deploy), [Usage monitor](#usage-monitor-stats)
 
 ## 1. What it is and how to install it
 
@@ -273,13 +273,25 @@ start), each `search_homes` call looks up photos for the homes it returns that h
   about 2.5 s; one still running finishes in the background and its photo shows on the next search.
   A failure never fails the search. A search that found nothing is not repeated for 30 days.
 
-### Usage page (`/stats`)
+### Usage monitor (`/stats`)
 
-A plain server-rendered page with no script: searches per day (and how many were refused or needed
-a question), the cache hit rate, RentCast requests used against the monthly and daily caps (with
-requests per day), how many free-text wishes came up, and the most common known criteria the server
-could not measure, which is the list of data to add next.
+A usage monitor, plain server-rendered HTML with no script that refreshes itself every 60 seconds.
+For each limited service a bar of what is used against its cap, with the window (last 24 hours,
+last 31 days, all time, today), how long until the oldest counted request leaves the window, a
+warning at 80% and, at 100%, what users see while the limit holds: RentCast listings (daily and
+31-day caps), home photo lookups (daily and all-time caps) and, while login is on, login-code mail
+(per UTC day, counted in memory). Below that: the last 20 outbound requests (time, service,
+outcome, HTTP status and a short fixed note such as "timeout"; never a place, address, listing id or
+raw error), searches per day for 14 days, the cache hit rate, free-text wishes counted, and the most
+common known criteria the server could not measure. `/stats.json` has the same numbers for an
+alert job. The page shows the running commit (`GIT_COMMIT`, else `GIT_SHA`) when known.
 
+- **Usage alerts** (`ALERT_WEBHOOK_URL`, a secret, empty by default): when set, a check every
+  minute posts one message to that Slack-style incoming webhook when a cap reaches 80% and one at
+  100%, at most once per threshold per window (24 hours, 31 days, the UTC day, or once for an
+  all-time cap). What was sent is kept in SQLite, so a restart does not repeat it. The check runs on
+  its own timer and only reads the ledgers, so a slow or failing webhook never touches a search.
+  Messages carry the service, window and counts, never personal data. Live mode only.
 - **What the usage log keeps**, per UTC day and nothing finer: the number of searches by outcome
   (searched, refused, asked a question); listing lookups by source (live, cache, fixture, nothing);
   the number of free-text wishes (the user's own words in `other_criteria`), as a number only; and
@@ -292,20 +304,25 @@ could not measure, which is the list of data to add next.
   wishes; a migration deletes them (and overwrites the freed space in the database file) the first
   time the new version starts.
 - **Off by default** (`STATS_ENABLED=false`): `/stats` then returns 404. It answers only on the exact
-  path `/stats` (not `/STATS` or `/stats/`). It is meant to sit behind Cloudflare Access, not behind
-  the app's own login. To turn it on:
-  1. In Cloudflare Zero Trust, add a self-hosted Access application for the tunnel's hostname that
-     covers both the path `/stats` and `/stats/*`, with a policy that allows only you.
+  paths `/stats` and `/stats.json` (not `/STATS` or `/stats/`). It is meant to sit behind Cloudflare
+  Access on its own hostname, not behind the app's own login. To turn it on:
+  1. Route a hostname of its own (for example `homes-monitor.example.com`) through the tunnel to
+     the same app port, and add a self-hosted Access application covering that whole hostname, with
+     a policy that allows only the people who may see it.
   2. Copy that application's **Audience (AUD) tag** (the application's Overview tab) and your team
      domain (`<team>.cloudflareaccess.com`, shown in Zero Trust under Settings).
-  3. Set `STATS_ENABLED=true`, `ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com` and
-     `ACCESS_AUD=<the AUD tag>`. Neither value is a secret.
+  3. Set `STATS_ENABLED=true`, `ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com`,
+     `ACCESS_AUD=<the AUD tag>` and `MONITOR_HOST=<that hostname>`. None is a secret.
+
+  The monitor host is added to the Host allowlist only while the page is on, answers only `/stats`,
+  `/stats.json` and `/` (a redirect to `/stats`), and 404s everything else (no `/mcp`, no login
+  pages); the page 404s on every other host. `MONITOR_HOST` must not be one of `ALLOWED_HOSTS`.
 
   While it is on, the app verifies the `Cf-Access-Jwt-Assertion` token on every request: its RS256
   signature against the team's public keys (fetched from
   `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` and cached for an hour), its issuer,
   its audience and its expiry. A missing or invalid token gets 403; if the keys cannot be fetched,
-  503. The server refuses to start with `STATS_ENABLED=true` and either value missing.
+  503. The server refuses to start with `STATS_ENABLED=true` and any of the three missing.
   `STATS_REQUIRE_ACCESS_HEADER=false` drops the check, for viewing the page on your own machine only;
   the server refuses it when login is on (`AUTH_REQUIRED=true`), because the app's login does not
   guard `/stats`.
@@ -374,7 +391,7 @@ pnpm build && pnpm start
 
 - `GET /healthz` returns 200.
 - `POST /mcp` is the MCP endpoint (Streamable HTTP, stateless, JSON responses).
-- `GET /stats` is the usage page, off unless `STATS_ENABLED=true` (see above).
+- `GET /stats` is the usage monitor and `GET /stats.json` its numbers, off unless `STATS_ENABLED=true` (see above).
 - Settings come from environment variables; see [Settings](#settings).
 - `FIXTURES_DIR` says where the RentCast fixtures live (default: the synthetic set in
   `fixtures/rentcast/`). Fixtures mode reads it, and `pnpm record-fixtures --yes` writes to it, so
@@ -420,9 +437,9 @@ all with their defaults. Every paid feature and every optional page is off by de
 | Street View | `STREET_VIEW_ENABLED` (false), `STREET_VIEW_DAILY_CAP` (300) |
 | Home photos | `HOME_PHOTOS_ENABLED` (false), `HOME_PHOTOS_DAILY_CAP` (100), `HOME_PHOTOS_TOTAL_CAP` (2000), `HOME_PHOTOS_PER_SEARCH` (12) |
 | OpenStreetMap | `OVERPASS_ENABLED` (true), `OVERPASS_URL`, `OVERPASS_HOURLY_CAP` (150), `OVERPASS_DAILY_CAP` (1000), `OVERPASS_MAX_REQUESTS_PER_SEARCH` (10), `OVERPASS_SEARCH_TIMEOUT_MS` (12000) |
-| Usage page | `STATS_ENABLED` (false), `STATS_REQUIRE_ACCESS_HEADER` (true), `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` |
+| Usage page | `STATS_ENABLED` (false), `STATS_REQUIRE_ACCESS_HEADER` (true), `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `MONITOR_HOST` |
 | Login | `AUTH_REQUIRED` (false), `ALLOWED_EMAILS`, `PUBLIC_URL`, `MAIL_MODE` (`log`), `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `MAIL_FROM`, `MAIL_DAILY_CAP` (50), `MAIL_PER_ADDRESS_DAILY` (5), `MAIL_PER_IP_DAILY` (10) |
-| Secrets (run time only, never in a file) | `RENTCAST_API_KEY`, `STREET_VIEW_API_KEY`, `SERPER_API_KEY`, `SMTP_PASSWORD`, `AUTH_SECRET` |
+| Secrets (run time only, never in a file) | `RENTCAST_API_KEY`, `STREET_VIEW_API_KEY`, `SERPER_API_KEY`, `SMTP_PASSWORD`, `AUTH_SECRET`, `ALERT_WEBHOOK_URL` (usage alerts; empty: none) |
 
 `PUBLIC_URL` (the OAuth issuer, needed for login) and `PUBLIC_BASE_URL` (where the widget may load
 images from, used only while home photos or Street View are on) are separate settings; in production both are the
