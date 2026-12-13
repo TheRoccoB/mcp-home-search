@@ -231,7 +231,7 @@ describe('/stats route', () => {
     for (const p of ['/STATS', '/Stats', '/stats/', '/Stats/', '/STATS/', '/stats/x']) {
       const res = await fetch(`${base}${p}`)
       expect(res.status, p).toBe(404)
-      expect(await res.text(), p).not.toContain('Home search: usage')
+      expect(await res.text(), p).not.toContain('Homes by Rocco: usage')
     }
   })
 
@@ -241,6 +241,6 @@ describe('/stats route', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('cache-control')).toBe('no-store')
     expect(res.headers.get('content-security-policy')).toContain('default-src \'none\'')
-    expect(await res.text()).toContain('Home search: usage')
+    expect(await res.text()).toContain('Homes by Rocco: usage')
   })
 })

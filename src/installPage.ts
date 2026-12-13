@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import type { Express, Request, Response } from 'express'
 import type { Config } from './config.js'
 import { MCP_PATH } from './auth/index.js'
+import { SERVER_TITLE } from './version.js'
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -133,10 +134,17 @@ const STYLE = `
 
 export const PLUGIN_DESCRIPTION = 'Search US homes for sale or rent by any criteria'
 
+// Most are in California, where the map data measures distances; the last one is outside it and
+// shows the "not verified" answer. Each fits the search_homes, get_home_details or
+// estimate_payment input (src/core/schema.ts, src/tools/descriptions.ts).
 const EXAMPLE_PROMPTS = [
-  'Find 3-bedroom houses for sale in Raleigh, NC, under $450,000, built after 2000, with at least 2 bathrooms and a lot of a quarter acre or more.',
-  'Show me 2-bedroom apartments for rent in Denver, CO, up to $2,400 a month.',
-  'Homes for sale in Austin, TX with 3 or more bedrooms under $600,000, within half a mile of a park and close to a grocery store. A quiet street would be nice.'
+  'Condos for sale in San Diego, CA, under $800,000, within half a mile of a transit stop and a grocery store, on a quiet street.',
+  'Houses for sale in Berkeley, CA, with 3 or more bedrooms under $1.6 million, within a quarter mile of a park and half a mile of a school.',
+  'Homes for sale in Albany, Alameda or Oakland, CA, 2 to 3 bedrooms, under $1.2 million. Near a library would be nice.',
+  'Show me 2-bedroom apartments for rent in Pasadena, CA, up to $3,500 a month, within half a mile of a transit stop.',
+  'What would the monthly payment be on the first one at 6.5% with 20% down?',
+  'Tell me more about the second one: how far is it from the nearest grocery store and pharmacy?',
+  'Find 3-bedroom houses for sale in Raleigh, NC, under $450,000, within half a mile of a park.'
 ]
 
 export function installPageHtml(options: InstallPageOptions): string {
@@ -157,11 +165,11 @@ export function installPageHtml(options: InstallPageOptions): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Homes: a home search plugin for ChatGPT</title>
+<title>${SERVER_TITLE}: a home search plugin for ChatGPT</title>
 <style>${STYLE}</style>
 </head>
 <body>
-<h1>Homes</h1>
+<h1>${SERVER_TITLE}</h1>
 <p class="lead">A ChatGPT plugin that finds US homes for sale or for rent by whatever criteria you describe, and tells you which ones it could and could not check.
 It is a demo: only invited email addresses can sign in.</p>
 
@@ -172,25 +180,39 @@ It is a demo: only invited email addresses can sign in.</p>
   <li>Fill in the form:
     <dl>
       <dt>Icon</dt><dd>${icon}</dd>
-      <dt>Name</dt><dd><span class="copy"><code>Homes</code></span></dd>
+      <dt>Name</dt><dd><span class="copy"><code>${SERVER_TITLE}</code></span></dd>
       <dt>Description</dt><dd><span class="copy"><code>${escapeHtml(PLUGIN_DESCRIPTION)}</code></span></dd>
       <dt>Connection</dt><dd><strong>Server URL</strong>, then paste: <span class="copy"><code id="mcp-url">${mcpUrl}</code></span></dd>
       <dt>Authentication</dt><dd>OAuth</dd>
     </dl>
     Tick <strong>I understand and want to continue</strong>, then choose <strong>Create as a plugin</strong>.
-    ${figure(dir, 2, 'The Add custom MCP server form, filled in', 'The Add custom MCP server form filled in: an icon file, Name Homes, a description, Connection set to Server URL with an address ending in /mcp, Authentication OAuth, and the box I understand and want to continue ticked above the Create as a plugin button.')}</li>
-  <li>ChatGPT shows a <strong>Continue to Homes</strong> card: choose it to sign in. Enter your invited email address, then the 6-digit code we email to it.
-    On the next page, choose <strong>Allow</strong> to let ChatGPT use Homes.
+    ${figure(dir, 2, 'The Add custom MCP server form, filled in', 'The Add custom MCP server form filled in: an icon file, Name Homes, a description, Connection set to Server URL with an address ending in /mcp, Authentication OAuth, and the box I understand and want to continue ticked above the Create as a plugin button.')}
+    <p class="note">The screenshots show the app's earlier name, Homes. Type ${SERVER_TITLE}.</p></li>
+  <li>ChatGPT shows a <strong>Continue to ${SERVER_TITLE}</strong> card: choose it to sign in. Enter your invited email address, then the 6-digit code we email to it.
+    On the next page, choose <strong>Allow</strong> to let ChatGPT use ${SERVER_TITLE}.
     ${figure(dir, 3, 'Our sign-in page', 'The Log in to homes search page: a note that only invited addresses can log in and that a 6-digit code is emailed, an Email address field, and a Send code button.')}</li>
-  <li>Start a <strong>new chat</strong>, choose <strong>+</strong> next to the message box and pick <strong>Homes</strong>, or mention Homes in your message.
-    ${figure(dir, 4, 'Homes in the + menu of a new chat', 'The + menu under the Ask ChatGPT box in a new chat, listing plugins, with Homes: Search US homes for sale or rent by any criteria among them.')}</li>
+  <li>Start a <strong>new chat</strong>, choose <strong>+</strong> next to the message box and pick <strong>${SERVER_TITLE}</strong>, or mention ${SERVER_TITLE} in your message.
+    ${figure(dir, 4, `${SERVER_TITLE} in the + menu of a new chat`, 'The + menu under the Ask ChatGPT box in a new chat, listing plugins, with Homes: Search US homes for sale or rent by any criteria among them.')}</li>
 </ol>
 <p class="note">Other MCP clients may work with the same Server URL, but they are untested.</p>
+
+<h2>Where the data comes from</h2>
+<ul>
+  <li><strong>Listings:</strong> homes for sale and for rent across the US, from RentCast.</li>
+  <li><strong>Towns:</strong> a bundled list of US towns (US Census), used to find the places you name.</li>
+  <li><strong>Map data:</strong> an OpenStreetMap extract of California dated 2026-12-12, plus the federal list of US schools (NCES), which covers the whole country.
+    It measures the straight-line distance from each home to the nearest park, playground, grocery store, transit stop, school, hospital, pharmacy and library,
+    and whether the home is on a quiet street.</li>
+</ul>
+<p>So in California each home comes back with measured distances. The distances to the places you asked for show on its card and rank the homes (they never remove one); a home's details list the nearest place of each kind.
+Outside California the listings still come back, but those criteria are listed as "Not verified", with the reason "Could not be measured: map data covers California only" (schools are still measured).
+Schools are any school of any level: level and quality are not checked. There is no data for beaches, crime or school ratings, so such wishes are listed as not verified, in California too.</p>
 
 <h2>Try asking</h2>
 <ul>
 ${EXAMPLE_PROMPTS.map(p => `  <li><span class="copy">${escapeHtml(p)}</span></li>`).join('\n')}
 </ul>
+<p class="note">The payment and details questions are follow-ups: ask them after a search. The last example is outside California, so its park distance comes back as not verified.</p>
 
 <h2>What to expect</h2>
 <ul>
@@ -203,7 +225,7 @@ ${EXAMPLE_PROMPTS.map(p => `  <li><span class="copy">${escapeHtml(p)}</span></li
 </ul>
 
 <h2>Updating</h2>
-<p>If the results look different from this page or seem out of date, open <strong>Plugins → Homes → Refresh tools</strong>, then start a new chat.</p>
+<p>If the results look different from this page or seem out of date, open <strong>Plugins → ${SERVER_TITLE} → Refresh tools</strong>, then start a new chat.</p>
 
 <footer>
 <ul>
