@@ -146,7 +146,8 @@ export function summarizeSources(results: readonly ListingSearchResult[]): Sourc
     capped: results.some(r => r.fullPage),
     dataAsOf: dates[0] ?? null,
     spendCapReached: capReached,
-    notices
+    notices,
+    partial: results.some(r => r.source === 'none' && r.error !== null)
   }
 }
 
@@ -216,7 +217,7 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
   const failure = listingsFailure(results)
   if (failure === 'all') {
     // Nothing was searched: no funnel, no counts, nothing the model could read as "no homes".
-    services.usage?.record({ outcome: 'ok', fetches: results.map(r => r.source), unverified: [] })
+    services.usage?.record({ outcome: 'listings_unavailable', fetches: results.map(r => r.source), unverified: [] })
     return {
       structuredContent: { status: 'listings_unavailable', message: LISTINGS_UNAVAILABLE_MESSAGE, listings_service_failed: 'all', synthetic_data: synthetic },
       meta: emptyMeta(services, synthetic, criteria.listing_type)
@@ -225,12 +226,13 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
   const listings = dedupeListings(results.flatMap(r => r.listings as Listing[]))
   const source = summarizeSources(results)
   const areas = locationPlan.areas
+  const namedTowns = locationPlan.namedTowns
 
   // Measure enrichment only for homes that pass every hard filter.
   const needs = enrichmentNeeds(criteria)
   let enrichment: EnrichmentData | undefined
   if (needs.placeKinds.length > 0 || needs.quietStreet) {
-    const plan = classifyCriteria(criteria, { remoteCriteria, areas })
+    const plan = classifyCriteria(criteria, { remoteCriteria, areas, ...(namedTowns ? { namedTowns } : {}) })
     const { kept, unknownByHome } = applyHardFilters(listings, plan.hard)
     // Best first by everything known before the map checks, in the order the results will use, so
     // the homes the user sees are the ones measured when there are more than ENRICH_MAX_HOMES.
@@ -256,7 +258,8 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
     ...(enrichment ? { enrichment } : {}),
     source: { ...source, notices },
     remoteCriteria,
-    freeTextReason
+    freeTextReason,
+    ...(namedTowns ? { namedTowns } : {})
   })
 
   services.usage?.record({

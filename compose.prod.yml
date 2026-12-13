@@ -7,7 +7,8 @@
 #   app.env   the app's environment, secrets included (root-only, 0600; written by scripts/deploy.sh):
 #             the settings from HOMES_SETTINGS plus whichever of AUTH_SECRET, RENTCAST_API_KEY,
 #             SMTP_PASSWORD, STREET_VIEW_API_KEY, SERPER_API_KEY and ALERT_WEBHOOK_URL op run provided. env_file passes all of it on.
-# so by hand on the box `cd /srv/homes/current && sudo docker compose ps` (or logs, stop, start) works.
+# so by hand on the box `sudo sh -c 'cd /srv/homes/current && docker compose ps'` (or logs, stop, start) works
+# (the directory is root-only, so the cd needs root too).
 #
 # The app listens on the host's 127.0.0.1:8787 only. Its SQLite file lives on the host in
 # HOMES_DATA_DIR (/srv/homes/data), owned by the app's own user, which the container runs as.

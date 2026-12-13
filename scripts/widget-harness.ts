@@ -100,6 +100,17 @@ export const SCENARIOS: Record<string, Scenario> = {
       limit: 6
     }
   },
+  'towns-tagged': {
+    title: 'Two towns, some homes listed in nearby cities',
+    tool: 'search_homes',
+    args: {
+      locations: [{ city: 'Lawrence', state: 'NJ', county: 'Mercer' }, { city: 'Ewing', state: 'NJ' }],
+      listing_type: 'sale',
+      mentioned_protected_characteristics: [],
+      sort: 'price_asc',
+      limit: 8
+    }
+  },
   'empty': {
     title: 'Nothing matches (Marfa under $10k)',
     tool: 'search_homes',

@@ -208,6 +208,7 @@ button:focus-visible, .link-btn:focus-visible, .row-scroller:focus-visible {
 .chip.missed { background: var(--bad-bg); color: var(--bad-fg); }
 .chip.unknown { background: var(--none-bg); color: var(--none-fg); }
 .chip .where { opacity: 0.85; }
+.chip.town { display: block; width: fit-content; margin: 4px 0 0; background: var(--none-bg); color: var(--none-fg); overflow-wrap: anywhere; }
 .reasons { margin: 4px 0 0; padding-left: 16px; font-size: 12px; color: var(--muted); }
 
 /* One-line alerts under the heading: criteria not checked, partial results. */
@@ -382,6 +383,7 @@ button.inline-link {
 .price { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .facts { font-size: 13px; }
 .address { font-size: 13px; color: var(--muted); }
+.count-line { margin-top: 2px; font-size: 13px; }
 .why { font-size: 12px; color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: auto; padding-top: 4px; }
 

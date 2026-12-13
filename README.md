@@ -45,9 +45,10 @@ full set of filters, and nothing from one search reaches the next):
 | `get_home_details` | Every field of one home from the results, its price history, listing agent and office, and what is nearby. Reads only data the server already holds, so it never spends a listing request. |
 | `estimate_payment` | Monthly cost of buying: principal and interest, property tax, home insurance, mortgage insurance under 20% down, and HOA. Pure arithmetic with rough defaults the user can override. |
 
-The tools also carry a widget for hosts that render MCP Apps widgets: the heading, a one-line
-summary of any criterion that could not be checked, a map with a numbered pin for each home, the
-result cards in one sideways-scrolling row ("Show all" switches to a grid), then a collapsed "How
+The tools also carry a widget for hosts that render MCP Apps widgets: the heading, the server's
+count sentence word for word (the same one the model is told to repeat), a one-line summary of any criterion that could not be checked, a map with a numbered pin for each home, the
+result cards in one sideways-scrolling row ("Show these 10 as a grid" switches to a grid of the
+same returned homes), then a collapsed "How
 this search was performed" section with the criteria chips, the funnel and the widget and server
 versions; also a details view, a town picker when a place is ambiguous, and an error (not "no
 homes") when the listings service did not answer. The only thing it loads from the network is the
@@ -135,6 +136,13 @@ What one `search_homes` call does:
    year built, days on market, HOA fee, and the named towns inside a shared circle. The funnel
    counts what each one removed. A home missing a value for one of these (land with no bedroom
    count) is removed, as RentCast would; the funnel counts those as `missing_removed`.
+   When the search names towns only (several, or one with a county), homes listed in a state none
+   of them is in are removed too (a home with no state is kept). The rest are not dropped for the
+   city their listing gives, because listing cities are postal names ("Lawrenceville" for Lawrence
+   Township, NJ): a home listed in another city is tagged with that city, the nearest named town
+   and the distance (`outside_named_towns`, a "Listed in Oakland · 2.8 mi from Berkeley" chip in
+   the widget), ranks after the homes listed in a named town when scores tie, and the count
+   sentence says how many there are.
 5. **Enrich** the best 50 homes that pass every hard filter (best first, by everything known before
    the map checks): straight-line distance to the nearest park, grocery, school, transit stop and so
    on (to a park's outline, not its centre), and a quiet-street check from the home's road class and
@@ -327,7 +335,8 @@ alert job. The page shows the running commit (`GIT_COMMIT`, else `GIT_SHA`) when
   its own timer and only reads the ledgers, so a slow or failing webhook never touches a search.
   Messages carry the service, window and counts, never personal data. Live mode only.
 - **What the usage log keeps**, per UTC day and nothing finer: the number of searches by outcome
-  (searched, refused, asked a question); listing lookups by source (live, cache, fixture, nothing);
+  (searched, refused, asked a question, or the listings service did not answer so nothing was
+  searched); listing lookups by source (live, cache, fixture, nothing);
   the number of free-text wishes (the user's own words in `other_criteria`), as a number only; and
   how often each known criterion the server could not measure came up, by its label ("quiet street",
   "within # mi of a park"). Those labels are built by the server from a fixed list, never typed by a
@@ -561,7 +570,8 @@ about 6 to 7 hours at that rate.
 - On the server the file lives in `/srv/homes/places/` (root's, mounted read-only at `/places`,
   outside the backed-up data directory). `upload-places.sh` copies it to a temporary name, checks
   its sha256 and renames it into place; the app opens it once at start, so restart after replacing
-  it (`--restart` does that). Without the file every map criterion says "place data is not
+  it (`--restart` does that, as root: `/srv/homes/current` is root-only, so by hand it is
+  `ssh <box> "sudo sh -c 'cd /srv/homes/current && docker compose restart app'"`). Without the file every map criterion says "place data is not
   installed on this server".
 
 ## License

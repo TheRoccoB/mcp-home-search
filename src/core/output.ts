@@ -16,7 +16,7 @@ export type ScoreSource = (typeof SCORE_SOURCES)[number]
 
 /**
  * Criterion ids are stable strings the widget and evals key on:
- * - hard filters: `location`, `property_types`, `price`, `bedrooms`, `bathrooms`, `square_feet`,
+ * - hard filters: `location`, `listing_state`, `property_types`, `price`, `bedrooms`, `bathrooms`, `square_feet`,
  *   `lot_size`, `year_built`, `days_on_market`, `max_hoa`
  * - scored requirements: `near:<kind>`, `quiet_street`
  * - preferences: `nice:<field>`, `nice:near:<kind>`, `nice:quiet_street`, `nice:other:<n>`
@@ -39,6 +39,13 @@ export const HomeQuietStreetSchema = z.object({
   road_class: z.string().nullable(),
   miles_to_major_road: z.number().nullable()
 })
+
+export const OutsideNamedTownsSchema = z.object({
+  listed_city: z.string().describe('The city the listing gives in its address.'),
+  nearest_town: z.string().nullable().describe('The nearest town the user named, or null when the home has no coordinates and several towns were named.'),
+  miles: z.number().nullable().describe('Straight-line miles from that town\'s centre, or null when the home has no coordinates.')
+})
+export type OutsideNamedTowns = z.output<typeof OutsideNamedTownsSchema>
 
 export const HomeResultSchema = z.object({
   id: z.string(),
@@ -67,7 +74,9 @@ export const HomeResultSchema = z.object({
   missed: z.array(CriterionIdSchema).describe('Scored criteria this home does not meet.'),
   unknown: z.array(CriterionIdSchema).describe('Criteria whose value is missing for this home.'),
   not_applicable: z.array(CriterionIdSchema).describe('Hard filters that do not apply to this kind of home (lot size for a condo or apartment); it was kept without being checked.'),
-  why: z.string().describe('One line explaining the match.')
+  why: z.string().describe('One line explaining the match.'),
+  outside_named_towns: OutsideNamedTownsSchema.optional().describe('Set only when the user named towns and this listing gives a different city in its address. '
+    + 'It is within the distance searched around a named town, so it may still lie in that town under a postal name: describe it as "listed in <listed_city>", not as outside the town.')
 })
 export type HomeResult = z.output<typeof HomeResultSchema>
 
@@ -135,7 +144,7 @@ export type FunnelSoftCount = z.output<typeof FunnelSoftCountSchema>
 export const FunnelSchema = z.object({
   fetched: z.number().int().min(0).describe('Distinct listings the source returned before local checks.'),
   hard: z.array(FunnelHardStepSchema).describe('Homes left after each hard filter, in order.'),
-  soft: z.array(FunnelSoftCountSchema).describe('Of the homes passing every hard filter, how many meet each scored criterion.')
+  soft: z.array(FunnelSoftCountSchema).describe('Of all `total_found` matches (not only the returned homes), how many meet each scored criterion.')
 })
 export type Funnel = z.output<typeof FunnelSchema>
 
@@ -150,7 +159,8 @@ export const SearchHomesOutputSchema = z.object({
   criteria_report: CriteriaReportSchema,
   funnel: FunnelSchema,
   applied_filters: AppliedFiltersSchema,
-  summary: z.string().describe('The match count in words, the same numbers the user sees in the widget. Use it when saying how many homes were found.'),
+  summary: z.string().describe('The match count as one plain sentence, shown to the user word for word in the widget. Say the same numbers when saying how many homes were found.'),
+  summary_instruction: z.string().describe('How to report `summary` to the user.'),
   total_found: z.number().int().min(0).describe('Homes that passed every hard filter, before the limit.'),
   returned: z.number().int().min(0),
   capped: z.boolean().describe('True when the source returned a full page (500 listings): the counts cover only those 500 and more homes may exist. Suggest a smaller area or price range.'),

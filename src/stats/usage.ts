@@ -3,7 +3,8 @@ import type { Migration, Storage } from '../storage/index.js'
 // The usage log behind /stats. It keeps daily totals only: no search is stored on its own, and
 // nothing about who searched (no user, no IP, no location, no time of day). What it keeps:
 //
-// - per UTC day: searches by outcome, and listing fetches by where the listings came from;
+// - per UTC day: searches by outcome (searched, refused, asked a question, or the listings service
+//   did not answer at all), and listing fetches by where the listings came from;
 // - per UTC day: how many free-text criteria (the user's own words, other_criteria) came up, as a
 //   number only. The words themselves are never written anywhere;
 // - per UTC day: how often each known criterion the server could not measure came up ("within
@@ -73,6 +74,12 @@ export const usageMigrations: readonly Migration[] = [
     // Requests to /mcp refused by the rate limit (src/rateLimit.ts), a number per day only.
     version: 3,
     up: 'ALTER TABLE usage_daily ADD COLUMN rate_limited INTEGER NOT NULL DEFAULT 0;'
+  },
+  {
+    // Searches where every listings request failed (status "listings_unavailable"). Until this
+    // version they were counted under searches_ok; those past counts stay there.
+    version: 4,
+    up: 'ALTER TABLE usage_daily ADD COLUMN searches_unavailable INTEGER NOT NULL DEFAULT 0;'
   }
 ]
 
@@ -80,7 +87,7 @@ export const usageMigrations: readonly Migration[] = [
 export const MIN_LABEL_SEARCHES = 2
 export const MAX_LABEL_LENGTH = 60
 
-export type SearchOutcome = 'ok' | 'refused' | 'needs_clarification'
+export type SearchOutcome = 'ok' | 'refused' | 'needs_clarification' | 'listings_unavailable'
 export type FetchSource = 'live' | 'cache' | 'stale-cache' | 'fixture' | 'none'
 
 export interface UnverifiedUse {
@@ -105,6 +112,8 @@ export interface DayUsage {
   ok: number
   refused: number
   clarify: number
+  /** Searches where the listings service answered no request, so nothing was searched. */
+  unavailable: number
   /** Free-text criteria (the user's own words) that came up; the words are not kept. */
   freeTextCriteria: number
   fetches: Record<FetchSource, number>
@@ -146,7 +155,8 @@ const FETCH_COLUMN: Record<FetchSource, string> = {
 const OUTCOME_COLUMN: Record<SearchOutcome, string> = {
   ok: 'searches_ok',
   refused: 'searches_refused',
-  needs_clarification: 'searches_clarify'
+  needs_clarification: 'searches_clarify',
+  listings_unavailable: 'searches_unavailable'
 }
 
 /** How long refusals by the /mcp rate limit wait in memory before one write adds them up. */
@@ -239,6 +249,7 @@ export class UsageLog {
       ok: Number(r.searches_ok),
       refused: Number(r.searches_refused),
       clarify: Number(r.searches_clarify),
+      unavailable: Number(r.searches_unavailable),
       freeTextCriteria: Number(r.free_text_criteria),
       fetches: {
         'live': Number(r.fetch_live),

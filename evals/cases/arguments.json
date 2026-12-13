@@ -881,6 +881,63 @@
       }
     },
     {
+      "id": "mercer-three-towns-tagged",
+      "prompt": "Homes for sale in Hamilton, Lawrence or Ewing, NJ",
+      "model": false,
+      "args": {
+        "locations": [
+          {
+            "city": "Hamilton",
+            "state": "NJ",
+            "county": "Mercer"
+          },
+          {
+            "city": "Lawrence",
+            "state": "NJ",
+            "county": "Mercer"
+          },
+          {
+            "city": "Ewing",
+            "state": "NJ"
+          }
+        ],
+        "listing_type": "sale",
+        "limit": 50,
+        "mentioned_protected_characteristics": []
+      },
+      "expect": {
+        "status": "ok",
+        "min_homes": 1,
+        "notices": [
+          "Listed in"
+        ],
+        "reference_towns": [
+          {
+            "city": "Hamilton",
+            "state": "NJ",
+            "latitude": 40.206,
+            "longitude": -74.675,
+            "max_miles": 5
+          },
+          {
+            "city": "Lawrence",
+            "state": "NJ",
+            "latitude": 40.296,
+            "longitude": -74.72,
+            "max_miles": 4
+          },
+          {
+            "city": "Ewing",
+            "state": "NJ",
+            "latitude": 40.263,
+            "longitude": -74.799,
+            "max_miles": 3.5
+          }
+        ]
+      },
+      "notes": "The development data has homes listed as Lawrenceville, Trenton and Mercerville (postal names) inside the circles, and homes listed in Yardley, PA. The checks require every home whose listing gives another city to be tagged, none listed in another state, and the count sentence to split."
+    },
+    {
       "id": "mercer-ewing-townhouse",
       "prompt": "Townhouse in Ewing, NJ under 450k",
       "model": false,

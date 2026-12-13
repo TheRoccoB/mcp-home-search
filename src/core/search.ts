@@ -10,8 +10,8 @@ import {
   type Measurement,
   type SoftCriterion
 } from './criteria.js'
-import { formatMiles, formatMoney, formatNumber } from './format.js'
-import type { EnrichmentData, HomeEnrichment, Listing, SearchArea, SourceInfo } from './listing.js'
+import { formatMiles, formatMoney, formatNumber, joinOr } from './format.js'
+import type { EnrichmentData, HomeEnrichment, Listing, NamedTown, SearchArea, SourceInfo } from './listing.js'
 import { normalizeCriteria, type NormalizedCriteria } from './normalize.js'
 import type {
   AppliedFilters,
@@ -21,6 +21,7 @@ import type {
   FunnelSoftCount,
   HomeDistance,
   HomeResult,
+  OutsideNamedTowns,
   SearchHomesOutput
 } from './output.js'
 import type { SearchCriteria, SearchHomesInput, SortOrder } from './schema.js'
@@ -38,6 +39,8 @@ export interface ScoredHome {
   missed: string[]
   /** Hard and soft criterion ids whose value is missing for this home. */
   unknown: string[]
+  /** Set when the user named towns and the listing gives another city (`CriteriaPlan.townTag`). */
+  outside: OutsideNamedTowns | null
 }
 
 /** Drops repeated listings (same id), keeping the first. Several requests may overlap. */
@@ -113,7 +116,7 @@ export function applyHardFilters(listings: readonly Listing[], hard: readonly Ha
 /** Measures every soft criterion for every home and computes its weighted score. Removes nothing. */
 export function scoreHomes(
   listings: readonly Listing[],
-  plan: Pick<CriteriaPlan, 'soft'>,
+  plan: Pick<CriteriaPlan, 'soft' | 'townTag'>,
   criteria: Pick<NormalizedCriteria, 'price' | 'price_stretch_max'>,
   enrichment?: EnrichmentData,
   unknownByHome: ReadonlyMap<string, readonly string[]> = new Map()
@@ -140,7 +143,8 @@ export function scoreHomes(
       }
     }
     const score = totalWeight === 0 ? 1 : Math.round((metWeight / totalWeight) * 1000) / 1000
-    return { listing, score, stretch: isStretchPrice(listing, criteria), measurements, matched, missed, unknown }
+    const outside = plan.townTag?.(listing) ?? null
+    return { listing, score, stretch: isStretchPrice(listing, criteria), measurements, matched, missed, unknown, outside }
   })
 }
 
@@ -158,19 +162,22 @@ function cmp(a: Key, b: Key, dir: 1 | -1 = 1): number {
 
 /**
  * Orders homes. `best_match`: in-budget before stretch (a stretch home never outranks an in-budget
- * one), then score, then cheaper first.
+ * one), then score, then homes listed in a named town before those listed in a nearby city, then
+ * cheaper first.
  * `price_asc`/`price_desc`: price. `newest`: fewest days on market. `largest`: square feet.
- * Ties fall back to score and then listing id, so the order is stable across runs.
+ * Ties fall back to listed in a named town first, then score, then listing id, so the order is
+ * stable across runs.
  */
 export function rankHomes(homes: readonly ScoredHome[], sort: SortOrder): ScoredHome[] {
+  const outside = (h: ScoredHome) => Number(h.outside !== null)
   const primary: Record<SortOrder, (a: ScoredHome, b: ScoredHome) => number> = {
-    best_match: (a, b) => cmp(Number(a.stretch), Number(b.stretch)) || cmp(a.score, b.score, -1) || cmp(a.listing.price, b.listing.price),
+    best_match: (a, b) => cmp(Number(a.stretch), Number(b.stretch)) || cmp(a.score, b.score, -1) || cmp(outside(a), outside(b)) || cmp(a.listing.price, b.listing.price),
     price_asc: (a, b) => cmp(a.listing.price, b.listing.price),
     price_desc: (a, b) => cmp(a.listing.price, b.listing.price, -1),
     newest: (a, b) => cmp(a.listing.daysOnMarket, b.listing.daysOnMarket),
     largest: (a, b) => cmp(a.listing.squareFootage, b.listing.squareFootage, -1)
   }
-  return [...homes].sort((a, b) => primary[sort](a, b) || cmp(a.score, b.score, -1) || cmp(a.listing.id, b.listing.id))
+  return [...homes].sort((a, b) => primary[sort](a, b) || cmp(outside(a), outside(b)) || cmp(a.score, b.score, -1) || cmp(a.listing.id, b.listing.id))
 }
 
 /** Of the given homes, how many meet, miss or have unknown values for each soft criterion. */
@@ -308,7 +315,8 @@ function homeResult(
     missed: home.missed,
     unknown: home.unknown,
     not_applicable: [...notApplicable],
-    why: whyLine(home, plan, criteria.listing_type)
+    why: whyLine(home, plan, criteria.listing_type),
+    ...(home.outside ? { outside_named_towns: { ...home.outside } } : {})
   }
 }
 
@@ -327,6 +335,8 @@ export interface RunSearchInput {
   remoteCriteria?: ReadonlySet<HardCriterionId>
   /** See `ClassifyOptions.freeTextReason`. */
   freeTextReason?: (text: string) => string | undefined
+  /** See `ClassifyOptions.namedTowns`. */
+  namedTowns?: readonly NamedTown[]
 }
 
 export interface RunSearchResult {
@@ -377,7 +387,7 @@ export function dropUnmeasuredEnrichment(plan: CriteriaPlan, homes: readonly Sco
   const unmeasured = plan.soft.filter(c => c.enrichmentKey !== undefined && homes.every(h => (h.measurements.get(c.id)?.met ?? null) === null))
   if (unmeasured.length === 0) return plan
   return {
-    hard: plan.hard,
+    ...plan,
     soft: plan.soft.filter(c => !unmeasured.includes(c)),
     unverified: [
       ...unmeasured.map(c => ({ id: c.id, label: c.label, preference: c.preference, reason: NOT_MEASURED_REASON })),
@@ -386,19 +396,85 @@ export function dropUnmeasuredEnrichment(plan: CriteriaPlan, homes: readonly Sco
   }
 }
 
+/** How the homes that matched split between the towns the user named and nearby cities. */
+export interface TownSplit {
+  /** Town names as the user will read them, e.g. ["Berkeley", "Albany", "El Cerrito"]. */
+  towns: readonly string[]
+  /** Matches whose listing gives a city other than a named town. */
+  outside: number
+  /** Matches whose listing gives no city at all. */
+  noCity: number
+}
+
+export interface MatchSummary {
+  /** One plain sentence for the user, shown word for word in the widget. */
+  sentence: string
+  /** For the model: how to say it. */
+  instruction: string
+}
+
+export interface MatchSummaryOptions {
+  /** Set when the user named towns; the sentence splits the count when any match is listed elsewhere. */
+  split?: TownSplit
+  /** True when the listings service did not answer for part of the area. */
+  partial?: boolean
+}
+
+/** Added to the sentence when part of the area could not be searched. */
+export const PARTIAL_SENTENCE = 'These results are partial: the listings service did not answer for part of the area.'
+
 /**
- * The match count in words, with the numbers the widget's header shows ("Top 4 of 7 homes for
- * sale"): homes that passed every filter, and how many of them are shown. The model reads many
- * counts (listings fetched, each funnel step); this one line is the one to repeat.
+ * The match count as one plain sentence (the widget shows it under its heading, word for word),
+ * and the instruction for the model on how to say it. The numbers are the ones the widget's
+ * heading shows ("Top 4 of 7 homes for sale"): homes that passed every filter, and how many of them
+ * are shown. The model reads many counts (listings fetched, each funnel step); this is the one to repeat.
  */
-export function matchSummary(totalFound: number, returned: number, listingType: NormalizedCriteria['listing_type']): string {
+export function matchSummary(
+  totalFound: number,
+  returned: number,
+  listingType: NormalizedCriteria['listing_type'],
+  options: MatchSummaryOptions = {}
+): MatchSummary {
   const what = listingType === 'rent' ? 'for rent' : 'for sale'
-  const homes = (n: number) => `${formatNumber(n)} ${n === 1 ? 'home' : 'homes'}`
-  if (totalFound === 0) return `No homes ${what} matched every filter.`
-  if (returned < totalFound) {
-    return `${homes(totalFound)} ${what} matched every filter; the top ${formatNumber(returned)} are shown. Say "${formatNumber(totalFound)} matches, showing ${formatNumber(returned)}", not the number of listings fetched.`
+  const n = (x: number) => formatNumber(x)
+  const homes = (x: number) => `${n(x)} ${x === 1 ? 'home' : 'homes'}`
+  const instruction: string[] = []
+  let sentence: string
+  if (totalFound === 0) {
+    sentence = options.partial
+      ? `No homes ${what} matched every filter in the part of the area that could be searched.`
+      : `No homes ${what} matched every filter.`
+    instruction.push('Say that no homes matched every filter; the funnel shows which filter removed the most.')
+  } else {
+    const split = options.split
+    const splitParts = split && split.outside > 0
+      ? [
+          `${n(totalFound - split.outside - split.noCity)} listed in ${joinOr(split.towns)}`,
+          `${n(split.outside)} listed in ${split.outside === 1 ? 'a nearby city' : 'nearby cities'}`,
+          ...(split.noCity > 0 ? [`${n(split.noCity)} with no city listed`] : [])
+        ]
+      : undefined
+    if (returned < totalFound) {
+      sentence = splitParts
+        ? `${homes(totalFound)} ${what} matched every filter: ${splitParts.join(', ')}. The top ${n(returned)} are shown.`
+        : `${homes(totalFound)} ${what} matched every filter; the top ${n(returned)} are shown.`
+      instruction.push(`Say "${n(totalFound)} matches, showing ${n(returned)}", not the number of listings fetched.`)
+    } else {
+      sentence = splitParts
+        ? `${homes(totalFound)} ${what} matched every filter, all shown: ${splitParts.join(', ')}.`
+        : `${homes(totalFound)} ${what} matched every filter, all shown.`
+      instruction.push(`Say "${n(totalFound)} ${totalFound === 1 ? 'match' : 'matches'}", not the number of listings fetched.`)
+    }
+    if (splitParts && split) {
+      instruction.push(`Also say that ${n(split.outside)} ${split.outside === 1 ? 'is' : 'are'} listed in a nearby city rather than in a town the user named; `
+        + 'those homes carry `outside_named_towns`. Describe each as "listed in <listed_city>": it may still be inside the named town under a postal name.')
+    }
   }
-  return `${homes(totalFound)} ${what} matched every filter, all shown. Say "${formatNumber(totalFound)} ${totalFound === 1 ? 'match' : 'matches'}", not the number of listings fetched.`
+  if (options.partial) {
+    sentence += ` ${PARTIAL_SENTENCE}`
+    instruction.push('Tell the user these results are partial because the listings service did not answer for part of the area.')
+  }
+  return { sentence, instruction: instruction.join(' ') }
 }
 
 /** Notice added when hard filters leave nothing. */
@@ -424,7 +500,8 @@ export function runSearch(input: RunSearchInput): RunSearchResult {
     remoteCriteria: input.remoteCriteria,
     areas: input.areas,
     enrichment: input.enrichment,
-    freeTextReason: input.freeTextReason
+    freeTextReason: input.freeTextReason,
+    ...(input.namedTowns ? { namedTowns: input.namedTowns } : {})
   })
   const fetched = dedupeListings(input.listings)
   const { kept, steps, unknownByHome, notApplicableByHome } = applyHardFilters(fetched, classified.hard)
@@ -441,12 +518,26 @@ export function runSearch(input: RunSearchInput): RunSearchResult {
   if (fetched.length === 0) notices.push(NO_LISTINGS_NOTICE)
   else if (kept.length === 0) notices.push(EMPTY_RESULT_NOTICE)
 
+  const towns = input.namedTowns ?? []
+  const split: TownSplit | undefined = towns.length > 0
+    ? {
+        towns: [...new Set(towns.map(t => t.name))],
+        outside: scored.filter(h => h.outside !== null).length,
+        noCity: scored.filter(h => !h.listing.city?.trim()).length
+      }
+    : undefined
+  const summary = matchSummary(kept.length, returned.length, criteria.listing_type, {
+    ...(split ? { split } : {}),
+    partial: input.source?.partial ?? false
+  })
+
   const output: SearchHomesOutput = {
     homes: returned.map(h => homeResult(h, criteria, plan, input.enrichment, notApplicableByHome.get(h.listing.id) ?? [])),
     criteria_report: withMapData(buildCriteriaReport(plan, returned), plan, input.enrichment),
     funnel,
     applied_filters: buildAppliedFilters(criteria, plan),
-    summary: matchSummary(kept.length, returned.length, criteria.listing_type),
+    summary: summary.sentence,
+    summary_instruction: summary.instruction,
     total_found: kept.length,
     returned: returned.length,
     capped,
