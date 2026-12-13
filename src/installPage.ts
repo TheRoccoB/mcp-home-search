@@ -4,7 +4,8 @@
 //
 // Screenshots: a step with a slot shows `public/install/step-<N>.<png|jpg|webp>` when that file
 // exists, and a marked empty box when it does not. Adding a file needs no code change (the check
-// runs on every request; production picks the file up with the next deploy).
+// runs on every request; production picks the file up with the next deploy). Step 2 also links the
+// plugin icon, `public/install/homes-icon-256.png`, when that file is there.
 //
 // Without a public URL (PUBLIC_URL, else PUBLIC_BASE_URL) the page is not served: `/` answers 404
 // rather than show an address guessed from the Host header.
@@ -23,6 +24,8 @@ export const INSTALL_IMAGE_DIR = path.join(ROOT_DIR, 'public', 'install')
 export const INSTALL_IMAGE_PATH = '/install'
 const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }
 const IMAGE_NAME = /^step-([1-9][0-9]?)\.(png|jpg|webp)$/
+/** The optional plugin icon offered for download in step 2 (ChatGPT takes 256x256 or larger, at most 10 KB). */
+export const ICON_FILE = 'homes-icon-256.png'
 
 export const INSTALL_PAGE_CSP = [
   'default-src \'none\'',
@@ -70,24 +73,26 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]!)
 }
 
-/** The screenshot file name for step `n`, or undefined when none is there. */
-export function screenshotFile(imageDir: string, n: number): string | undefined {
-  for (const ext of Object.keys(IMAGE_TYPES)) {
-    const name = `step-${n}.${ext}`
-    try {
-      if (fs.statSync(path.join(imageDir, name)).isFile()) return name
-    } catch {
-      // absent: try the next type
-    }
+function hasFile(dir: string, name: string): boolean {
+  try {
+    return fs.statSync(path.join(dir, name)).isFile()
+  } catch {
+    return false
   }
-  return undefined
 }
 
-function figure(imageDir: string, n: number, caption: string): string {
+/** The screenshot file name for step `n`, or undefined when none is there. */
+export function screenshotFile(imageDir: string, n: number): string | undefined {
+  return Object.keys(IMAGE_TYPES).map(ext => `step-${n}.${ext}`).find(name => hasFile(imageDir, name))
+}
+
+/** Step `n`'s screenshot (linked to the full-size file) with its alt text and caption, or a marked empty box. */
+function figure(imageDir: string, n: number, caption: string, alt: string): string {
   const file = screenshotFile(imageDir, n)
   const text = escapeHtml(caption)
   if (file) {
-    return `<figure><img src="${INSTALL_IMAGE_PATH}/${file}" alt="${text}" loading="lazy"><figcaption>${text}</figcaption></figure>`
+    const src = `${INSTALL_IMAGE_PATH}/${file}`
+    return `<figure><a href="${src}"><img src="${src}" alt="${escapeHtml(alt)}" loading="lazy"></a><figcaption>${text}</figcaption></figure>`
   }
   return `<figure class="placeholder" data-step="${n}"><div>Screenshot to come<br><code>public/install/step-${n}.png</code></div>`
     + `<figcaption>Screenshot: ${text}</figcaption></figure>`
@@ -113,16 +118,20 @@ const STYLE = `
   dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem .75rem; margin: .5rem 0; }
   dt { font-weight: 600; }
   dd { margin: 0; }
-  figure { margin: .75rem 0 1rem; }
-  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
-  figcaption { color: var(--muted); font-size: .88rem; margin-top: .3rem; }
+  figure { margin: .75rem 0 1rem; min-width: 0; }
+  figure img { display: block; max-width: 100%; max-height: 80vh; width: auto; height: auto; margin: 0 auto; object-fit: contain;
+    border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+  figure > a { display: block; }
+  figcaption { color: var(--muted); font-size: .88rem; margin-top: .3rem; text-align: center; }
+  .icon { display: inline-flex; align-items: center; gap: .5rem; }
+  .icon img { width: 2rem; height: 2rem; border-radius: 6px; border: 1px solid var(--line); flex: none; }
   .placeholder > div { display: flex; flex-direction: column; gap: .3rem; align-items: center; justify-content: center; text-align: center; min-height: 9rem; padding: 1rem;
     border: 2px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: .9rem; }
   footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
   @media (max-width: 30rem) { dl { grid-template-columns: 1fr; } dd { margin-bottom: .4rem; } }
 `
 
-export const PLUGIN_DESCRIPTION = 'Finds US homes for sale or rent by your criteria, with a map and notes on what it could not check.'
+export const PLUGIN_DESCRIPTION = 'Search US homes for sale or rent by any criteria'
 
 const EXAMPLE_PROMPTS = [
   'Find 3-bedroom houses for sale in Raleigh, NC, under $450,000, built after 2000, with at least 2 bathrooms and a lot of a quarter acre or more.',
@@ -133,6 +142,11 @@ const EXAMPLE_PROMPTS = [
 export function installPageHtml(options: InstallPageOptions): string {
   const mcpUrl = escapeHtml(`${options.publicUrl}${MCP_PATH}`)
   const dir = options.imageDir
+  const iconUrl = `${INSTALL_IMAGE_PATH}/${ICON_FILE}`
+  const icon = hasFile(dir, ICON_FILE)
+    ? `<span class="icon"><img src="${iconUrl}" alt="" width="32" height="32">`
+    + `<span>Optional: <a href="${iconUrl}" download="${ICON_FILE}">use this icon</a> (PNG, 256 × 256). Download it, then choose the <strong>+</strong> next to Icon.</span></span>`
+    : 'Optional.'
   const links = [
     options.repositoryUrl ? `<li><a href="${escapeHtml(options.repositoryUrl)}">Source code</a> (public)</li>` : '',
     options.monitorUrl ? `<li><a href="${escapeHtml(options.monitorUrl)}">Usage monitor</a></li>` : ''
@@ -153,21 +167,23 @@ It is a demo: only invited email addresses can sign in.</p>
 
 <h2>Install in ChatGPT</h2>
 <ol>
-  <li>Open <a href="https://chatgpt.com/plugins">chatgpt.com/plugins</a> and choose <strong>Add</strong>.
-    ${figure(dir, 1, 'the Plugins page with the Add button')}</li>
-  <li>Choose <strong>Add custom MCP server</strong> and fill in the form:
+  <li>Open <a href="https://chatgpt.com/plugins">chatgpt.com/plugins</a>, choose <strong>Add</strong>, then <strong>Add custom MCP server</strong>.
+    ${figure(dir, 1, 'The Plugins page with the Add menu open', 'ChatGPT\'s Plugins page with the Add menu open, listing Create plugin, Upload plugin archive and Add custom MCP server.')}</li>
+  <li>Fill in the form:
     <dl>
+      <dt>Icon</dt><dd>${icon}</dd>
       <dt>Name</dt><dd><span class="copy"><code>Homes</code></span></dd>
       <dt>Description</dt><dd><span class="copy"><code>${escapeHtml(PLUGIN_DESCRIPTION)}</code></span></dd>
-      <dt>Server URL</dt><dd><span class="copy"><code id="mcp-url">${mcpUrl}</code></span></dd>
+      <dt>Connection</dt><dd><strong>Server URL</strong>, then paste: <span class="copy"><code id="mcp-url">${mcpUrl}</code></span></dd>
       <dt>Authentication</dt><dd>OAuth</dd>
     </dl>
-    ${figure(dir, 2, 'the Add custom MCP server form, filled in')}</li>
-  <li>Tick <strong>I understand the risk</strong>, then choose <strong>Create as a plugin</strong>.</li>
-  <li>Start a <strong>new chat</strong>. Mention Homes in your message, or pick it from the tools menu.
-    ${figure(dir, 3, 'picking Homes from the tools menu in a new chat')}</li>
-  <li>The first time, ChatGPT asks you to sign in: enter your invited email address, then the 6-digit code we email to it.
-    ${figure(dir, 4, 'the sign-in page asking for your email address')}</li>
+    Tick <strong>I understand and want to continue</strong>, then choose <strong>Create as a plugin</strong>.
+    ${figure(dir, 2, 'The Add custom MCP server form, filled in', 'The Add custom MCP server form filled in: an icon file, Name Homes, a description, Connection set to Server URL with an address ending in /mcp, Authentication OAuth, and the box I understand and want to continue ticked above the Create as a plugin button.')}</li>
+  <li>ChatGPT shows a <strong>Continue to Homes</strong> card: choose it to sign in. Enter your invited email address, then the 6-digit code we email to it.
+    On the next page, choose <strong>Allow</strong> to let ChatGPT use Homes.
+    ${figure(dir, 3, 'Our sign-in page', 'The Log in to homes search page: a note that only invited addresses can log in and that a 6-digit code is emailed, an Email address field, and a Send code button.')}</li>
+  <li>Start a <strong>new chat</strong>, choose <strong>+</strong> next to the message box and pick <strong>Homes</strong>, or mention Homes in your message.
+    ${figure(dir, 4, 'Homes in the + menu of a new chat', 'The + menu under the Ask ChatGPT box in a new chat, listing plugins, with Homes: Search US homes for sale or rent by any criteria among them.')}</li>
 </ol>
 <p class="note">Other MCP clients may work with the same Server URL, but they are untested.</p>
 
@@ -179,7 +195,7 @@ ${EXAMPLE_PROMPTS.map(p => `  <li><span class="copy">${escapeHtml(p)}</span></li
 <h2>What to expect</h2>
 <ul>
   <li>A map with a numbered pin for each home, and a card per home.
-    ${figure(dir, 5, 'search results with the map and numbered pins')}</li>
+    ${figure(dir, 5, 'Search results with the map, numbered pins and home cards', 'Results for 3-bedroom homes for sale in Berkeley, CA: a map with numbered pins, then a row of home cards, each with a photo, price, beds, baths, address, and Details and See photos buttons.')}</li>
   <li>Photos are found by a web search for the address: some homes have none, and some may be slightly out of date.</li>
   <li>When a criterion could not be verified, the results say "not checked" instead of guessing.</li>
   <li>The demo has small daily usage limits. When one is reached, the answer says so; try again the next day.</li>
@@ -213,14 +229,15 @@ export function registerInstallPage(app: Express, options: Omit<InstallPageOptio
   app.get(`${INSTALL_IMAGE_PATH}/:file`, (req: Request, res: Response) => {
     const name = String(req.params.file ?? '')
     const match = IMAGE_NAME.exec(name)
-    if (!match) {
+    const type = name === ICON_FILE ? IMAGE_TYPES.png : (match ? IMAGE_TYPES[match[2]!] : undefined)
+    if (!type) {
       res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }).status(404).type('text/plain').send('Not found')
       return
     }
     res.sendFile(name, {
       root: options.imageDir,
       dotfiles: 'deny',
-      headers: { 'Content-Type': IMAGE_TYPES[match[2]!]!, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300' }
+      headers: { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300' }
     }, (err) => {
       if (err && !res.headersSent) {
         res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }).status(404).type('text/plain').send('Not found')

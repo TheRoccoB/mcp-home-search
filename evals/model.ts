@@ -262,7 +262,7 @@ export async function startEvalServer(): Promise<{ server: Server, url: string, 
     DATA_MODE: 'fixtures',
     RENTCAST_ENABLED: 'false',
     STREET_VIEW_ENABLED: 'false',
-    OVERPASS_ENABLED: 'false'
+    PLACES_FILE: '/dev/null/places.sqlite'
   })
   const services = fixtureServices()
   // Parse the body here, count tools/list, then hand over to the real app (which sees the body

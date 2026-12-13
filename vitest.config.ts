@@ -14,7 +14,8 @@ export default defineConfig({
       STREET_VIEW_API_KEY: '',
       HOME_PHOTOS_ENABLED: 'false',
       SERPER_API_KEY: '',
-      OVERPASS_ENABLED: 'false'
+      // A path that can never exist, so no developer's real places file is read.
+      PLACES_FILE: '/dev/null/places.sqlite'
     }
   }
 })

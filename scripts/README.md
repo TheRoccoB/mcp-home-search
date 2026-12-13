@@ -10,9 +10,12 @@ Hand-run scripts. Tests never run these.
   the caps cannot cover the whole plan, and prints the ledger after. It writes to `FIXTURES_DIR`
   when set (`FIXTURES_DIR=/some/private/dir pnpm record-fixtures --yes`), so real listings can be
   kept out of this public repo; otherwise to `fixtures/rentcast/`.
-- `record-overpass-fixtures.ts`: records the Overpass (OpenStreetMap) answer to the roads query
-  for the Austin fixture homes into `fixtures/overpass/austin-roads.json`, the file the tests load.
-  Run by hand with `--yes`; it sends a single request.
+- `build-places.ts` (`pnpm places:build --work <dir> [--region us/<state>] [--yes]`): builds the
+  places file (`places.sqlite`) the map criteria read, from OpenStreetMap (Geofabrik) and NCES
+  school data. Prints its downloads and their sizes first and starts only with `--yes`; resumable;
+  needs `curl`, `unzip` and `osmium` or Docker. See README, "Map data".
+- `upload-places.sh <places.sqlite> [--yes] [--restart]`: copies a built places file to the box
+  (rsync to a temporary name, sha256 check, atomic rename), separate from the app deploy.
 - `review-pr.sh <pr>`: one round of the GitHub-side Claude review (see the review loop in
   `CLAUDE.md`). Dispatches `claude-review.yml` for the PR, waits for the run, prints the review and
   the `claude-review` commit status, and exits 0 only when that status is `success` on the PR's

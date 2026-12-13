@@ -89,9 +89,9 @@ for bad in 'RENTCAST_API_KEY=abc' 'AUTH_SECRET=abc' 'SMTP_PASSWORD=abc' 'PORT=1'
 done
 ok "refuses secrets, fixed keys, unknown keys, a paid feature without its key, and junk in settings"
 # Optional settings that .env.example shows commented out are accepted, as are the newer limits.
-printf 'FIXTURES_DIR=/data/fixtures\nRENTCAST_BILLING_DAY=11\nOVERPASS_HOURLY_CAP=150\nOVERPASS_DAILY_CAP=1000\nOVERPASS_MAX_REQUESTS_PER_SEARCH=10\nOVERPASS_SEARCH_TIMEOUT_MS=12000\nACCESS_TEAM_DOMAIN=example.cloudflareaccess.com\nACCESS_AUD=example-aud-tag\nPUBLIC_URL=https://homes.example.com\nPUBLIC_BASE_URL=https://homes.example.com\n' >"$settings"
+printf 'FIXTURES_DIR=/data/fixtures\nRENTCAST_BILLING_DAY=11\nACCESS_TEAM_DOMAIN=example.cloudflareaccess.com\nACCESS_AUD=example-aud-tag\nPUBLIC_URL=https://homes.example.com\nPUBLIC_BASE_URL=https://homes.example.com\n' >"$settings"
 HOMES_SETTINGS=$settings deploy "$A" --plan >"$T/out" 2>&1 || { cat "$T/out"; fail "optional and limit settings refused"; }
-ok "accepts the optional settings and the Overpass, billing-day and Access settings"
+ok "accepts the optional settings and the billing-day and Access settings"
 printf '# comment\n\nALLOWED_HOSTS=localhost,127.0.0.1\nLOG_MCP_REQUESTS=false\n' >"$settings"
 HOMES_SETTINGS=$settings deploy "$A" --plan >"$T/out" 2>&1 || { cat "$T/out"; fail "plan failed"; }
 if SMTP_PASSWORD="it's" deploy "$A" --plan >"$T/out" 2>&1; then fail "took a secret with a quote"; fi
@@ -110,6 +110,9 @@ cid=$(cd "$T/root/current" && docker compose ps -q app)
 [ "$(docker exec "$cid" printenv LOG_MCP_REQUESTS)" = "'false'" ] && fail "quotes leaked into a setting"
 [ "$(docker exec "$cid" printenv LOG_MCP_REQUESTS)" = false ] && ok "settings reach the app" || fail "settings reach the app"
 [ "$(docker exec "$cid" printenv PORT)" = 8787 ] && [ "$(docker exec "$cid" printenv DATA_DIR)" = /data ] && ok "fixed keys set by compose" || fail "fixed keys set by compose"
+[ "$(docker exec "$cid" printenv PLACES_FILE)" = /places/places.sqlite ] && [ -d "$T/root/places" ] \
+  && [ "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/places"}}{{.RW}}{{end}}{{end}}' "$cid")" = false ] \
+  && ok "the places directory is mounted read-only at /places" || fail "the places directory is mounted read-only at /places"
 [ "$(docker exec "$cid" id -u)" = "$(id -u)" ] && ok "the container runs as the app user's uid" || fail "the container runs as the app user's uid"
 if grep -q -F "$secret" "$T/out"; then fail "a secret was printed"; fi
 ok "no secret in the deploy output"

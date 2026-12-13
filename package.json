@@ -20,6 +20,7 @@
     "evals": "tsx evals/run.ts",
     "fixtures:synthetic": "tsx scripts/generate-synthetic-fixtures.ts",
     "record-fixtures": "tsx scripts/record-fixtures.ts",
+    "places:build": "tsx scripts/build-places.ts",
     "usage": "tsx scripts/usage.ts",
     "widget:build": "tsx scripts/build-widget.ts",
     "widget:harness": "tsx scripts/widget-harness.ts",

@@ -12,23 +12,32 @@ export interface EnrichHome {
  * Where enrichment data comes from, carried on every result so the tool output and the widget can
  * credit it: OpenStreetMap data is under the ODbL, which requires attribution wherever it is shown.
  */
+export interface EnrichmentSource {
+  name: string
+  attribution: string
+  license: string
+  url: string
+  /** Date of the map data (YYYY-MM-DD), when known. */
+  data_date?: string
+  /** One line on what the data is and how old, such as "OpenStreetMap data from 2026-12-13". */
+  description?: string
+}
+
 export const OSM_SOURCE = {
   name: 'OpenStreetMap',
   attribution: '© OpenStreetMap contributors',
   license: 'ODbL',
   url: 'https://www.openstreetmap.org/copyright'
-} as const
+} as const satisfies EnrichmentSource
 
-export type EnrichmentSource = typeof OSM_SOURCE
-
-/** Reason text for a criterion that could not be checked because OpenStreetMap failed. */
+/** Reason text for a criterion that could not be checked; `detail` says why. */
 export const ENRICHMENT_UNAVAILABLE = 'enrichment unavailable'
 
 /**
  * How a whole criterion came out:
  * - measured: every home was checked.
  * - partial: some homes were checked; the rest carry status "unavailable".
- * - unverified: no home could be checked; `reason` is ENRICHMENT_UNAVAILABLE (plus `detail`).
+ * - unverified: no home could be checked; `reason` is ENRICHMENT_UNAVAILABLE and `detail` says why.
  */
 export type CriterionStatus = 'measured' | 'partial' | 'unverified'
 
@@ -67,8 +76,6 @@ export interface NearbyCriterionResult {
   /** Homes within maxMiles of a place of this kind. */
   matching: number
   homes: Record<string, NearbyHomeResult>
-  queries: number
-  fromCache: boolean
   /**
    * Attribution for the place names and distances (OpenStreetMap, ODbL). Always set by
    * measureNearby; optional only so reports built by hand elsewhere still type-check.
@@ -109,9 +116,6 @@ export interface QuietCriterionResult {
   /** Homes that scored quiet. */
   matching: number
   homes: Record<string, QuietHomeResult>
-  /** Overpass requests attempted (homes answered from the per-home cache need none). */
-  queries: number
-  fromCache: boolean
   /** Attribution for the road names and classes (OpenStreetMap, ODbL). Always set by measureQuietStreet. */
   source?: EnrichmentSource
 }

@@ -94,6 +94,11 @@ const envSchema = z.object({
   ALLOWED_HOSTS: list(DEFAULT_ALLOWED_HOSTS),
   DATA_DIR: z.string().trim().default('./data'),
   LOG_MCP_REQUESTS: bool(true),
+  // Coarse flood guard on /mcp, requests per minute (0 = no limit): per signed-in user, and per
+  // address for requests without a valid token. Generous because many people share an address
+  // (ChatGPT calls from OpenAI's servers).
+  MCP_RATE_LIMIT_PER_USER: int(120, 0, 100_000),
+  MCP_RATE_LIMIT_PER_IP: int(300, 0, 100_000),
   // This server's public origin, e.g. https://homes.example.com. Used to build absolute URLs the
   // widget loads from this server (Street View images). Unset: those features stay off.
   PUBLIC_BASE_URL: z
@@ -154,7 +159,7 @@ const envSchema = z.object({
     }),
   // Where listings come from. "fixtures" serves the files in fixtures/rentcast/ (synthetic for now)
   // with made-up map measurements: no key, no network, no spend. "live" uses RentCast (still subject
-  // to RENTCAST_ENABLED and the caps) and OpenStreetMap.
+  // to RENTCAST_ENABLED and the caps) and the places file on disk (PLACES_FILE).
   DATA_MODE: z.enum(['fixtures', 'live']).default('fixtures'),
   // Where the RentCast fixtures live: read in fixtures mode, written by `pnpm record-fixtures`.
   // Defaults to the synthetic set bundled in fixtures/rentcast/. Point it at a directory outside
@@ -190,18 +195,11 @@ const envSchema = z.object({
   HOME_PHOTOS_TOTAL_CAP: int(2000, 0, 100_000),
   HOME_PHOTOS_PER_SEARCH: int(12, 0, 50),
 
-  // OpenStreetMap Overpass (free, rate-limited): enrichment for "near a park", "quiet street".
-  OVERPASS_ENABLED: bool(true),
-  OVERPASS_URL: z.string().trim().default('https://overpass-api.de/api/interpreter'),
-  // Hard caps on requests sent to Overpass (cache hits are free), over a rolling hour and day,
-  // counted in the SQLite file so a restart keeps them. The public instance asks for under about
-  // 10,000 a day; the defaults stay at a tenth of that.
-  OVERPASS_HOURLY_CAP: int(150, 0, 10_000),
-  OVERPASS_DAILY_CAP: int(1000, 0, 10_000),
-  // Requests one search may send, and the time one search may spend on map checks (ms). What is
-  // not done in time comes back "unverified".
-  OVERPASS_MAX_REQUESTS_PER_SEARCH: int(10, 0, 100),
-  OVERPASS_SEARCH_TIMEOUT_MS: int(12_000, 1000, 60_000),
+  // The places file for "near a park", "quiet street" and the like: OpenStreetMap and NCES data
+  // built by `pnpm places:build` and copied to the server (scripts/upload-places.sh). Default:
+  // <DATA_DIR>/places.sqlite. Read once at start; restart after replacing it. Missing: those
+  // criteria come back "not verified".
+  PLACES_FILE: z.string().trim().optional(),
 
   // The /stats usage page (daily totals and known-criterion labels, no user's own words). Off by
   // default: turn it on only where Cloudflare Access protects /stats. While on, a request must carry
@@ -338,6 +336,8 @@ export interface Config {
   allowedHosts: string[]
   dataDir: string
   logMcpRequests: boolean
+  /** Requests per minute to /mcp per signed-in user and per address without a valid token; 0 is no limit. */
+  mcpRateLimit: { perUser: number, perIp: number }
   /** Public origin of this server (no trailing slash), or undefined when not set. */
   publicBaseUrl: string | undefined
   /** Usage monitor link for the install page, or undefined for none. */
@@ -351,14 +351,8 @@ export interface Config {
   streetView: { enabled: boolean, apiKey: string | undefined, dailyCap: number }
   /** Home photos from a web image search (Serper.dev). */
   photos: { enabled: boolean, apiKey: string | undefined, dailyCap: number, totalCap: number, perSearch: number }
-  overpass: {
-    enabled: boolean
-    url: string
-    hourlyCap: number
-    dailyCap: number
-    maxRequestsPerSearch: number
-    searchTimeoutMs: number
-  }
+  /** Absolute or DATA_DIR-relative path of the places file (map criteria). */
+  placesFile: string
   stats: {
     enabled: boolean
     requireAccessHeader: boolean
@@ -420,6 +414,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     allowedHosts: e.STATS_ENABLED && e.MONITOR_HOST ? [...e.ALLOWED_HOSTS, e.MONITOR_HOST] : e.ALLOWED_HOSTS,
     dataDir: e.DATA_DIR,
     logMcpRequests: e.LOG_MCP_REQUESTS,
+    mcpRateLimit: { perUser: e.MCP_RATE_LIMIT_PER_USER, perIp: e.MCP_RATE_LIMIT_PER_IP },
     publicBaseUrl: e.PUBLIC_BASE_URL,
     monitorUrl: e.MONITOR_URL,
     mapTileUrl: e.MAP_TILE_URL,
@@ -444,14 +439,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       totalCap: e.HOME_PHOTOS_TOTAL_CAP,
       perSearch: e.HOME_PHOTOS_PER_SEARCH
     },
-    overpass: {
-      enabled: e.OVERPASS_ENABLED,
-      url: e.OVERPASS_URL,
-      hourlyCap: e.OVERPASS_HOURLY_CAP,
-      dailyCap: e.OVERPASS_DAILY_CAP,
-      maxRequestsPerSearch: e.OVERPASS_MAX_REQUESTS_PER_SEARCH,
-      searchTimeoutMs: e.OVERPASS_SEARCH_TIMEOUT_MS
-    },
+    placesFile: e.PLACES_FILE ? e.PLACES_FILE : path.join(e.DATA_DIR, 'places.sqlite'),
     stats: {
       enabled: e.STATS_ENABLED,
       requireAccessHeader: e.STATS_REQUIRE_ACCESS_HEADER,

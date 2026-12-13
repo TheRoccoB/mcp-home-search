@@ -129,6 +129,10 @@ export interface MapDataSource {
   attribution: string
   license: string
   url: string
+  /** Date of the map data (YYYY-MM-DD), when known. */
+  data_date?: string
+  /** What the map data is and how old, such as "OpenStreetMap data from 2026-12-13". */
+  description?: string
 }
 
 /** Facts about where the listings came from. Copied into the output. */

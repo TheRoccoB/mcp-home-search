@@ -339,6 +339,13 @@ export interface RunSearchResult {
   plan: CriteriaPlan
 }
 
+/** Names the map data and its age on the report when a distance or street criterion was scored. */
+function withMapData(report: CriteriaReport, plan: CriteriaPlan, enrichment: EnrichmentData | undefined): CriteriaReport {
+  const description = enrichment?.source?.description
+  if (!description || !plan.soft.some(c => c.source === 'enrichment')) return report
+  return { ...report, map_data: description }
+}
+
 /** Notice added when the source returned no listings at all, so no filter here removed anything. */
 export const NO_LISTINGS_NOTICE
   = 'The listings source returned no homes for this area and price range, so no filter here removed any. '
@@ -436,7 +443,7 @@ export function runSearch(input: RunSearchInput): RunSearchResult {
 
   const output: SearchHomesOutput = {
     homes: returned.map(h => homeResult(h, criteria, plan, input.enrichment, notApplicableByHome.get(h.listing.id) ?? [])),
-    criteria_report: buildCriteriaReport(plan, returned),
+    criteria_report: withMapData(buildCriteriaReport(plan, returned), plan, input.enrichment),
     funnel,
     applied_filters: buildAppliedFilters(criteria, plan),
     summary: matchSummary(kept.length, returned.length, criteria.listing_type),

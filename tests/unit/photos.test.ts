@@ -556,7 +556,6 @@ const input: SearchHomesInput = { locations: [{ city: 'Seattle', state: 'WA' }],
 function liveConfig(env: Record<string, string>): Config {
   return loadConfig({
     DATA_MODE: 'live',
-    OVERPASS_ENABLED: 'false',
     LOG_MCP_REQUESTS: 'false',
     RENTCAST_ENABLED: 'true',
     RENTCAST_API_KEY: 'test-key-not-real',

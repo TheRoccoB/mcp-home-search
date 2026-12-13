@@ -6,7 +6,7 @@ export interface LatLon {
   lon: number
 }
 
-/** South, west, north, east, in degrees (the order Overpass uses). */
+/** South, west, north, east, in degrees. */
 export interface BBox {
   south: number
   west: number
@@ -129,7 +129,7 @@ export function padBBox(box: BBox, miles: number, gridDegrees = 0.01): BBox {
   }
 }
 
-/** Area of a box in square degrees (a cheap size check before asking Overpass about it). */
+/** Area of a box in square degrees (a cheap size check). */
 export function bboxAreaDegrees(box: BBox): number {
   return Math.max(0, box.north - box.south) * Math.max(0, box.east - box.west)
 }

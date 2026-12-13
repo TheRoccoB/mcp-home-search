@@ -7,6 +7,7 @@ import express from 'express'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadConfig } from '../../src/config.js'
 import {
+  ICON_FILE,
   INSTALL_IMAGE_DIR,
   INSTALL_PAGE_CSP,
   installPageHtml,
@@ -55,7 +56,7 @@ describe('install page HTML', () => {
   it('shows the server\'s own /mcp URL and the setup steps', () => {
     const html = installPageHtml(options())
     expect(html).toContain('<code id="mcp-url">https://homes.example.com/mcp</code>')
-    for (const text of ['Add custom MCP server', 'OAuth', 'I understand the risk', 'Create as a plugin', 'Refresh tools', '6-digit code', 'chatgpt.com/plugins']) {
+    for (const text of ['Add custom MCP server', 'OAuth', 'I understand and want to continue', 'Create as a plugin', 'Continue to Homes', 'Allow', 'Refresh tools', '6-digit code', 'chatgpt.com/plugins']) {
       expect(html, text).toContain(text)
     }
     expect(html).toContain('href="https://github.com/example/repo"')
@@ -73,13 +74,42 @@ describe('install page HTML', () => {
     expect(html).toContain('&quot;&gt;&lt;b&gt;x')
   })
 
+  it('lists the steps in ChatGPT\'s real order: form, sign-in and consent, then the + menu in a new chat', () => {
+    const html = installPageHtml(options())
+    const steps = html.slice(html.indexOf('<ol>'), html.indexOf('</ol>'))
+    const order = ['Add custom MCP server', 'id="mcp-url"', 'I understand and want to continue', 'Create as a plugin', 'Continue to Homes', '6-digit code', 'Allow', 'new chat', '<strong>+</strong> next to the message box']
+    const at = order.map(text => steps.indexOf(text))
+    expect(at.every(i => i >= 0), JSON.stringify(at)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+    const slots = [1, 2, 3, 4].map(n => steps.indexOf(`data-step="${n}"`))
+    expect(slots.every(i => i >= 0)).toBe(true)
+    expect([...slots].sort((a, b) => a - b)).toEqual(slots)
+    expect(steps.indexOf('data-step="3"')).toBeGreaterThan(steps.indexOf('Continue to Homes'))
+    expect(steps.indexOf('data-step="4"')).toBeGreaterThan(steps.indexOf('new chat'))
+    expect(steps.match(/<li>/g)).toHaveLength(4)
+  })
+
+  it('offers the icon for download in step 2 only when the file is there', () => {
+    expect(installPageHtml(options())).not.toContain('use this icon')
+    fs.writeFileSync(path.join(imageDir, ICON_FILE), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    try {
+      const html = installPageHtml(options())
+      expect(html).toContain(`<a href="/install/${ICON_FILE}" download="${ICON_FILE}">use this icon</a>`)
+      expect(html.indexOf('use this icon')).toBeGreaterThan(html.indexOf('<dt>Icon</dt>'))
+      expect(html.indexOf('use this icon')).toBeLessThan(html.indexOf('<dt>Name</dt>'))
+    } finally {
+      fs.rmSync(path.join(imageDir, ICON_FILE))
+    }
+  })
+
   it('shows a placeholder for a missing screenshot and the image once the file exists', () => {
     expect(installPageHtml(options())).toContain('<figure class="placeholder" data-step="2">')
     fs.writeFileSync(path.join(imageDir, 'step-2.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
     try {
       const html = installPageHtml(options())
       expect(html).not.toContain('data-step="2"')
-      expect(html).toContain('<img src="/install/step-2.png"')
+      expect(html).toContain('<a href="/install/step-2.png"><img src="/install/step-2.png" alt="The Add custom MCP server form filled in: ')
+      expect(html).toContain('<figcaption>The Add custom MCP server form, filled in</figcaption>')
       expect(html).toContain('data-step="1"')
     } finally {
       fs.rmSync(path.join(imageDir, 'step-2.png'))
@@ -132,6 +162,22 @@ describe('GET / route', () => {
     expect(html).not.toContain('127.0.0.1')
   })
 
+  it('serves the plugin icon as a PNG, and no other PNG name', async () => {
+    fs.writeFileSync(path.join(imageDir, ICON_FILE), 'png-bytes')
+    fs.writeFileSync(path.join(imageDir, 'other-icon.png'), 'png-bytes')
+    try {
+      const icon = await fetch(`${srv.base}/install/${ICON_FILE}`)
+      expect(icon.status).toBe(200)
+      expect(icon.headers.get('content-type')).toBe('image/png')
+      expect(icon.headers.get('x-content-type-options')).toBe('nosniff')
+      expect(await icon.text()).toBe('png-bytes')
+      expect((await fetch(`${srv.base}/install/other-icon.png`)).status).toBe(404)
+    } finally {
+      fs.rmSync(path.join(imageDir, ICON_FILE))
+      fs.rmSync(path.join(imageDir, 'other-icon.png'))
+    }
+  })
+
   it('serves a screenshot file by the naming convention, and nothing else from the directory', async () => {
     fs.writeFileSync(path.join(imageDir, 'step-3.webp'), 'webp-bytes')
     fs.writeFileSync(path.join(imageDir, 'notes.txt'), 'private')
@@ -142,6 +188,7 @@ describe('GET / route', () => {
       expect(img.headers.get('x-content-type-options')).toBe('nosniff')
       expect(await img.text()).toBe('webp-bytes')
       expect((await fetch(`${srv.base}/install/notes.txt`)).status).toBe(404)
+      expect((await fetch(`${srv.base}/install/${ICON_FILE}`)).status).toBe(404)
       expect((await fetch(`${srv.base}/install/step-9.png`)).status).toBe(404)
       expect((await fetch(`${srv.base}/install/..%2Fpkg.json`)).status).toBe(404)
       expect(await (await fetch(`${srv.base}/`)).text()).toContain('<img src="/install/step-3.webp"')
@@ -215,6 +262,23 @@ describe('install page in the app', () => {
   it('reads screenshots from public/install in the repo', () => {
     expect(INSTALL_IMAGE_DIR).toBe(path.resolve(import.meta.dirname, '../../public/install'))
     expect(fs.existsSync(INSTALL_IMAGE_DIR)).toBe(true)
+  })
+
+  it('ships all five screenshots and the icon: every step has an image with alt text, none over 200 KB', () => {
+    const html = installPageHtml({ publicUrl: 'https://homes.example.com', repositoryUrl: undefined, monitorUrl: undefined, imageDir: INSTALL_IMAGE_DIR })
+    expect(html).not.toContain('class="placeholder"')
+    const imgs = [...html.matchAll(/<img src="\/install\/(step-\d\.\w+)" alt="([^"]*)"/g)]
+    expect(imgs.map(m => m[1])).toEqual(['step-1.webp', 'step-2.webp', 'step-3.webp', 'step-4.webp', 'step-5.webp'])
+    for (const [, file, alt] of imgs) {
+      expect(alt!.length, file).toBeGreaterThan(40)
+      expect(fs.statSync(path.join(INSTALL_IMAGE_DIR, file!)).size, file).toBeLessThan(200_000)
+    }
+    expect(html).toContain('use this icon')
+    // ChatGPT's icon upload takes 256x256 or larger, at most 10 KB.
+    const icon = fs.readFileSync(path.join(INSTALL_IMAGE_DIR, ICON_FILE))
+    expect(icon.length).toBeLessThanOrEqual(10 * 1024)
+    expect(icon.subarray(1, 4).toString('latin1')).toBe('PNG')
+    expect([icon.readUInt32BE(16), icon.readUInt32BE(20)]).toEqual([256, 256])
   })
 })
 
