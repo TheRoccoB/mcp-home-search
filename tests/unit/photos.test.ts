@@ -616,13 +616,55 @@ describe('search_homes with photos', () => {
     expect([...new Set(calls.map(u => new URL(u).hostname))].sort()).toEqual(['api.rentcast.io', 'encrypted-tbn1.gstatic.com', 'google.serper.dev'])
   })
 
-  it('answers on time when lookups hang, and shows placeholders', async () => {
+  it('answers on time when lookups hang, naming each home\'s image URL as pending', async () => {
     const { services } = liveSetup({ HOME_PHOTOS_ENABLED: 'true' }, hang, 50)
     const started = Date.now()
     const r = await searchHomes(services, input)
     expect(Date.now() - started).toBeLessThan(1500)
     expect(r.structuredContent.status).toBe('ok')
-    expect(widgetMeta(r).homes.every(h => h.image.kind === 'placeholder')).toBe(true)
+    const homes = widgetMeta(r).homes
+    expect(homes.length).toBeGreaterThan(0)
+    expect(homes.every(h => h.image.kind === 'photo' && h.image.pending === true
+      && h.image.url === `https://homes.example.com${HOME_PHOTO_PATH}/${encodeURIComponent(h.id)}`)).toBe(true)
+    ;(services.photos as HomePhotos).close()
+  })
+
+  // The bug seen in production (30 cards, photos only on the first 6): the result is sent after the
+  // time budget, while the background queue (4 at a time) still has most homes to go. Before the
+  // fix those homes got a null image URL, so the widget never asked for the photo stored later.
+  it('a home whose photo arrives after the result was sent already has its image URL, which serves it once stored', async () => {
+    const { services, calls } = liveSetup({ HOME_PHOTOS_ENABLED: 'true', HOME_PHOTOS_PER_SEARCH: '50' }, async (b) => {
+      await new Promise(resolve => setTimeout(resolve, 40))
+      return matching(b)
+    }, 60)
+    const r = await searchHomes(services, { ...input, limit: 30 })
+    const homes = widgetMeta(r).homes
+    expect(homes.length).toBeGreaterThan(8)
+    const ready = homes.filter(h => !h.image.pending)
+    const pending = homes.filter(h => h.image.pending)
+    // Some finished within the budget; the rest are still queued or running, and none is a placeholder.
+    expect(ready.length).toBeGreaterThan(0)
+    expect(pending.length).toBeGreaterThan(0)
+    expect(homes.every(h => h.image.kind === 'photo' && h.image.url === `https://homes.example.com${HOME_PHOTO_PATH}/${encodeURIComponent(h.id)}`)).toBe(true)
+
+    const photos = services.photos as HomePhotos
+    const late = pending.at(-1)!
+    expect(photos.photo(late.id)).toBeNull()
+    await photos.idle()
+    expect(photos.photo(late.id)).not.toBeNull()
+    expect(homes.every(h => photos.pending(h.id) === false)).toBe(true)
+    // One search per home, no more: the widget's retries only read the image route.
+    expect(calls.filter(u => u === SERPER_IMAGES_URL).length).toBe(homes.length)
+  })
+
+  it('a home whose lookup found nothing is a placeholder, not pending', async () => {
+    const { services } = liveSetup({ HOME_PHOTOS_ENABLED: 'true' }, async () => new Response(JSON.stringify({ images: [] }), { status: 200 }))
+    const r = await searchHomes(services, { ...input, limit: 2 })
+    await (services.photos as HomePhotos).idle()
+    const again = await searchHomes(services, { ...input, limit: 2 })
+    for (const result of [r, again]) {
+      expect(widgetMeta(result).homes.every(h => h.image.kind === 'placeholder' && h.image.url === null && h.image.pending === undefined)).toBe(true)
+    }
   })
 
   it('answers normally when every lookup fails', async () => {
@@ -638,11 +680,11 @@ describe('search_homes with photos', () => {
       return matching(b)
     }, 20)
     const first = await searchHomes(services, { ...input, limit: 2 })
-    expect(widgetMeta(first).homes.every(h => h.image.kind === 'placeholder')).toBe(true)
+    expect(widgetMeta(first).homes.every(h => h.image.kind === 'photo' && h.image.pending === true)).toBe(true)
     await (services.photos as HomePhotos).idle()
     const searchesBefore = calls.filter(u => u === SERPER_IMAGES_URL).length
     const second = await searchHomes(services, { ...input, limit: 2 })
-    expect(widgetMeta(second).homes.every(h => h.image.kind === 'photo')).toBe(true)
+    expect(widgetMeta(second).homes.every(h => h.image.kind === 'photo' && h.image.pending === undefined)).toBe(true)
     expect(calls.filter(u => u === SERPER_IMAGES_URL).length).toBe(searchesBefore)
   })
 

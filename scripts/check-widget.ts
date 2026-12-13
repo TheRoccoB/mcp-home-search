@@ -2,7 +2,7 @@
 // light and dark at a narrow and a wide width. For every scenario it checks: the result renders,
 // no console errors or CSP violations, no sideways scrolling, the host theme is applied, text has
 // enough contrast, and the frame reports its height. It also clicks through the details view, the
-// "see photos" link, back to results, the image slot (on, broken, off, and a tall portrait photo that must keep the 16:9 frame), a town choice, a live theme
+// "see photos" link, back to results, the image slot (on, broken, off, a tall portrait photo that must keep the 16:9 frame, and a photo still being looked up: retried until it loads, or given up after a bounded number of tries), the agent's email and phone as mailto: and tel: links, a town choice, a live theme
 // switch, the "newer version available" notice (shown only when results name a newer widget
 // version than the widget's own), a host that answers ui/initialize late (before and after the "no host" message) and the
 // no-host fallback. The handshake cases shorten the widget's waits through the harness. Screenshots go to --out (default: a temp directory).
@@ -165,15 +165,29 @@ async function commonChecks(where: string, page: Page, frame: Frame, theme: stri
   else ok(where, 'no console errors or CSP violations')
 }
 
-/** The first rendered element of the view sits at least 16px below the frame's top edge. */
+/**
+ * The first rendered element of the view sits at least 24px below the frame's top edge, at least
+ * twice the side padding, and still does when the host resets the body's margin and padding.
+ */
 async function topSpacing(where: string, frame: Frame): Promise<void> {
-  const top = await frame.evaluate(() => {
-    const app = document.getElementById('app')
-    const first = app?.firstElementChild
-    return first ? first.getBoundingClientRect().top + window.scrollY : -1
+  const m = await frame.evaluate(() => {
+    const measure = () => {
+      const first = document.getElementById('app')?.firstElementChild
+      if (!first) return { top: -1, side: -1 }
+      const box = first.getBoundingClientRect()
+      return { top: box.top + window.scrollY, side: box.left }
+    }
+    const before = measure()
+    document.body.style.setProperty('margin', '0', 'important')
+    document.body.style.setProperty('padding', '0', 'important')
+    const reset = measure()
+    document.body.style.removeProperty('margin')
+    document.body.style.removeProperty('padding')
+    return { ...before, resetTop: reset.top }
   })
-  if (top < 16) fail(where, `content starts ${top}px from the top of the frame`)
-  else ok(where, `room above the heading (${Math.round(top)}px)`)
+  if (m.top < 24 || m.top < 2 * m.side) fail(where, `content starts ${m.top}px from the top of the frame (side padding ${m.side}px)`)
+  else if (m.resetTop < 24) fail(where, `with the body's padding reset, content starts ${m.resetTop}px from the top`)
+  else ok(where, `room above the heading (${Math.round(m.top)}px, side ${Math.round(m.side)}px)`)
 }
 
 async function reportedHeight(page: Page): Promise<number> {
@@ -284,6 +298,19 @@ async function main(): Promise<void> {
             const links = await page.evaluate(() => (window as unknown as { harness: { links: string[] } }).harness.links)
             if (!links[0]?.startsWith('https://example.com/photos/')) fail(where, `see photos opened ${links[0]}`)
             else ok(where, '"See photos" goes through the host\'s open-link')
+            // "Listed by": the email and phone are mailto: and tel: links, opened through the host.
+            const contacts = await frame.$$eval('.details a.contact-link', els => els.map(a => ({ href: a.getAttribute('href') ?? '', text: a.textContent ?? '' })))
+            const mail = contacts.find(c => c.href.startsWith('mailto:'))
+            const tel = contacts.find(c => c.href.startsWith('tel:'))
+            if (!mail || !/^mailto:[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/.test(mail.href) || mail.href !== `mailto:${mail.text}`) fail(where, `email link ${JSON.stringify(mail)}`)
+            else ok(where, 'the agent\'s email is a mailto: link')
+            if (!tel || !/^tel:\+1\d{10}$/.test(tel.href)) fail(where, `phone link ${JSON.stringify(tel)}`)
+            else ok(where, 'the agent\'s phone is a tel: link')
+            if (mail) {
+              await frame.click('.details a.contact-link[href^="mailto:"]')
+              await page.waitForFunction(() => (window as unknown as { harness: { links: string[] } }).harness.links.some(l => l.startsWith('mailto:')), null, { timeout: 5000 })
+                .then(() => ok(where, 'the email link goes through the host\'s open-link'), () => fail(where, 'the email link did not reach the host'))
+            }
             await frame.click('button.plain')
             await frame.waitForSelector('.cards')
             const focused = await frame.evaluate(() => document.activeElement?.closest('[data-home-id]')?.querySelector('.address')?.textContent ?? null)
@@ -311,6 +338,57 @@ async function main(): Promise<void> {
         if (!first) fail(where, 'first card still shows a broken image')
         else ok(where, 'a failing image URL falls back to the placeholder')
         await shot(page, out, 'images-broken')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // A photo still being looked up when the result was sent: the slot says it is looking, tries the
+    // image route again, and shows the photo once the route has it.
+    {
+      const where = 'photo-pending'
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', images: 'pending', retry_ms: '700' }, 760, errors)
+      try {
+        await waitRendered(frame)
+        await frame.waitForFunction(() => document.querySelector('.card .media .ph')?.textContent === 'Looking for a photo…', null, { timeout: 5000 })
+          .then(() => ok(where, 'a pending photo that is not stored yet shows "Looking for a photo…"'), () => fail(where, 'no "Looking for a photo…" placeholder'))
+        await shot(page, out, 'photo-pending-looking')
+        await frame.waitForFunction(() => {
+          const img = document.querySelector('.card .media img') as HTMLImageElement | null
+          return img !== null && img.complete && img.naturalWidth > 0
+        }, null, { timeout: 10000 })
+        const caption = await frame.$eval('.card .media', el => el.querySelector('.caption')?.textContent ?? null)
+        const src = await frame.$eval('.card .media img', el => (el as HTMLImageElement).src)
+        if (caption !== 'Photo from web search' || !/[?&]try=2$/.test(src)) fail(where, `after retries: caption ${JSON.stringify(caption)}, src ${src}`)
+        else ok(where, 'the photo shows once the image route has it')
+        await shot(page, out, 'photo-pending-found')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // A pending photo the lookup never finds: a bounded number of tries, then "No photo available".
+    {
+      const where = 'photo-pending-none'
+      const errors: string[] = []
+      const requests = new Map<string, number>()
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', images: 'pending-none', retry_ms: '40' }, 760, errors)
+      page.on('request', (r) => {
+        const u = new URL(r.url())
+        if (u.pathname.startsWith('/no-photos/')) requests.set(u.pathname, (requests.get(u.pathname) ?? 0) + 1)
+      })
+      try {
+        await waitRendered(frame)
+        await frame.waitForFunction(() => document.querySelector('.card .media .ph')?.textContent === 'No photo available', null, { timeout: 10000 })
+        await frame.waitForTimeout(500)
+        const most = Math.max(0, ...requests.values())
+        if (most < 2 || most > 9) fail(where, `one home's image was requested ${most} times (expected 2 to 9: the first try and up to 8 retries)`)
+        else ok(where, `gives up after ${most} requests and shows "No photo available"`)
       } catch (error) {
         fail(where, error instanceof Error ? error.message : String(error))
       } finally {

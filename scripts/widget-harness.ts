@@ -147,9 +147,11 @@ export interface HarnessOptions {
   /**
    * off: placeholder; on: harness demo Street View images; broken: image URLs that fail; photo:
    * every home has a stored web-search photo, served here as a tall portrait image so the check can
-   * see that an odd aspect ratio does not change the card.
+   * see that an odd aspect ratio does not change the card. pending: every home's photo lookup is
+   * still running when the result is sent; the photo route answers 404 to the first two requests
+   * for a home and the photo after. pending-none: the same, but the route never has the photo.
    */
-  images: 'off' | 'on' | 'broken' | 'photo'
+  images: 'off' | 'on' | 'broken' | 'photo' | 'pending' | 'pending-none'
   /** Give every home an example.com "see photos" link (synthetic homes have none). */
   photos: boolean
   /**
@@ -176,7 +178,7 @@ export interface HarnessOptions {
 }
 
 function parseOptions(q: Record<string, unknown>): HarnessOptions {
-  const images = q.images === 'on' || q.images === 'broken' || q.images === 'photo' ? q.images : 'off'
+  const images = q.images === 'on' || q.images === 'broken' || q.images === 'photo' || q.images === 'pending' || q.images === 'pending-none' ? q.images : 'off'
   const on = (v: unknown) => v === '1' || v === 'true' || v === true
   const serverVersion = q.server_version === 'newer' || q.server_version === 'older' || q.server_version === 'none' ? q.server_version : 'same'
   const commit = typeof q.commit === 'string' && /^[0-9a-f]{7,40}$/i.test(q.commit) ? q.commit : null
@@ -201,6 +203,7 @@ function failedSearch(query: Parameters<ListingSource['search']>[0]): Awaited<Re
 }
 
 const HANDSHAKE_LINE = 'const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }'
+const PHOTO_RETRY_LINE = 'const PHOTO_RETRY_MS = [2000, 3000, 5000, 8000, 10000, 15000, 20000, 30000]'
 
 function timingParam(v: unknown): number | null {
   const n = typeof v === 'string' ? Number(v) : NaN
@@ -209,15 +212,23 @@ function timingParam(v: unknown): number | null {
 
 /**
  * The built widget, with its handshake waits shortened when the query asks (slow_ms, nohost_ms),
- * so widget:check can test a late ui/initialize reply without waiting 20 seconds.
+ * so widget:check can test a late ui/initialize reply without waiting 20 seconds, and with the
+ * pending-photo retry waits set to retry_ms each, so it can test them without waiting 90 seconds.
  */
 export function harnessWidgetHtml(q: Record<string, unknown>): string {
-  const html = buildWidgetHtml(WIDGET_VERSION)
+  let html = buildWidgetHtml(WIDGET_VERSION)
   const slow = timingParam(q.slow_ms)
   const noHost = timingParam(q.nohost_ms)
-  if (slow === null && noHost === null) return html
-  if (!html.includes(HANDSHAKE_LINE)) throw new Error(`widget.js no longer contains "${HANDSHAKE_LINE}"; update the harness`)
-  return html.replace(HANDSHAKE_LINE, () => `const HANDSHAKE = { slowMs: ${slow ?? 3000}, noHostMs: ${noHost ?? 20000} }`)
+  const retry = timingParam(q.retry_ms)
+  if (slow !== null || noHost !== null) {
+    if (!html.includes(HANDSHAKE_LINE)) throw new Error(`widget.js no longer contains "${HANDSHAKE_LINE}"; update the harness`)
+    html = html.replace(HANDSHAKE_LINE, () => `const HANDSHAKE = { slowMs: ${slow ?? 3000}, noHostMs: ${noHost ?? 20000} }`)
+  }
+  if (retry !== null) {
+    if (!html.includes(PHOTO_RETRY_LINE)) throw new Error(`widget.js no longer contains "${PHOTO_RETRY_LINE}"; update the harness`)
+    html = html.replace(PHOTO_RETRY_LINE, () => `const PHOTO_RETRY_MS = [${new Array<number>(8).fill(retry).join(', ')}]`)
+  }
+  return html
 }
 
 /** Builds the CSP header a host would derive from the widget resource's _meta.ui.csp. */
@@ -260,7 +271,9 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
   let origin = ''
 
   function services(options: HarnessOptions): AppServices {
-    const imageBaseUrl = options.images === 'on' || options.images === 'photo' ? origin : options.images === 'broken' ? `${origin}/broken` : null
+    const imageBaseUrl = options.images === 'on' || options.images === 'photo'
+      ? origin
+      : options.images === 'pending' ? `${origin}/pending` : options.images === 'broken' ? `${origin}/broken` : options.images === 'pending-none' ? `${origin}/no-photos` : null
     const enrichment: EnrichmentProvider = options.osm
       ? {
           synthetic: base.enrichment.synthetic,
@@ -278,9 +291,11 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
     }
     // The map's tiles come from this harness (a drawn grid), never from a real tile server.
     const mapTileUrl = options.map === 'off' ? null : `${origin}/${options.map === 'broken' ? 'no-tiles' : 'tiles'}/{z}/{x}/{y}.png`
-    // Photo mode: every home "has" a stored photo; no lookup ever runs here.
-    const photos: PhotoService | undefined = options.images === 'photo'
-      ? { hasPhoto: () => true, photo: () => null, prepare: async () => undefined }
+    // Photo mode: every home "has" a stored photo; pending modes: every home's lookup is still
+    // running. No lookup ever runs here.
+    const pending = options.images === 'pending' || options.images === 'pending-none'
+    const photos: PhotoService | undefined = options.images === 'photo' || pending
+      ? { hasPhoto: () => !pending, pending: () => pending, photo: () => null, prepare: async () => undefined }
       : undefined
     return {
       ...base,
@@ -379,6 +394,18 @@ export async function startHarness(port = 5179, host = '127.0.0.1'): Promise<Har
   // A tall portrait stand-in for a stored photo (3:10), to prove the card's frame does not grow.
   app.get(`${HOME_PHOTO_PATH}/:id`, (_req: Request, res: Response) => {
     res.set('Cross-Origin-Resource-Policy', 'cross-origin')
+    res.type('image/svg+xml').send(PORTRAIT_IMAGE)
+  })
+
+  // images=pending: a lookup still running. 404 (as the real route answers until the photo is
+  // stored) to the first request and the widget's first retry (?try=1), the photo from ?try=2.
+  // images=pending-none uses /no-photos, which never has one (the harness's plain 404).
+  app.get(`/pending${HOME_PHOTO_PATH}/:id`, (req: Request, res: Response) => {
+    res.set({ 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cache-Control': 'no-store' })
+    if (!(Number(req.query.try ?? 0) >= 2)) {
+      res.status(404).type('text/plain').send('Not found')
+      return
+    }
     res.type('image/svg+xml').send(PORTRAIT_IMAGE)
   })
 
