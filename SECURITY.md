@@ -29,6 +29,7 @@ You should get a reply within a few days.
   measure (built by the server, not typed by users). It does not keep users' own words, single
   searches, who searched, IP addresses, places searched or times of day.
 - Secrets are passed as environment variables at run time and never committed. CI runs a secret
-  scan (gitleaks) on every pull request and every push to `main`.
+  scan (gitleaks, `scripts/secret-scan.sh`) on every pull request, over the commits it adds, and on
+  every push to `main`, over all of `main`'s history.
 - CI runs on `pull_request`, never `pull_request_target`, with a read-only token and no secrets.
   The AI review workflow runs only when started by hand, with read-only tools.

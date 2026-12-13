@@ -20,3 +20,10 @@ Hand-run scripts. Tests never run these.
   the `CLAUDE_CODE_OAUTH_TOKEN` repo secret.
 - `ready-prs.sh`: lists open, non-draft, mergeable PRs whose every check and status is green,
   including `claude-review: success` on the head. Read-only.
+
+Run by CI:
+
+- `secret-scan.sh`: the `secrets` job in `.github/workflows/ci.yml`. Runs gitleaks over the commits
+  a PR adds (on `pull_request`) or over all of `main`'s history (on a push to `main`), never other
+  branches. Takes SHAs from the environment, validates them, and fails rather than scan nothing.
+  Locally: `EVENT_NAME=push PUSH_REF=refs/heads/main PUSH_SHA=$(git rev-parse HEAD) scripts/secret-scan.sh`.
