@@ -29,7 +29,7 @@ import { buildListingQueries } from './queries.js'
 import type { AppServices } from './services.js'
 import { homeImage, photosSearchUrl, type HomeImage } from './media.js'
 
-export const SEARCH_STATUSES = ['ok', 'refused', 'needs_clarification'] as const
+export const SEARCH_STATUSES = ['ok', 'refused', 'needs_clarification', 'listings_unavailable'] as const
 export const SEARCH_REASONS = [
   'protected_characteristic',
   'family_suitability',
@@ -58,12 +58,13 @@ export const LocationProblemSchema = z.object({
  * "needs_clarification" only `message` (and `location_problems` for unclear towns) is.
  */
 export const SearchHomesToolOutputSchema = z.object({
-  status: z.enum(SEARCH_STATUSES).describe('"ok": results below. "refused" or "needs_clarification": relay `message` to the user; nothing was searched.'),
+  status: z.enum(SEARCH_STATUSES).describe('"ok": results below. "refused" or "needs_clarification": relay `message` to the user; nothing was searched. "listings_unavailable": the listings service did not answer, so nothing was searched; this is a service failure, not an empty market.'),
   reason: z.enum(SEARCH_REASONS).optional().describe('Why the search was refused or needs clarifying.'),
   message: z.string().optional().describe('For "refused" and "needs_clarification": what to tell or ask the user.'),
   location_problems: z.array(LocationProblemSchema).optional(),
   synthetic_data: z.boolean().describe('True when the listings or measurements are made up for development. Tell the user if so.'),
   map_data_source: MapDataSourceSchema.optional(),
+  listings_service_failed: z.enum(['all', 'part']).optional().describe('Set when the listings service did not answer. "all": nothing was searched (status "listings_unavailable"). "part": some of the area could not be searched, so the results cover only the rest.'),
   ...SearchHomesOutputSchema.partial().shape
 })
 export type SearchHomesToolOutput = z.output<typeof SearchHomesToolOutputSchema>
@@ -109,6 +110,20 @@ export interface SearchHomesResult {
   meta: SearchWidgetMeta
 }
 
+/** The message for a search where no listings request was answered. Written for the model. */
+export const LISTINGS_UNAVAILABLE_MESSAGE = 'The listings service did not answer, so no homes were searched. This is a temporary service failure, not an empty market: do not tell the user there are no homes. Suggest trying again in a minute.'
+
+/**
+ * Whether the listings service failed for this search: "all" when no request returned listings
+ * and at least one failed (nothing was searched), "part" when some failed and others answered,
+ * null when none failed. A cap or a disabled source is not a failure (its own notice says so).
+ */
+export function listingsFailure(results: readonly ListingSearchResult[]): 'all' | 'part' | null {
+  const failed = results.filter(r => r.source === 'none' && r.error !== null).length
+  if (failed === 0) return null
+  return results.every(r => r.source === 'none') ? 'all' : 'part'
+}
+
 /** Facts about the fetch for the core, and the notices the user should hear. */
 export function summarizeSources(results: readonly ListingSearchResult[]): SourceInfo {
   const notices: string[] = []
@@ -123,7 +138,7 @@ export function summarizeSources(results: readonly ListingSearchResult[]): Sourc
     notices.push('Live listing search is turned off on this server, so no new listings could be fetched.')
   }
   if (results.some(r => r.source === 'none' && r.error !== null)) {
-    notices.push('The listings service did not answer for part of this search; try again in a few minutes.')
+    notices.push('The listings service did not answer for part of this search, so these results leave out some of the area; try again in a few minutes.')
   }
   const dates = results.map(r => r.dataAsOf).filter((d): d is string => d !== null).sort()
   return {
@@ -198,6 +213,15 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
   // The listings source only saw the wider circles; which homes are in the named towns is decided here.
   if (locationPlan.townsCheckedLocally) remoteCriteria.delete('location')
   const results = await Promise.all(queries.map(q => services.listings.search(q)))
+  const failure = listingsFailure(results)
+  if (failure === 'all') {
+    // Nothing was searched: no funnel, no counts, nothing the model could read as "no homes".
+    services.usage?.record({ outcome: 'ok', fetches: results.map(r => r.source), unverified: [] })
+    return {
+      structuredContent: { status: 'listings_unavailable', message: LISTINGS_UNAVAILABLE_MESSAGE, listings_service_failed: 'all', synthetic_data: synthetic },
+      meta: emptyMeta(services, synthetic, criteria.listing_type)
+    }
+  }
   const listings = dedupeListings(results.flatMap(r => r.listings as Listing[]))
   const source = summarizeSources(results)
   const areas = locationPlan.areas
@@ -247,7 +271,13 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
 
   const mapSource = enrichment?.source ?? null
   return {
-    structuredContent: { status: 'ok', synthetic_data: synthetic, ...(mapSource ? { map_data_source: mapSource } : {}), ...run.output },
+    structuredContent: {
+      status: 'ok',
+      synthetic_data: synthetic,
+      ...(mapSource ? { map_data_source: mapSource } : {}),
+      ...(failure ? { listings_service_failed: failure } : {}),
+      ...run.output
+    },
     meta: {
       view: 'search',
       data_mode: services.dataMode,

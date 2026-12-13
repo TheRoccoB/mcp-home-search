@@ -44,6 +44,13 @@
     serverVersion: null // highest widget_version a result named: the widget this server serves now
   }
 
+  // Layout choices the user made, kept for as long as the widget lives (across details and back,
+  // and across later results in the same frame).
+  const ui = {
+    howOpen: false, // "How this search was performed" expanded
+    showAll: false // homes as a wrapping grid instead of one sideways row
+  }
+
   // ---------------------------------------------------------------------------------------------
   // DOM helpers
 
@@ -611,10 +618,19 @@
     }
   }
 
+  // In the row, the card is scrolled to the row's start (where it snaps); in the grid, into view.
   function focusCard(id) {
     const card = document.querySelector('.card[data-home-id="' + CSS.escape(id) + '"]')
     if (!card) return
-    card.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const scroller = card.closest('.row-scroller')
+    if (scroller) {
+      const left = card.getBoundingClientRect().left - scroller.getBoundingClientRect().left + scroller.scrollLeft - rowInset(scroller)
+      scroller.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' })
+      scroller.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' })
+    } else {
+      card.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' })
+    }
     card.classList.add('card-focus')
     setTimeout(function () {
       card.classList.remove('card-focus')
@@ -797,30 +813,47 @@
   }
 
   // ---- search view ----
+  // Order: heading, notices, the one-line "not checked" summary, the map, the homes (one sideways
+  // row, or all of them in a grid), then "How this search was performed" (criteria, funnel,
+  // versions), collapsed until opened.
+
+  const HOW_ID = 'how-performed'
 
   function renderSearch(sc, meta) {
     if (sc.status === 'refused') return renderRefused(sc)
     if (sc.status === 'needs_clarification') return renderClarification(sc)
+    if (sc.status === 'listings_unavailable') return renderUnavailable()
 
     const rent = (meta && meta.listing_type === 'rent') || isRentResult(sc)
     const homes = Array.isArray(sc.homes) ? sc.homes : []
     const report = sc.criteria_report || { applied: [], scored: [], unverified: [] }
+    const partial = sc.listings_service_failed === 'part'
     const metaById = {}
     if (meta && Array.isArray(meta.homes)) {
       for (const m of meta.homes) if (m && m.id) metaById[m.id] = m
     }
 
     const root = h('div', { class: 'stack' })
-    root.appendChild(renderSearchHeader(sc, rent, homes.length))
-    const notices = Array.isArray(sc.notices) ? sc.notices.filter(n => typeof n === 'string' && n) : []
+    root.appendChild(renderSearchHeader(sc, rent, homes.length, partial))
+    // The partial-results line below says this one more plainly.
+    const notices = Array.isArray(sc.notices) ? sc.notices.filter(n => typeof n === 'string' && n && !(partial && /listings service did not answer/i.test(n))) : []
     if (notices.length > 0) root.appendChild(h('ul', { class: 'notices' }, notices.map(n => h('li', { text: n }))))
-    if (report.applied.length + report.scored.length + report.unverified.length > 0) root.appendChild(renderCriteria(report, sc.funnel))
-    if (sc.funnel) root.appendChild(renderFunnel(sc.funnel, homes.length === 0))
+    if (partial) {
+      root.appendChild(h('p', { class: 'alert-line partial', role: 'status' }, [
+        h('strong', { text: 'Partial results. ' }),
+        'The listings service did not answer for part of this search, so homes there are missing. Try again in a minute.'
+      ]))
+    }
+    if (report.unverified.length > 0) root.appendChild(unverifiedLine(report.unverified))
+
     if (homes.length === 0) {
-      if (sc.funnel && sc.funnel.fetched === 0) {
+      const fetched = sc.funnel && isNum(sc.funnel.fetched) ? sc.funnel.fetched : null
+      if (partial && fetched === 0) {
+        root.appendChild(messageBox('No listings came back', 'The part of the area the listings service answered for had no homes in this price range, and the rest could not be searched. Try again in a minute.'))
+      } else if (fetched === 0) {
         root.appendChild(messageBox('No listings came back', 'The listings source had nothing for this area and price range, so no filter here removed anything. A wider area or a different price is the quickest way to see results.'))
       } else {
-        root.appendChild(messageBox('No homes passed every filter', 'The steps above show which filter removed the most homes. Loosening that one is the quickest way to see results.'))
+        root.appendChild(messageBox('No homes passed every filter', 'Loosening the filter that removed the most homes is the quickest way to see results.', false, h('div', { style: 'margin-top:6px' }, howLink('See which filter removed the most'))))
       }
     } else {
       const points = mapPoints(homes, metaById)
@@ -830,16 +863,197 @@
         root.appendChild(mapEl)
         for (const p of points) numbers[p.home.id] = p.n
       }
-      root.appendChild(h('section', { 'aria-label': 'Homes' }, [
-        h('h2', { class: 'sr-only', text: 'Homes' }),
-        h('ul', { class: 'cards' }, homes.map(home => renderCard(home, metaById[home.id], report, rent, numbers[home.id])))
-      ]))
+      root.appendChild(renderHomes(homes.map(home => renderCard(home, metaById[home.id], report, rent, numbers[home.id]))))
     }
     if (homes.length > 0 && report.scored.length > 0 && usesMapData(report)) {
       const credit = osmCredit(mapSource(sc, meta))
       if (credit) root.appendChild(credit)
     }
+    root.appendChild(renderHow(report, sc.funnel, meta))
     return root
+  }
+
+  // The listings service answered no request: nothing was searched, so there is no count, no
+  // funnel and no advice to widen the area, only what happened and what to do.
+  function renderUnavailable() {
+    return h('section', { class: 'message-box error unavailable', role: 'alert' }, [
+      h('h1', { text: 'The listings service did not answer' }),
+      h('p', { text: 'Nothing was searched, so this does not mean there are no homes. Try again in a minute.', style: 'margin-top:4px' })
+    ])
+  }
+
+  // ---- homes: one sideways row by default, or every card in a grid ----
+
+  function rowInset(scroller) {
+    return parseFloat(getComputedStyle(scroller).paddingLeft) || 0
+  }
+
+  function renderHomes(cards) {
+    const n = cards.length
+    const row = !ui.showAll && n > 1
+    const list = h('ul', { class: 'cards' + (row ? ' row' : ''), id: 'home-cards' }, cards)
+    const toggle = function (label) {
+      return h('button', {
+        'type': 'button',
+        'class': 'view-toggle',
+        'aria-controls': 'home-cards',
+        'onclick': function () {
+          ui.showAll = !ui.showAll
+          render()
+          const again = document.querySelector('.homes-bar .view-toggle')
+          if (again) {
+            again.focus({ preventScroll: true })
+            again.scrollIntoView({ block: 'nearest' })
+          }
+        }
+      }, label)
+    }
+    const info = h('span', { class: 'muted small homes-info' })
+    const controls = h('div', { class: 'homes-controls' })
+    const bar = h('div', { class: 'homes-bar' }, [h('h2', { class: 'sr-only', text: 'Homes' }), info, controls])
+    if (!row) {
+      info.textContent = n > 1 ? 'All ' + plural(n, 'home', 'homes') : ''
+      if (n > 1) controls.appendChild(toggle('Show as a row'))
+      return h('section', { 'class': 'homes grid', 'aria-label': 'Homes' }, [
+        n > 1 ? bar : h('h2', { class: 'sr-only', text: 'Homes' }),
+        list,
+        n > 2 ? h('div', { class: 'homes-foot' }, toggle('Show fewer')) : null
+      ])
+    }
+
+    // The row: a scroll container (focusable, so arrow keys scroll it), the next card peeking in,
+    // and previous/next buttons that say when there is more either way.
+    const scroller = h('div', { 'class': 'row-scroller', 'tabindex': '0', 'role': 'region', 'aria-label': 'Homes in a row. Scroll sideways for more.' }, list)
+    const smooth = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
+    const step = function (dir) {
+      const card = list.firstElementChild
+      const gap = parseFloat(getComputedStyle(list).columnGap) || 0
+      const width = card ? card.getBoundingClientRect().width + gap : scroller.clientWidth * 0.8
+      const visible = Math.max(1, Math.floor((scroller.clientWidth - rowInset(scroller) + gap) / width))
+      scroller.scrollBy({ left: dir * width * visible, behavior: smooth() })
+    }
+    const prev = h('button', { 'type': 'button', 'class': 'row-btn', 'aria-label': 'Previous homes', 'aria-controls': 'home-cards', 'onclick': () => step(-1) }, h('span', { 'aria-hidden': 'true', 'text': '‹' }))
+    const next = h('button', { 'type': 'button', 'class': 'row-btn', 'aria-label': 'Next homes', 'aria-controls': 'home-cards', 'onclick': () => step(1) }, h('span', { 'aria-hidden': 'true', 'text': '›' }))
+    const wrap = h('div', { class: 'row-wrap' }, scroller)
+    function update() {
+      const max = scroller.scrollWidth - scroller.clientWidth
+      const atStart = scroller.scrollLeft <= 2
+      const atEnd = scroller.scrollLeft >= max - 2
+      // aria-disabled, not disabled: a disabled button would drop keyboard focus to the page.
+      prev.setAttribute('aria-disabled', atStart ? 'true' : 'false')
+      next.setAttribute('aria-disabled', atEnd ? 'true' : 'false')
+      wrap.classList.toggle('more-left', !atStart)
+      wrap.classList.toggle('more-right', !atEnd)
+      const box = scroller.getBoundingClientRect()
+      let first = 0
+      let last = 0
+      for (let i = 0; i < list.children.length; i++) {
+        const r = list.children[i].getBoundingClientRect()
+        if (r.left >= box.left - 2 && r.right <= box.right + 2) {
+          if (!first) first = i + 1
+          last = i + 1
+        }
+      }
+      const range = first === 0 ? '' : last > first ? first + '–' + last : String(first)
+      info.textContent = range ? range + ' of ' + count.format(n) + (atEnd ? '' : ' · scroll for more') : count.format(n) + ' homes'
+    }
+    scroller.addEventListener('scroll', update, { passive: true })
+    if (typeof ResizeObserver === 'function') new ResizeObserver(update).observe(scroller)
+    else setTimeout(update, 0)
+    controls.appendChild(prev)
+    controls.appendChild(next)
+    controls.appendChild(toggle('Show all ' + count.format(n)))
+    return h('section', { 'class': 'homes', 'aria-label': 'Homes' }, [bar, wrap])
+  }
+
+  // ---- "not checked" summary, kept near the top ----
+
+  // "The listing data has no field for this (no photos, …). Check the listing itself." becomes
+  // "the listing data has no field for this": the first clause, without its aside.
+  function shortReason(reason) {
+    const first = String(reason || '').split(/[.;:(]/)[0].trim()
+    if (!first) return 'not checked'
+    return (first.charAt(0).toLowerCase() + first.slice(1)).slice(0, 80)
+  }
+
+  function unverifiedLine(unverified) {
+    const byReason = new Map()
+    for (const c of unverified) {
+      const why = shortReason(c.reason)
+      const list = byReason.get(why) || []
+      list.push(c.label + (c.preference ? ' (nice to have)' : ''))
+      byReason.set(why, list)
+    }
+    const parts = Array.from(byReason.entries()).map(e => e[1].join(', ') + ' (' + e[0] + ')')
+    return h('p', { class: 'alert-line unverified-line' }, [
+      h('span', { 'class': 'mark', 'aria-hidden': 'true', 'text': '?' }),
+      h('span', null, [h('strong', { text: 'Not checked: ' }), parts.join('; ') + '. ', howLink('Details below')])
+    ])
+  }
+
+  // Opens "How this search was performed" and brings it into view.
+  function howLink(label) {
+    return h('button', {
+      type: 'button',
+      class: 'plain inline-link',
+      onclick: function () {
+        setHowOpen(true)
+        const toggle = document.querySelector('#' + HOW_ID + ' .how-toggle')
+        if (toggle) {
+          toggle.focus({ preventScroll: true })
+          toggle.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+        }
+      }
+    }, label)
+  }
+
+  function setHowOpen(open) {
+    ui.howOpen = open
+    const section = document.getElementById(HOW_ID)
+    if (!section) return
+    const toggle = section.querySelector('.how-toggle')
+    const body = section.querySelector('.how-body')
+    if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false')
+    if (body) body.hidden = !open
+    section.classList.toggle('open', open)
+  }
+
+  // ---- "How this search was performed": criteria, funnel and versions, collapsed by default ----
+
+  function renderHow(report, funnel, meta) {
+    const body = h('div', { class: 'how-body', id: HOW_ID + '-body' })
+    if (report.applied.length + report.scored.length + report.unverified.length > 0) {
+      body.appendChild(h('div', { class: 'how-part' }, [h('h3', { text: 'Your criteria' })].concat(renderCriteria(report, funnel))))
+    }
+    let summary = null
+    if (funnel) {
+      const f = renderFunnel(funnel)
+      summary = f.summary
+      body.appendChild(h('div', { class: 'how-part' }, [h('h3', { text: 'How the search narrowed' }), f.body]))
+    }
+    body.appendChild(versionLine(meta))
+    body.hidden = !ui.howOpen
+    const toggle = h('button', {
+      'type': 'button',
+      'class': 'how-toggle',
+      'aria-expanded': ui.howOpen ? 'true' : 'false',
+      'aria-controls': HOW_ID + '-body',
+      'onclick': function () {
+        setHowOpen(!ui.howOpen)
+      }
+    }, [
+      h('span', { 'class': 'chev', 'aria-hidden': 'true' }),
+      h('span', { class: 'how-title', text: 'How this search was performed' }),
+      summary ? h('span', { class: 'muted small how-sum', text: summary }) : null
+    ])
+    return h('section', { 'class': 'panel how' + (ui.howOpen ? ' open' : ''), 'id': HOW_ID, 'aria-label': 'How this search was performed' }, [h('h2', { class: 'how-head' }, toggle), body])
+  }
+
+  // "Widget v8 · server c3b5ad7": which build of each the user is looking at, for bug reports.
+  function versionLine(meta) {
+    const commit = meta && typeof meta.server_commit === 'string' && /^[0-9a-f]{7,40}$/i.test(meta.server_commit) ? meta.server_commit.slice(0, 7) : null
+    const widget = Number.isInteger(BUILT_VERSION) ? 'Widget v' + BUILT_VERSION : 'Widget (unbuilt)'
+    return h('p', { class: 'muted small version-line', text: widget + ' · server ' + (commit || 'unknown') })
   }
 
   function isRentResult(sc) {
@@ -847,11 +1061,11 @@
     return lines.some(l => /for rent/i.test(l))
   }
 
-  function renderSearchHeader(sc, rent, shown) {
+  function renderSearchHeader(sc, rent, shown, partial) {
     const total = isNum(sc.total_found) ? sc.total_found : shown
     const what = rent ? 'for rent' : 'for sale'
     let title
-    if (total === 0) title = 'No homes ' + what + ' matched'
+    if (total === 0) title = partial ? 'No homes ' + what + ' in the part that was searched' : 'No homes ' + what + ' matched'
     else if (shown < total) title = 'Top ' + count.format(shown) + ' of ' + plural(total, 'home', 'homes') + ' ' + what
     else title = plural(total, 'home', 'homes') + ' ' + what
     const sub = []
@@ -868,6 +1082,7 @@
     ])
   }
 
+  // The chip groups for "Your criteria" (applied, scored, not verified with reasons).
   function renderCriteria(report, funnel) {
     const softById = {}
     if (funnel && Array.isArray(funnel.soft)) for (const s of funnel.soft) softById[s.id] = s
@@ -910,7 +1125,7 @@
       })))
       groups.push(group)
     }
-    return h('section', { 'class': 'panel', 'aria-label': 'Criteria' }, [h('h2', { text: 'Your criteria' })].concat(groups))
+    return groups
   }
 
   function chipGroup(title, chips) {
@@ -925,7 +1140,7 @@
     return Math.max(0, Math.min(100, (n / total) * 100)).toFixed(1) + '%'
   }
 
-  function renderFunnel(funnel, open) {
+  function renderFunnel(funnel) {
     const fetched = isNum(funnel.fetched) ? funnel.fetched : 0
     const hard = Array.isArray(funnel.hard) ? funnel.hard : []
     const soft = Array.isArray(funnel.soft) ? funnel.soft : []
@@ -949,7 +1164,7 @@
       rows.push(funnelRow(step.label, step.remaining, fetched, notes.join(' · '), i === narrowest))
     })
 
-    const body = h('div', { class: 'funnel-body' }, rows)
+    const body = h('div', { class: 'funnel funnel-body' }, rows)
     if (soft.length > 0) {
       body.appendChild(h('p', { class: 'funnel-sub', text: 'Of the ' + plural(passed, 'home', 'homes') + ' left, how many meet each scored criterion' }))
       for (const s of soft) {
@@ -966,15 +1181,7 @@
         ]))
       }
     }
-
-    const summary = count.format(fetched) + ' fetched → ' + plural(passed, 'match', 'matches')
-    const details = h('details', { class: 'funnel panel' }, [
-      h('summary', null, [h('span', { text: 'How the search narrowed' }), h('span', { class: 'muted small', text: summary })]),
-      body
-    ])
-    // Open by default when there is room, or when it explains an empty result.
-    if (open || window.innerWidth >= 560) details.open = true
-    return details
+    return { body: body, summary: count.format(fetched) + ' fetched → ' + plural(passed, 'match', 'matches') }
   }
 
   function funnelRow(label, n, total, note, narrowest) {

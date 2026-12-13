@@ -153,6 +153,60 @@ describe('widget version in tool results', () => {
   })
 })
 
+describe('server commit in the widget _meta', () => {
+  async function withBuild<T>(commit: string | undefined, fn: (c: Client) => Promise<T>): Promise<T> {
+    const server = buildMcpServer(fixtureServices(), {}, { commit })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    const client = new Client({ name: 'widget-test', version: '0' })
+    await server.connect(b)
+    await client.connect(a)
+    try {
+      return await fn(client)
+    } finally {
+      await client.close()
+      await server.close()
+    }
+  }
+
+  it('names the commit next to widget_version, for search and details, and null when unknown', async () => {
+    await withBuild('c3b5ad7', async (c) => {
+      const search = await c.callTool({ name: 'search_homes', arguments: SEATTLE })
+      expect(search._meta?.[WIDGET_META_KEY]).toMatchObject({ widget_version: WIDGET_VERSION, server_commit: 'c3b5ad7' })
+      const id = (search.structuredContent as { homes: { id: string }[] }).homes[0]?.id
+      const details = await c.callTool({ name: 'get_home_details', arguments: { id } })
+      expect(details._meta?.[WIDGET_META_KEY]).toMatchObject({ server_commit: 'c3b5ad7' })
+      expect(JSON.stringify(search.content)).not.toContain('c3b5ad7')
+      expect(JSON.stringify(search.structuredContent)).not.toContain('server_commit')
+      expect(JSON.stringify(details.content)).not.toContain('c3b5ad7')
+    })
+    await withBuild(undefined, async (c) => {
+      const search = await c.callTool({ name: 'search_homes', arguments: SEATTLE })
+      expect(search._meta?.[WIDGET_META_KEY]).toMatchObject({ server_commit: null })
+    })
+  })
+
+  it('createApp passes the configured commit (GIT_SHA), shortened, to the tools', async () => {
+    const config = loadConfig({ GIT_SHA: 'C3B5AD7E0F12' })
+    const app = createApp(config, fixtureServices())
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s))
+    })
+    try {
+      const port = (server.address() as AddressInfo).port
+      const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_homes', arguments: SEATTLE } })
+      })
+      const body = await res.json() as { result: { _meta: Record<string, { server_commit: string }> } }
+      expect(body.result._meta[WIDGET_META_KEY]?.server_commit).toBe('c3b5ad7')
+    } finally {
+      server.closeAllConnections()
+      await new Promise(resolve => server.close(resolve))
+    }
+  })
+})
+
 describe('widget resource CSP', () => {
   it('allows no network origins while Street View is off', async () => {
     const read = await withClient(fixtureServices(), c => c.readResource({ uri: WIDGET_URI }))

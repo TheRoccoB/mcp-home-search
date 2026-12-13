@@ -45,9 +45,12 @@ full set of filters, and nothing from one search reaches the next):
 | `get_home_details` | Every field of one home from the results, its price history, listing agent and office, and what is nearby. Reads only data the server already holds, so it never spends a listing request. |
 | `estimate_payment` | Monthly cost of buying: principal and interest, property tax, home insurance, mortgage insurance under 20% down, and HOA. Pure arithmetic with rough defaults the user can override. |
 
-The tools also carry a widget for hosts that render MCP Apps widgets: a map with a numbered pin for
-each home, result cards, criteria chips, the funnel, a details view, and a town picker when a place
-is ambiguous. The only thing it loads from the network is the map's tile images (OpenStreetMap's
+The tools also carry a widget for hosts that render MCP Apps widgets: the heading, a one-line
+summary of any criterion that could not be checked, a map with a numbered pin for each home, the
+result cards in one sideways-scrolling row ("Show all" switches to a grid), then a collapsed "How
+this search was performed" section with the criteria chips, the funnel and the widget and server
+versions; also a details view, a town picker when a place is ambiguous, and an error (not "no
+homes") when the listings service did not answer. The only thing it loads from the network is the map's tile images (OpenStreetMap's
 public tiles by default; `MAP_TILE_URL` changes the server or, when empty, removes the map). It
 follows the host's light or dark theme, and credits OpenStreetMap wherever real map data
 (distances, place names, quiet-street verdicts) is shown. Home images are placeholders by default;
