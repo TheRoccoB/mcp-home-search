@@ -147,7 +147,7 @@ export function createApp(config: Config, services: AppServices = createServices
       await server.connect(transport)
       await transport.handleRequest(req, res, req.body)
     } catch (error) {
-      console.error('[mcp] error handling request', error)
+      console.error('[mcp] error handling request:', error instanceof Error ? error.name : typeof error)
       if (!res.headersSent) {
         res.status(500).json({
           jsonrpc: '2.0',

@@ -20,7 +20,6 @@ export const RENTAL_PROPERTY_TYPES = SALE_PROPERTY_TYPES.filter(t => t !== 'Land
 export type PropertyType = typeof SALE_PROPERTY_TYPES[number]
 
 export const LISTING_TYPES = ['Standard', 'New Construction', 'Foreclosure', 'Short Sale'] as const
-export const LISTING_STATUSES = ['Active', 'Inactive'] as const
 
 const str = z.string().nullish()
 const num = z.number().nullish()

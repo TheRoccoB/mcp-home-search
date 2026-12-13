@@ -160,10 +160,6 @@ export function thumbnailUrl(raw: string | undefined): URL | null {
   }
 }
 
-export function isThumbnailHost(hostname: string): boolean {
-  return THUMBNAIL_HOST.test(hostname)
-}
-
 /** Whether one result passes the check for a listing's address. */
 export function passesCheck(image: SerperImage, key: AddressKey): boolean {
   if (!thumbnailUrl(image.thumbnailUrl)) return false

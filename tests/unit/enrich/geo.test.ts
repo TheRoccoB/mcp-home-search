@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  bboxAreaDegrees,
   haversineMiles,
   padBBox,
   pointToBBoxMiles,
@@ -37,13 +36,12 @@ describe('geo', () => {
     expect(pointToBBoxMiles({ lat: 31.01, lon: -97.5 }, box)).toBeCloseTo(0.691, 2)
   })
 
-  it('pads boxes outward onto a grid so nearby searches share a cache key', () => {
+  it('pads boxes outward onto a grid so nearby points get the same box', () => {
     const a = padBBox({ south: 30.2512, west: -97.7701, north: 30.2533, east: -97.7655 }, 1)
     const b = padBBox({ south: 30.2509, west: -97.7699, north: 30.2531, east: -97.7651 }, 1)
     expect(a).toEqual(b)
     expect(a.south).toBeLessThanOrEqual(30.2512 - 1 / 69.1)
     expect(a.north).toBeGreaterThanOrEqual(30.2533 + 1 / 69.1)
-    expect(bboxAreaDegrees(a)).toBeGreaterThan(0)
   })
 
   it('rounds miles for display', () => {

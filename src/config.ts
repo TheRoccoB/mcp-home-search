@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
+import { PLACES_FILE_NAME } from './enrich/placesDb.js'
 
 // All runtime settings, read once from environment variables. Every paid or limited feature
 // defaults to off or to its free allowance; turning one on or raising a cap is a deliberate
@@ -439,7 +440,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       totalCap: e.HOME_PHOTOS_TOTAL_CAP,
       perSearch: e.HOME_PHOTOS_PER_SEARCH
     },
-    placesFile: e.PLACES_FILE ? e.PLACES_FILE : path.join(e.DATA_DIR, 'places.sqlite'),
+    placesFile: e.PLACES_FILE ? e.PLACES_FILE : path.join(e.DATA_DIR, PLACES_FILE_NAME),
     stats: {
       enabled: e.STATS_ENABLED,
       requireAccessHeader: e.STATS_REQUIRE_ACCESS_HEADER,

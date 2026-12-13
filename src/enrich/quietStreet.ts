@@ -54,8 +54,6 @@ export const MAJOR_ROAD_CLASSES = [
 
 /** How far from the home to look for the road it is on, in meters. */
 export const HOME_ROAD_RADIUS_M = 100
-/** How far from the home to look for major roads, in meters (just over a quarter mile). */
-export const MAJOR_ROAD_RADIUS_M = 410
 
 export const QUIET_ROAD_CLASSES = ['residential', 'living_street', 'unclassified'] as const
 export const QUIET_MIN_MAJOR_MILES = 0.1

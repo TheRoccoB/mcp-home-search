@@ -132,9 +132,8 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
   // The places file is opened once per process, read-only: replacing it needs a restart.
   const places = options.places !== undefined ? options.places : PlacesDb.openIfPresent(config.placesFile)
   if (options.places === undefined) {
-    console.error(places
-      ? `[places] ${config.placesFile}: ${places.meta.region ?? 'region unknown'}, OpenStreetMap data from ${places.meta.osmDataDate ?? 'an unknown date'}`
-      : `[places] no places file at ${config.placesFile}: map criteria will be "not verified"`)
+    if (places) console.log(`[places] ${config.placesFile}: ${places.meta.region ?? 'region unknown'}, OpenStreetMap data from ${places.meta.osmDataDate ?? 'an unknown date'}`)
+    else console.error(`[places] no places file at ${config.placesFile}: map criteria will be "not verified"`)
   }
   // Photos only with everything they need (loadConfig already refuses to start without it).
   const photos = config.photos.enabled && config.photos.apiKey && config.publicBaseUrl
