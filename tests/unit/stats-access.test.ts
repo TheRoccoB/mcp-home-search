@@ -162,12 +162,12 @@ describe('/stats with Access verification', () => {
     const base = await serve(fetcher(() => [main.jwk]))
     const ok = await hostRequest(base, '/stats', { host: MONITOR, headers: { [ACCESS_HEADER]: token(good) } })
     expect(ok.status).toBe(200)
-    expect(ok.body).toContain('Home search: usage')
+    expect(ok.body).toContain('Homes by Rocco: usage')
 
     for (const value of ['x', 'token-checked-by-cloudflare', token({ ...good, aud: ['another-app-aud'] }), token(good, { key: other })]) {
       const res = await hostRequest(base, '/stats', { host: MONITOR, headers: { [ACCESS_HEADER]: value } })
       expect(res.status).toBe(403)
-      expect(res.body).not.toContain('Home search: usage')
+      expect(res.body).not.toContain('Homes by Rocco: usage')
     }
   })
 
@@ -184,7 +184,7 @@ describe('/stats with Access verification', () => {
     })
     const res = await hostRequest(base, '/stats', { host: MONITOR, headers: { [ACCESS_HEADER]: token(good) } })
     expect(res.status).toBe(503)
-    expect(res.body).not.toContain('Home search: usage')
+    expect(res.body).not.toContain('Homes by Rocco: usage')
   })
 
   it('createApp with the real fetcher refuses a forged header without any network call', async () => {

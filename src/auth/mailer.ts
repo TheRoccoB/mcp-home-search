@@ -43,7 +43,7 @@ export class SmtpMailer implements Mailer {
       to,
       subject: `Your login code: ${code}`,
       text: [
-        `Your login code for the homes search server is ${code}.`,
+        `Your login code for Homes by Rocco is ${code}.`,
         '',
         'It expires in 5 minutes. If you did not ask for it, ignore this mail.'
       ].join('\n')

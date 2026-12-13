@@ -56,12 +56,31 @@ describe('install page HTML', () => {
   it('shows the server\'s own /mcp URL and the setup steps', () => {
     const html = installPageHtml(options())
     expect(html).toContain('<code id="mcp-url">https://homes.example.com/mcp</code>')
-    for (const text of ['Add custom MCP server', 'OAuth', 'I understand and want to continue', 'Create as a plugin', 'Continue to Homes', 'Allow', 'Refresh tools', '6-digit code', 'chatgpt.com/plugins']) {
+    for (const text of ['Add custom MCP server', 'OAuth', 'I understand and want to continue', 'Create as a plugin', 'Continue to Homes by Rocco', 'Allow', 'Refresh tools', '6-digit code', 'chatgpt.com/plugins']) {
       expect(html, text).toContain(text)
     }
     expect(html).toContain('href="https://github.com/example/repo"')
     expect(html).not.toContain('Usage monitor')
     expect(html).not.toMatch(/<script|\son\w+=/i)
+  })
+
+  it('names the product Homes by Rocco, including the name to type into ChatGPT', () => {
+    const html = installPageHtml(options())
+    expect(html).toContain('<title>Homes by Rocco: a home search plugin for ChatGPT</title>')
+    expect(html).toContain('<h1>Homes by Rocco</h1>')
+    expect(html).toContain('<dt>Name</dt><dd><span class="copy"><code>Homes by Rocco</code></span></dd>')
+    expect(html).toContain('Plugins → Homes by Rocco → Refresh tools')
+    expect(html).toContain('The screenshots show the app\'s earlier name, Homes.')
+  })
+
+  it('says where the data comes from and that map data covers California only', () => {
+    const html = installPageHtml(options())
+    for (const text of ['RentCast', 'NCES', 'OpenStreetMap extract of California dated 2026-12-12', 'not verified: map data covers California only']) {
+      expect(html, text).toContain(text)
+    }
+    const prompts = html.slice(html.indexOf('<h2>Try asking</h2>'), html.indexOf('<h2>What to expect</h2>'))
+    expect(prompts.match(/<li>/g)?.length).toBeGreaterThanOrEqual(6)
+    expect(prompts.match(/<li>/g)?.length).toBeLessThanOrEqual(8)
   })
 
   it('links the usage monitor only when MONITOR_URL is set', () => {
@@ -77,14 +96,14 @@ describe('install page HTML', () => {
   it('lists the steps in ChatGPT\'s real order: form, sign-in and consent, then the + menu in a new chat', () => {
     const html = installPageHtml(options())
     const steps = html.slice(html.indexOf('<ol>'), html.indexOf('</ol>'))
-    const order = ['Add custom MCP server', 'id="mcp-url"', 'I understand and want to continue', 'Create as a plugin', 'Continue to Homes', '6-digit code', 'Allow', 'new chat', '<strong>+</strong> next to the message box']
+    const order = ['Add custom MCP server', 'id="mcp-url"', 'I understand and want to continue', 'Create as a plugin', 'Continue to Homes by Rocco', '6-digit code', 'Allow', 'new chat', '<strong>+</strong> next to the message box']
     const at = order.map(text => steps.indexOf(text))
     expect(at.every(i => i >= 0), JSON.stringify(at)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     const slots = [1, 2, 3, 4].map(n => steps.indexOf(`data-step="${n}"`))
     expect(slots.every(i => i >= 0)).toBe(true)
     expect([...slots].sort((a, b) => a - b)).toEqual(slots)
-    expect(steps.indexOf('data-step="3"')).toBeGreaterThan(steps.indexOf('Continue to Homes'))
+    expect(steps.indexOf('data-step="3"')).toBeGreaterThan(steps.indexOf('Continue to Homes by Rocco'))
     expect(steps.indexOf('data-step="4"')).toBeGreaterThan(steps.indexOf('new chat'))
     expect(steps.match(/<li>/g)).toHaveLength(4)
   })

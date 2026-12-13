@@ -6,7 +6,7 @@ import { emailOTP, jwt } from 'better-auth/plugins'
 import { mcp, requireMcpAuth } from '@better-auth/mcp'
 type JWTPayload = Parameters<Parameters<typeof requireMcpAuth>[1]>[1]
 import type { AuthConfig } from '../config.js'
-import { SERVER_NAME } from '../version.js'
+import { SERVER_TITLE } from '../version.js'
 import { isAllowedEmail, maskEmail, normalizeEmail } from './allowlist.js'
 import { MailBudget } from './mailBudget.js'
 import type { LogLine, Mailer } from './mailer.js'
@@ -59,7 +59,7 @@ function buildAuth(deps: AuthDeps, budget: MailBudget, log: LogLine) {
   const resource = `${publicUrl}${MCP_PATH}`
 
   return betterAuth({
-    appName: SERVER_NAME,
+    appName: SERVER_TITLE,
     baseURL: publicUrl,
     basePath: AUTH_BASE_PATH,
     secret: config.secret,

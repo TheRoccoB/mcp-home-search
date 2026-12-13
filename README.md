@@ -1,8 +1,8 @@
-# mcp-home-search
+# Homes by Rocco
 
-An MCP server that lets ChatGPT and Claude search US homes for sale or for rent by whatever criteria
-you give it, and then tells you which criteria it applied as filters, which it only used to rank
-homes, and which it could not check.
+Homes by Rocco (this repo: `mcp-home-search`) is an MCP server that lets ChatGPT and Claude search
+US homes for sale or for rent by whatever criteria you give it, and then tells you which criteria it
+applied as filters, which it only used to rank homes, and which it could not check.
 
 Most home searches with many criteria fail the same way: one criterion nobody can check empties the
 list, and the user is not told which one. This server treats every criterion explicitly:
@@ -71,19 +71,20 @@ To try it against your own copy:
 
 1. Run the server locally (see [Run it locally](#run-it-locally)) and put it behind an HTTPS tunnel
    you control. Add the tunnel's hostname to `ALLOWED_HOSTS`.
-2. In ChatGPT (developer mode) or in Claude, add a custom connector with the URL
-   `https://<your-tunnel-host>/mcp`.
+2. In ChatGPT (developer mode) or in Claude, add a custom connector named `Homes by Rocco` with
+   the URL `https://<your-tunnel-host>/mcp`.
 3. Start a **new chat** and ask for homes. Chats opened before the connector was added may not see
    it.
 
 **Install page.** `GET /` serves a static page with the ChatGPT install steps, the server's own
-`/mcp` URL (from `PUBLIC_URL`, else `PUBLIC_BASE_URL`), example prompts, and links to the code and,
-when `MONITOR_URL` is set, the usage monitor. With neither URL set, `/` answers 404 rather than show
+`/mcp` URL (from `PUBLIC_URL`, else `PUBLIC_BASE_URL`), the name to type (`Homes by Rocco`),
+where the data comes from (RentCast listings nationwide; map data for California only), example
+prompts, and links to the code and, when `MONITOR_URL` is set, the usage monitor. With neither URL set, `/` answers 404 rather than show
 an address guessed from the request. Screenshots: put `public/install/step-<N>.png` (or `.jpg`,
 `.webp`) in the repo and the page shows it in place of the marked empty box for step N (1: Plugins
 page with the Add menu, 2: the Add custom MCP server form, 3: the sign-in page, 4: the + menu in a
 new chat, 5: results with the map). No code change is needed; production picks files up with the
-next deploy. Step 2 links `public/install/homes-icon-256.png` as an optional plugin icon.
+next deploy. The current screenshots still show the earlier name, Homes, and the page says so. Step 2 links `public/install/homes-icon-256.png` as an optional plugin icon.
 
 ## 2. Demo video
 
