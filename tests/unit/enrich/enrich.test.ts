@@ -26,7 +26,7 @@ describe('enrichHomes (from the places file)', () => {
       const report = enrichHomes(db, HOMES, { near: [{ kind: 'park', maxMiles: 1 }], quietStreet: true })
       expect(OSM_SOURCE).toMatchObject({ attribution: '© OpenStreetMap contributors', license: 'ODbL', url: 'https://www.openstreetmap.org/copyright' })
       expect(report.source).toMatchObject({ ...OSM_SOURCE, data_date: '2026-11-30' })
-      expect(report.source!.description).toMatch(/^OpenStreetMap data from 2026-11-30; schools also from NCES/)
+      expect(report.source!.description).toBe('OpenStreetMap data from 2026-11-30, the test area only; schools nationwide from NCES (US Department of Education, public domain). Straight-line distances.')
       expect(report.near[0]!.source).toEqual(report.source)
       expect(report.quietStreet).toMatchObject({ status: 'measured', matching: 1, source: report.source })
     } finally {

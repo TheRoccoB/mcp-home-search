@@ -3,7 +3,6 @@ import {
   ENRICHMENT_UNAVAILABLE,
   MAX_SEARCH_MILES,
   OSM_SOURCE,
-  OUTSIDE_COVERAGE,
   measureNearby,
   nearestStoredPlace,
   searchMilesFor,
@@ -173,7 +172,7 @@ describe('measureNearby (from the places file)', () => {
     const { db, close } = openPlaces({ places: PARKS })
     try {
       const r = measureNearby(db, [{ id: 'far', lat: 45, lon: -120 }, { id: 'bad', lat: Number.NaN, lon: 0 }], 'park', 1, OSM_SOURCE)
-      expect(r).toMatchObject({ status: 'unverified', reason: ENRICHMENT_UNAVAILABLE, detail: OUTSIDE_COVERAGE, matching: 0 })
+      expect(r).toMatchObject({ status: 'unverified', reason: ENRICHMENT_UNAVAILABLE, detail: 'map data covers the test area only', matching: 0 })
       expect(r.homes.bad).toEqual({ status: 'unavailable', reason: 'the listing has no coordinates' })
     } finally {
       close()

@@ -176,7 +176,7 @@ describe('enrichment call site', () => {
       const provider = new PlacesEnrichmentProvider(db)
       const data = await provider.measure([home], { near: [{ kind: 'park', maxMiles: 1 }], quietStreet: false })
       expect(data.homes.get('h1')).toEqual({ nearest: { park: { miles: 0.06, name: 'Example Park' } } })
-      expect(data.source).toMatchObject({ ...OSM_SOURCE, data_date: '2026-12-01', description: 'OpenStreetMap data from 2026-12-01. Straight-line distances.' })
+      expect(data.source).toMatchObject({ ...OSM_SOURCE, data_date: '2026-12-01', description: 'OpenStreetMap data from 2026-12-01, the test area only. Straight-line distances.' })
       const gaveUp = new AbortController()
       gaveUp.abort()
       const d = await provider.measure([home], { near: [{ kind: 'park', maxMiles: 1 }], quietStreet: false }, { signal: gaveUp.signal })

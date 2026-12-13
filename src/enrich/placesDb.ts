@@ -59,6 +59,13 @@ export interface PlacesMeta {
   osmDataDate: string | null
   /** Region the file covers, such as "us" or "us/california". */
   region: string | null
+  /**
+   * Plain name of the area the OpenStreetMap data covers, such as "California" or "the US", from
+   * the `coverage` meta row (the build writes it from the regions it read).
+   */
+  coverage: string | null
+  /** True when the nationwide NCES school lists are in the file: schools are covered everywhere. */
+  schoolsNationwide: boolean
   builtAt: string | null
   /** Every meta key, as stored. */
   all: Record<string, string>
@@ -316,6 +323,8 @@ export class PlacesDb {
         schemaVersion: all.schema_version,
         osmDataDate: all.osm_data_date ?? null,
         region: all.region ?? null,
+        coverage: all.coverage ?? null,
+        schoolsNationwide: all.nces_public_year !== undefined,
         builtAt: all.built_at ?? null,
         all
       }
@@ -362,9 +371,23 @@ export class PlacesDb {
     }
   }
 
-  /** Whether the data reaches this point (a road within the same 0.1-degree cell). */
+  /**
+   * Whether the OpenStreetMap data reaches this point: the build marks every 0.1-degree cell that
+   * holds a road of the regions it read (the `coverage` table), so this is decided by the data, and
+   * adding regions is a rebuild, not a code change.
+   */
   covers(p: LatLon): boolean {
     return this.hasCell.get(coverageCell(p)) !== undefined
+  }
+
+  /** Whether places of this kind are known around this point (schools: NCES, nationwide). */
+  coversKind(p: LatLon, kind: PlaceKind): boolean {
+    return (kind === 'school' && this.meta.schoolsNationwide) || this.covers(p)
+  }
+
+  /** Reason for a home the data does not reach, such as "map data covers California only". */
+  outsideReason(): string {
+    return this.meta.coverage ? `map data covers ${this.meta.coverage} only` : 'outside the area this server\'s map data covers'
   }
 
   /** Places of one kind whose bounding box comes within `miles` of the point. */

@@ -139,7 +139,7 @@ describe('toEnrichmentData', () => {
           searchedMiles: 1,
           status: 'unverified',
           reason: 'enrichment unavailable',
-          detail: 'outside the area this server\'s place data covers',
+          detail: 'map data covers California only',
           matching: 0,
           homes: {}
         }
@@ -160,6 +160,6 @@ describe('toEnrichmentData', () => {
     })
     expect(data.homes.get('b')).toEqual({ nearest: { park: null } })
     expect(data.homes.has('c')).toBe(false)
-    expect(data.failures).toEqual({ school: 'outside the area this server\'s place data covers' })
+    expect(data.failures).toEqual({ school: 'map data covers California only' })
   })
 })

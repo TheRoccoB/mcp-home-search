@@ -29,8 +29,6 @@ export const MAX_SEARCH_MILES = 5
 /** The search grows through these radii (miles) up to the distance searched, stopping at a hit. */
 export const SEARCH_STEPS_MILES = [0.25, 0.5, 1, 2, 5] as const
 
-/** Reason for a home outside the area the places file covers. */
-export const OUTSIDE_COVERAGE = 'outside the area this server\'s place data covers'
 /** Reason for homes not reached because the caller gave up (or the time ran out). */
 export const NOT_CHECKED_IN_TIME = 'map checks took too long; try again, or search a smaller area'
 
@@ -112,8 +110,8 @@ export function measureNearby(
       results[home.id] = { status: 'unavailable', reason: NOT_CHECKED_IN_TIME }
     } else if (!hasValidCoordinates(home)) {
       results[home.id] = { status: 'unavailable', reason: 'the listing has no coordinates' }
-    } else if (!db.covers(home)) {
-      results[home.id] = { status: 'unavailable', reason: OUTSIDE_COVERAGE }
+    } else if (!db.coversKind(home, kind)) {
+      results[home.id] = { status: 'unavailable', reason: db.outsideReason() }
     } else {
       const nearest = nearestStoredPlace(db, home, kind, searchedMiles)
       results[home.id] = nearest

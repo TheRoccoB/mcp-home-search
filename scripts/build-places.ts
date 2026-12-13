@@ -2,13 +2,18 @@
 // other map criteria from. Run by the maintainer on a laptop, never by tests or the server:
 //
 //   pnpm places:build --work ~/places-build                       # whole US (about 12.5 GB download)
-//   pnpm places:build --work ~/places-build --region us/california  # one state, to try the pipeline
+//   pnpm places:build --work ~/places-build --region us/california  # one state
+//   pnpm places:build --work ~/places-build --region us/california,us/oregon,us/nevada
 //
 // Options:
 //   --work <dir>     scratch directory for downloads and intermediate files (required; keep it
 //                    outside the repo). Re-running resumes: finished steps are skipped and
 //                    downloads continue where they stopped.
-//   --region <path>  Geofabrik region path (default "us"; e.g. "us/california", "us/texas").
+//   --region <paths> Geofabrik region paths, comma-separated (default "us", the whole country;
+//                    e.g. "us/california" or "us/california,us/oregon"). Adding states later is a
+//                    rebuild with a longer list: the file records what it covers (meta "coverage",
+//                    and a coverage table of cells with roads), and homes elsewhere are "not
+//                    verified: map data covers <regions> only". NCES schools are always nationwide.
 //   --out <file>     where to write the result (default <work>/places.sqlite).
 //   --no-nces        skip the NCES school lists (schools then come from OpenStreetMap only).
 //   --yes            start the downloads without asking (the plan is printed either way).
@@ -53,7 +58,8 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 interface Args {
   work: string
-  region: string
+  /** Geofabrik region paths, such as ["us/california"] or ["us/california", "us/oregon"]. */
+  regions: string[]
   out: string
   nces: boolean
   yes: boolean
@@ -68,11 +74,14 @@ function parseArgs(argv: string[]): Args {
   if (!workArg) fail('--work <dir> is required (a scratch directory outside the repo, with room for the download times three)')
   const work = resolve(workArg.replace(/^~(?=$|\/)/, homedir()))
   if (work === REPO || work.startsWith(REPO + '/')) fail(`--work must be outside the repo (${REPO}): the data never goes in git`)
-  const region = (get('--region') ?? 'us').replace(/^\/+|\/+$/g, '')
-  if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(region)) fail(`--region looks wrong: ${region}`)
+  const regions = (get('--region') ?? 'us').split(',').map(r => r.trim().replace(/^\/+|\/+$/g, '')).filter(r => r.length > 0)
+  for (const region of regions) {
+    if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(region)) fail(`--region looks wrong: ${region}`)
+  }
+  if (new Set(regions.map(r => basename(r))).size !== regions.length) fail('--region: two regions with the same name')
   return {
     work,
-    region,
+    regions,
     out: resolve(get('--out') ?? join(work, 'places.sqlite')),
     nces: !argv.includes('--no-nces'),
     yes: argv.includes('--yes')
@@ -263,6 +272,19 @@ function findFile(dir: string, pattern: RegExp): string | undefined {
 
 // ---------------------------------------------------------------------------------------------
 
+/** "us/california" gives "California"; "us" gives "the US"; "us/new-york" gives "New York". */
+function regionLabel(region: string): string {
+  if (region === 'us') return 'the US'
+  return basename(region).split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+}
+
+interface Region {
+  path: string
+  pbf: string
+  url: string
+  prefix: string
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2))
   mkdirSync(args.work, { recursive: true })
@@ -270,18 +292,23 @@ async function main(): Promise<void> {
     if (!has(tool, tool === 'unzip' ? ['-v'] : ['--version'])) fail(`${tool} is needed; install it first`)
   }
 
-  const pbfName = `${basename(args.region)}-latest.osm.pbf`
-  const pbfUrl = `${GEOFABRIK}/${args.region}-latest.osm.pbf`
-  const downloads: Download[] = [{ url: pbfUrl, file: pbfName, size: headSize(pbfUrl) }]
+  const regions: Region[] = args.regions.map(path => ({
+    path,
+    pbf: `${basename(path)}-latest.osm.pbf`,
+    url: `${GEOFABRIK}/${path}-latest.osm.pbf`,
+    prefix: basename(path)
+  }))
+  const downloads: Download[] = regions.map(r => ({ url: r.url, file: r.pbf, size: headSize(r.url) }))
+  const osmBytes = downloads.reduce((n, d) => n + d.size, 0)
   if (args.nces) {
     for (const [which, n] of Object.entries(NCES)) downloads.push({ url: n.url, file: `nces-${which}.zip`, size: headSize(n.url) })
   }
   const total = downloads.reduce((n, d) => n + d.size, 0)
-  console.log(`Region: ${args.region}\nWork directory: ${args.work}\nOutput: ${args.out}\nDownloads (one at a time, resumable):`)
+  console.log(`Regions: ${args.regions.join(', ')}\nWork directory: ${args.work}\nOutput: ${args.out}\nDownloads (one at a time, resumable):`)
   for (const d of downloads) console.log(`  ${gb(d.size).padStart(9)}  ${d.url}`)
   console.log(`  ${gb(total).padStart(9)}  total`)
   const free = Number(statfsSync(args.work).bavail) * Number(statfsSync(args.work).bsize)
-  const needed = downloads[0]!.size * 2.5 + 2e9
+  const needed = osmBytes * 2.5 + 2e9
   console.log(`Free disk in the work directory: ${gb(free)} (this build needs about ${gb(needed)})`)
   if (free < needed) fail('not enough free disk')
   if (!args.yes) {
@@ -293,28 +320,33 @@ async function main(): Promise<void> {
   for (const d of downloads) download(d, args.work)
 
   // Verify: Geofabrik publishes an md5 next to every extract.
-  const md5Text = run(['curl', '-sSfL', `${pbfUrl}.md5`], args.work).trim()
-  const expectedMd5 = md5Text.split(/\s+/)[0] ?? ''
-  const md5 = await sha256Of(join(args.work, pbfName), 'md5')
-  if (md5 !== expectedMd5) fail(`${pbfName} md5 ${md5} does not match Geofabrik's ${expectedMd5}; delete it and re-run (it may have been replaced by a newer extract mid-download)`)
-  log(`${pbfName} md5 matches Geofabrik's`)
+  const md5s: string[] = []
+  for (const r of regions) {
+    const expected = run(['curl', '-sSfL', `${r.url}.md5`], args.work).trim().split(/\s+/)[0] ?? ''
+    const md5 = await sha256Of(join(args.work, r.pbf), 'md5')
+    if (md5 !== expected) fail(`${r.pbf} md5 ${md5} does not match Geofabrik's ${expected}; delete it and re-run (it may have been replaced by a newer extract mid-download)`)
+    log(`${r.pbf} md5 matches Geofabrik's`)
+    md5s.push(md5)
+  }
 
   const osmium = findOsmium(args.work)
   log(`using ${osmium.label}`)
-  const info = JSON.parse(run(osmium.argv(['fileinfo', '-j', pbfName]), args.work)) as {
-    header?: { boxes?: number[][], option?: Record<string, string> }
-  }
-  const timestamp = info.header?.option?.osmosis_replication_timestamp ?? info.header?.option?.timestamp ?? ''
+  const timestamps = regions.map((r) => {
+    const info = JSON.parse(run(osmium.argv(['fileinfo', '-j', r.pbf]), args.work)) as { header?: { option?: Record<string, string> } }
+    return info.header?.option?.osmosis_replication_timestamp ?? info.header?.option?.timestamp ?? ''
+  })
+  // The oldest extract dates the whole file.
+  const timestamp = [...timestamps].sort()[0] ?? ''
   const dataDate = timestamp.slice(0, 10)
-  const box = info.header?.boxes?.[0] // [minlon, minlat, maxlon, maxlat]
   log(`OpenStreetMap data as of ${timestamp || '(unknown)'}`)
 
   // 1. Keep only what is needed: places of every kind, and roads a house can be on.
-  const prefix = basename(args.region)
-  step(args.work, `${prefix}-places.osm.pbf`, 'filtering places', tmp =>
-    run(osmium.argv(['tags-filter', pbfName, ...osmiumPlaceFilters(), '-o', tmp, '--overwrite']), args.work))
-  step(args.work, `${prefix}-roads.osm.pbf`, 'filtering roads', tmp =>
-    run(osmium.argv(['tags-filter', pbfName, `w/highway=${HOME_ROAD_CLASSES.join(',')}`, '-o', tmp, '--overwrite']), args.work))
+  for (const r of regions) {
+    step(args.work, `${r.prefix}-places.osm.pbf`, `${r.path}: filtering places`, tmp =>
+      run(osmium.argv(['tags-filter', r.pbf, ...osmiumPlaceFilters(), '-o', tmp, '--overwrite']), args.work))
+    step(args.work, `${r.prefix}-roads.osm.pbf`, `${r.path}: filtering roads`, tmp =>
+      run(osmium.argv(['tags-filter', r.pbf, `w/highway=${HOME_ROAD_CLASSES.join(',')}`, '-o', tmp, '--overwrite']), args.work))
+  }
 
   // Export settings: closed place ways become areas (parks, school grounds), roads stay lines.
   writeFileSync(join(args.work, 'export-places.json'), JSON.stringify({
@@ -332,48 +364,58 @@ async function main(): Promise<void> {
     include_tags: []
   }))
 
-  // 2. Write the file.
+  // 2. Write the file. Objects on a border are in two extracts: keep the first copy.
   const tmpOut = `${args.out}.partial`
   rmSync(tmpOut, { force: true })
   const writer = new PlacesWriter(tmpOut)
-
-  log('reading places')
   const seen = new Set<string>()
-  await exportFeatures(osmium, args.work, `${prefix}-places.osm.pbf`, 'export-places.json', (f) => {
-    const kinds = kindsForTags(f.properties)
-    if (kinds.length === 0) return // a member way or node pulled in only for its geometry
-    const ref = `osm:${String(f.properties['@type'] ?? '?').charAt(0)}${String(f.properties['@id'] ?? '')}`
-    if (seen.has(ref)) return
-    seen.add(ref)
-    const geo = partsOf(f.geometry)
-    if (!geo) return
-    const name = typeof f.properties.name === 'string' ? f.properties.name : null
-    const parts = geo.parts?.map(p => simplifyLine(p, OUTLINE_SIMPLIFY_M)).filter(p => p.length > 0)
-    for (const kind of kinds) {
-      writer.addPlace({ kind, name, source: 'osm', ref, area: geo.area, ...(geo.point ? { point: geo.point } : {}), ...(parts ? { parts } : {}) })
-    }
-  })
-  seen.clear()
-
-  log('reading roads')
+  const seenRoads = new Set<number>()
   const roadClasses = new Set<string>(HOME_ROAD_CLASSES)
-  await exportFeatures(osmium, args.work, `${prefix}-roads.osm.pbf`, 'export-roads.json', (f) => {
-    const roadClass = f.properties.highway
-    if (typeof roadClass !== 'string' || !roadClasses.has(roadClass) || f.properties['@type'] !== 'way') return
-    const geo = partsOf(f.geometry)
-    const line = geo?.parts?.[0]
-    if (!line || line.length === 0) return
-    const name = typeof f.properties.name === 'string' ? f.properties.name : typeof f.properties.ref === 'string' ? f.properties.ref : null
-    writer.addRoad({ osmId: Number(f.properties['@id']), roadClass, name, line: simplifyLine(line, ROAD_SIMPLIFY_M) })
-  })
+  for (const r of regions) {
+    log(`${r.path}: reading places`)
+    await exportFeatures(osmium, args.work, `${r.prefix}-places.osm.pbf`, 'export-places.json', (f) => {
+      const kinds = kindsForTags(f.properties)
+      if (kinds.length === 0) return // a member way or node pulled in only for its geometry
+      const ref = `osm:${String(f.properties['@type'] ?? '?').charAt(0)}${String(f.properties['@id'] ?? '')}`
+      if (seen.has(ref)) return
+      seen.add(ref)
+      const geo = partsOf(f.geometry)
+      if (!geo) return
+      const name = typeof f.properties.name === 'string' ? f.properties.name : null
+      const parts = geo.parts?.map(p => simplifyLine(p, OUTLINE_SIMPLIFY_M)).filter(p => p.length > 0)
+      for (const kind of kinds) {
+        writer.addPlace({ kind, name, source: 'osm', ref, area: geo.area, ...(geo.point ? { point: geo.point } : {}), ...(parts ? { parts } : {}) })
+      }
+    })
+    log(`${r.path}: reading roads`)
+    await exportFeatures(osmium, args.work, `${r.prefix}-roads.osm.pbf`, 'export-roads.json', (f) => {
+      const roadClass = f.properties.highway
+      if (typeof roadClass !== 'string' || !roadClasses.has(roadClass) || f.properties['@type'] !== 'way') return
+      const osmId = Number(f.properties['@id'])
+      if (regions.length > 1) {
+        if (seenRoads.has(osmId)) return
+        seenRoads.add(osmId)
+      }
+      const geo = partsOf(f.geometry)
+      const line = geo?.parts?.[0]
+      if (!line || line.length === 0) return
+      const name = typeof f.properties.name === 'string' ? f.properties.name : typeof f.properties.ref === 'string' ? f.properties.ref : null
+      writer.addRoad({ osmId, roadClass, name, line: simplifyLine(line, ROAD_SIMPLIFY_M) })
+    })
+  }
+  seen.clear()
+  seenRoads.clear()
 
   const meta: Record<string, string> = {
-    region: args.region,
+    region: args.regions.join(','),
+    // What the code tells users the data covers ("map data covers California only"). The
+    // coverage table (cells with roads) decides which homes are covered.
+    coverage: args.regions.map(regionLabel).join(', '),
     built_at: new Date().toISOString(),
     builder: 'scripts/build-places.ts',
-    osm_source_url: pbfUrl,
-    osm_md5: md5,
-    osm_timestamp: timestamp,
+    osm_source_url: regions.map(r => r.url).join(' '),
+    osm_md5: md5s.join(' '),
+    osm_timestamp: timestamps.join(' '),
     osm_data_date: dataDate,
     osm_license: 'ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/)',
     osm_attribution: '© OpenStreetMap contributors (https://www.openstreetmap.org/copyright)',
@@ -383,9 +425,9 @@ async function main(): Promise<void> {
     osmium: run(osmium.argv(['--version']), args.work).split('\n')[0] ?? ''
   }
 
-  // 3. NCES schools (points), inside the extract's box.
+  // 3. NCES schools (points), nationwide whatever regions were built: the lists are small, and
+  //    the server then answers "near a school" anywhere in the US.
   if (args.nces) {
-    const inBox = (p: LatLon) => !box || (p.lon >= box[0]! && p.lat >= box[1]! && p.lon <= box[2]! && p.lat <= box[3]!)
     for (const [which, n] of Object.entries(NCES)) {
       const zip = join(args.work, `nces-${which}.zip`)
       const dir = join(args.work, `nces-${which}`)
@@ -393,6 +435,9 @@ async function main(): Promise<void> {
       if (!existsSync(dir)) {
         mkdirSync(`${dir}.partial`, { recursive: true })
         run(['unzip', '-oq', zip, '-d', `${dir}.partial`], args.work)
+        // The public-school file nests its shapefile in a second zip (Shapefile_SCH.zip).
+        const inner = findFile(`${dir}.partial`, /\.zip$/i)
+        if (inner) run(['unzip', '-oq', inner, '-d', `${dir}.partial`], args.work)
         renameSync(`${dir}.partial`, dir)
       }
       const dbf = findFile(dir, /\.dbf$/i)
@@ -402,9 +447,7 @@ async function main(): Promise<void> {
         const lat = Number(row.LAT)
         const lon = Number(row.LON)
         if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) continue
-        const point = { lat, lon }
-        if (!inBox(point)) continue
-        writer.addPlace({ kind: 'school', name: row.NAME || null, source: `nces_${which}`, ref: `nces:${row[n.idField] ?? ''}`, point })
+        writer.addPlace({ kind: 'school', name: row.NAME || null, source: `nces_${which}`, ref: `nces:${row[n.idField] ?? ''}`, point: { lat, lon } })
         added++
       }
       log(`NCES ${which} schools ${n.year}: ${added.toLocaleString()} added`)
@@ -422,7 +465,7 @@ async function main(): Promise<void> {
   writeFileSync(`${args.out}.sha256`, `${sha}  ${basename(args.out)}\n`)
 
   console.log(`\nWrote ${args.out} (${gb(statSync(args.out).size)}), sha256 ${sha}`)
-  console.log(`Data date ${dataDate}; build took ${Math.round((Date.now() - started) / 60_000)} min`)
+  console.log(`Covers ${meta.coverage}; data date ${dataDate}; build took ${Math.round((Date.now() - started) / 60_000)} min`)
   for (const kind of PLACE_KINDS as readonly PlaceKind[]) console.log(`  ${kind.padEnd(14)} ${(writer.counts[kind] ?? 0).toLocaleString().padStart(12)}`)
   console.log(`  ${'roads'.padEnd(14)} ${writer.roads.toLocaleString().padStart(12)}`)
   console.log('\nCopy it to the server with scripts/upload-places.sh, then restart the app.')

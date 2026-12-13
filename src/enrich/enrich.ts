@@ -37,11 +37,12 @@ export interface EnrichmentReport {
 /** Credit and age of a places file's data, for every result built from it. */
 export function sourceFor(meta: PlacesMeta): EnrichmentSource {
   const date = meta.osmDataDate
-  const schools = meta.all.nces_public_year ? '; schools also from NCES (US Department of Education, public domain)' : ''
+  const area = meta.coverage ? `, ${meta.coverage === 'the US' ? 'whole US' : `${meta.coverage} only`}` : ''
+  const schools = meta.schoolsNationwide ? '; schools nationwide from NCES (US Department of Education, public domain)' : ''
   return {
     ...OSM_SOURCE,
     ...(date ? { data_date: date } : {}),
-    description: `${date ? `OpenStreetMap data from ${date}` : 'OpenStreetMap data (date unknown)'}${schools}. Straight-line distances.`
+    description: `${date ? `OpenStreetMap data from ${date}` : 'OpenStreetMap data (date unknown)'}${area}${schools}. Straight-line distances.`
   }
 }
 

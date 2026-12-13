@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   ENRICHMENT_UNAVAILABLE,
   OSM_SOURCE,
-  OUTSIDE_COVERAGE,
   judgeQuiet,
   measureQuietStreet,
   normalizeStreetName,
@@ -150,8 +149,8 @@ describe('measureQuietStreet (from the places file)', () => {
     const { db, close } = openPlaces({ roads: [roadRow(1, 'residential', 'Oak Street', 20)] })
     try {
       const result = measureQuietStreet(db, [{ id: 'far', lat: 40, lon: -100, address: '1 Oak St' }], OSM_SOURCE)
-      expect(result).toMatchObject({ status: 'unverified', reason: ENRICHMENT_UNAVAILABLE, detail: OUTSIDE_COVERAGE, matching: 0 })
-      expect(result.homes.far).toEqual({ status: 'unavailable', reason: OUTSIDE_COVERAGE })
+      expect(result).toMatchObject({ status: 'unverified', reason: ENRICHMENT_UNAVAILABLE, detail: 'map data covers the test area only', matching: 0 })
+      expect(result.homes.far).toEqual({ status: 'unavailable', reason: 'map data covers the test area only' })
     } finally {
       close()
     }

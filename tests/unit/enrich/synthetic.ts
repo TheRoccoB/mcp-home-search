@@ -41,7 +41,7 @@ export function writePlacesFile(data: SyntheticPlaces): { file: string, cleanup:
   for (const p of data.places ?? []) writer.addPlace(p)
   for (const r of data.roads ?? []) writer.addRoad(r)
   for (const p of data.coverage ?? [at(0)]) writer.addCoverage(p)
-  writer.finish({ region: 'test', osm_data_date: '2026-12-01', built_at: '2026-12-02T00:00:00Z', ...data.meta })
+  writer.finish({ region: 'test', coverage: 'the test area', osm_data_date: '2026-12-01', built_at: '2026-12-02T00:00:00Z', ...data.meta })
   return { file, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
 }
 

@@ -1,5 +1,5 @@
 import { hasValidCoordinates, pointToPolylineMiles, roundMiles, type LatLon } from './geo.js'
-import { NOT_CHECKED_IN_TIME, OUTSIDE_COVERAGE, firstReason, statusOf } from './nearby.js'
+import { NOT_CHECKED_IN_TIME, firstReason, statusOf } from './nearby.js'
 import type { PlacesDb } from './placesDb.js'
 import {
   ENRICHMENT_UNAVAILABLE,
@@ -231,7 +231,7 @@ export function measureQuietStreet(
     if (options.signal?.aborted) results[home.id] = { status: 'unavailable', reason: NOT_CHECKED_IN_TIME }
     else if (!hasValidCoordinates(home)) results[home.id] = { status: 'unavailable', reason: 'the listing has no coordinates' }
     else if (checked >= MAX_QUIET_HOMES) results[home.id] = { status: 'unavailable', reason: 'too many homes to check' }
-    else if (!db.covers(home)) results[home.id] = { status: 'unavailable', reason: OUTSIDE_COVERAGE }
+    else if (!db.covers(home)) results[home.id] = { status: 'unavailable', reason: db.outsideReason() }
     else {
       checked++
       results[home.id] = judgeQuiet(home, roadsAround(db, home))

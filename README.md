@@ -127,9 +127,11 @@ What one `search_homes` call does:
    the map checks): straight-line distance to the nearest park, grocery, school, transit stop and so
    on (to a park's outline, not its centre), and a quiet-street check from the home's road class and
    the distance to a major road. Answered from the places file on the server's own disk (no map
-   service is called at run time; see "Map data" below); a home outside the data, or every home
-   when the file is not installed, comes back "not verified" with the reason. Map data is credited
-   to OpenStreetMap contributors (ODbL) in the result and the widget, with its date.
+   service is called at run time; see "Map data" below). **The production data covers California
+   only** (schools: the whole US, from NCES): for a home anywhere else these checks come back "not
+   verified: map data covers California only", never "nothing nearby". Every home comes back "not
+   verified" when the file is not installed. Map data is credited to OpenStreetMap contributors
+   (ODbL) in the result and the widget, with its date.
 6. **Score and report.** Rank by soft criteria, label homes above the price maximum but under the
    stretch ceiling, build the funnel and the criteria report, and return the top homes. Image URLs
    and other widget-only data go in `_meta`, not in what the model reads.
@@ -482,11 +484,22 @@ first deploy, a broken release that must roll back, a good one, and `--rollback`
 read-only SQLite file of places and roads, not from a map service at run time (the public Overpass
 API banned the production server). It is built on a laptop and copied up separately from the app:
 
+**Coverage: California only for now.** OpenStreetMap places and roads are built for California;
+schools come from the NCES lists for the whole US. A home outside the covered area gets "not
+verified: map data covers California only" for parks, groceries, transit, quiet street and the
+rest. The file records what it covers (a `coverage` meta row and a table of the 0.1-degree cells
+that hold roads), so adding states is a rebuild with a longer `--region` list, not a code change:
+
 ```sh
-pnpm places:build --work ~/places-build                        # whole US: ~12.5 GB download
-pnpm places:build --work ~/places-build --region us/california # one state, to try it
-scripts/upload-places.sh ~/places-build/places.sqlite          # checks; add --yes [--restart]
+pnpm places:build --work ~/places-build --region us/california --yes             # what production has
+pnpm places:build --work ~/places-build --region us/california,us/oregon --yes   # add states later
+pnpm places:build --work ~/places-build --region us --yes                        # whole US (12.3 GB download)
+scripts/upload-places.sh ~/places-build/places.sqlite          # checks only; add --yes [--restart]
 ```
+
+Without `--yes` the build prints its downloads and sizes and stops. Geofabrik served about
+0.5 MB/s here, so California (1.34 GB) took about 66 minutes to download; the whole US would take
+about 6 to 7 hours at that rate.
 
 - Sources: OpenStreetMap (Geofabrik's extract, md5-checked; ODbL, "© OpenStreetMap contributors")
   for every kind and for roads, plus the federal NCES school lists (public and private schools,
