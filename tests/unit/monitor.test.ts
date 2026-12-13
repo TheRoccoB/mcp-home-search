@@ -185,12 +185,17 @@ describe('recent requests', () => {
     expect(collectMonitor(sources, NOW).recent).toHaveLength(20)
   })
 
-  it('counts map-data requests only while their log exists', () => {
-    const { storage, sources } = live()
+  it('states what the places file covers instead of counting map requests', () => {
+    const { sources } = live()
     expect(collectMonitor(sources, NOW).mapData).toBeNull()
-    storage.db.exec('CREATE TABLE overpass_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL)')
-    for (const h of [0.5, 2, 30]) storage.db.prepare('INSERT INTO overpass_requests (at) VALUES (?)').run(at(h).getTime())
-    expect(collectMonitor(sources, NOW).mapData).toEqual({ lastHour: 1, last24Hours: 2 })
+    expect(collectMonitor({ ...sources, mapData: null }, NOW).mapData).toEqual({ installed: false })
+    const info = { coverage: 'California', dataDate: '2026-11-30', schoolsNationwide: true }
+    expect(collectMonitor({ ...sources, mapData: info }, NOW).mapData).toEqual({ installed: true, ...info })
+    expect(collectMonitor({ dataMode: 'fixtures', rentcastEnabled: false, mapData: info }, NOW).mapData).toBeNull()
+    const html = renderStatsPage(collectStats({ ...sources, mapData: info }, NOW))
+    expect(html).toContain('Map data (places file on this server, no outbound requests): covers California, OpenStreetMap data from 2026-11-30; schools nationwide (NCES).')
+    expect(renderStatsPage(collectStats({ ...sources, mapData: null }, NOW))).toContain('no places file is installed')
+    expect(html).not.toMatch(/overpass/i)
   })
 })
 

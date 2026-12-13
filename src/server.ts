@@ -58,7 +58,7 @@ export interface AppOptions {
 }
 
 /** What the usage monitor reads: the same for the page and for the alert check. */
-export function monitorSources(config: Config, services: Pick<AppServices, 'dataMode' | 'usage' | 'ledger'>, extra: {
+export function monitorSources(config: Config, services: Pick<AppServices, 'dataMode' | 'usage' | 'ledger' | 'mapData'>, extra: {
   db?: DatabaseSync
   mail?: AuthRuntime['budget']
 } = {}): StatsSources {
@@ -70,6 +70,7 @@ export function monitorSources(config: Config, services: Pick<AppServices, 'data
     ...(config.commit ? { commit: config.commit } : {}),
     ...(services.usage ? { usage: services.usage } : {}),
     ...(services.ledger ? { ledger: services.ledger } : {}),
+    ...(services.mapData !== undefined ? { mapData: services.mapData } : {}),
     ...(extra.db ? { db: extra.db } : {}),
     ...(extra.mail ? { mail: extra.mail } : {})
   }

@@ -1,13 +1,14 @@
 // Enrichment for a search: distances to nearby places and the quiet-street check, in the shape the
 // search core reads (EnrichmentData). Two providers behind one interface:
-// - OverpassEnrichmentProvider: real OpenStreetMap data through the shared, cached, rate-limited
-//   Overpass client (src/enrich). Failures become "unverified", never an error.
+// - PlacesEnrichmentProvider: real OpenStreetMap (and NCES school) data from the places file on
+//   this server's disk (src/enrich/placesDb.ts). No network at all. Without the file, every map
+//   criterion is "not verified" with the reason PLACES_NOT_INSTALLED.
 // - SyntheticEnrichmentProvider: made-up but stable measurements for the fixtures data mode, so
 //   the whole flow runs with no network. Results using it are marked synthetic.
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import type { EnrichmentData, EnrichmentKey, HomeEnrichment, Listing, PlaceKind } from '../core/index.js'
-import { enrichHomes, type EnrichHome, type EnrichmentReport, type OverpassClient } from '../enrich/index.js'
+import { enrichHomes, type EnrichHome, type EnrichmentReport, type PlacesDb } from '../enrich/index.js'
 
 export interface EnrichmentRequest {
   near: ReadonlyArray<{ kind: PlaceKind, maxMiles: number }>
@@ -18,7 +19,9 @@ export const MapDataSourceSchema = z.object({
   name: z.string(),
   attribution: z.string(),
   license: z.string(),
-  url: z.string()
+  url: z.string(),
+  data_date: z.string().optional().describe('Date of the map data (YYYY-MM-DD).'),
+  description: z.string().optional().describe('What the map data is and how old, in one line.')
 }).describe('Credit for the distances, place names and quiet-street checks (OpenStreetMap). Show it with them.')
 
 export interface MeasureOptions {
@@ -34,15 +37,12 @@ export interface EnrichmentProvider {
   measure(listings: readonly Listing[], request: EnrichmentRequest, options?: MeasureOptions): Promise<EnrichmentData>
 }
 
-/**
- * Short, user-facing reason for a criterion that could not be measured. `detail` is the
- * OverpassUnavailableError message, which names the failure in parentheses, e.g. "(capped)".
- */
+/** Reason given for every map criterion when the places file is not on this server. */
+export const PLACES_NOT_INSTALLED = 'place data is not installed on this server'
+
+/** Short, user-facing reason for a criterion no home could be checked for. */
 export function failureReason(detail: string | undefined): string {
-  if (detail?.includes('(disabled)')) return 'map lookups are turned off on this server'
-  if (detail?.includes('(capped)')) return 'this server\'s map lookup limit was reached; try again later'
-  if (detail?.includes('(deadline)')) return 'map checks took too long; try again, or search a smaller area'
-  return 'the OpenStreetMap service did not answer; try again later'
+  return detail ?? 'the map data could not be read'
 }
 
 /** Maps src/enrich's report onto the core's per-home enrichment. Missing values stay unknown. */
@@ -94,14 +94,21 @@ function enrichHome(l: Listing): EnrichHome | undefined {
   return { id: l.id, lat: l.latitude, lon: l.longitude, ...(l.addressLine1 ? { address: l.addressLine1 } : {}) }
 }
 
-export class OverpassEnrichmentProvider implements EnrichmentProvider {
+/** Live mode: distances and street checks from the places file, or "not verified" without it. */
+export class PlacesEnrichmentProvider implements EnrichmentProvider {
   readonly synthetic = false
-  constructor(private readonly client: OverpassClient) {}
+  constructor(private readonly db: PlacesDb | null) {}
 
   async measure(listings: readonly Listing[], request: EnrichmentRequest, options: MeasureOptions = {}): Promise<EnrichmentData> {
     if (request.near.length === 0 && !request.quietStreet) return { homes: new Map() }
+    if (!this.db) {
+      const failures: Partial<Record<EnrichmentKey, string>> = {}
+      for (const { kind } of request.near) failures[kind] = PLACES_NOT_INSTALLED
+      if (request.quietStreet) failures.quiet_street = PLACES_NOT_INSTALLED
+      return { homes: new Map(), failures }
+    }
     const homes = listings.map(enrichHome).filter((h): h is EnrichHome => h !== undefined)
-    const report = await enrichHomes(this.client, homes, { near: request.near, quietStreet: request.quietStreet }, {
+    const report = enrichHomes(this.db, homes, { near: request.near, quietStreet: request.quietStreet }, {
       ...(options.signal ? { signal: options.signal } : {}),
       ...(options.maxHomes !== undefined ? { maxHomes: options.maxHomes } : {})
     })

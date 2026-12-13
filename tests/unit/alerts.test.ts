@@ -188,10 +188,10 @@ describe('usage alerts', () => {
   it('a failing or hanging webhook never affects a search', async () => {
     const body = loadFixtures().find(f => f.name === 'seattle-wa-sale')!.response.body
     const listings: typeof fetch = async () => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
-    const config = loadConfig({ DATA_MODE: 'live', OVERPASS_ENABLED: 'false', RENTCAST_ENABLED: 'true', RENTCAST_API_KEY: 'test-key-not-real', RENTCAST_DAILY_CAP: '1' })
+    const config = loadConfig({ DATA_MODE: 'live', RENTCAST_ENABLED: 'true', RENTCAST_API_KEY: 'test-key-not-real', RENTCAST_DAILY_CAP: '1' })
     const storage = Storage.openInMemory()
     cleanup.push(() => storage.close())
-    const services = liveServices(config, { storage, fetch: listings })
+    const services = liveServices(config, { storage, fetch: listings, places: null })
     const sources: MonitorSources = { dataMode: 'live', rentcastEnabled: true, ledger: services.ledger!, db: storage.db }
     let calls = 0
     const hang: typeof fetch = () => {

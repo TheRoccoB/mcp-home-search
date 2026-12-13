@@ -14,6 +14,7 @@
 # Layout on the box (the app's user and directories come from the ops repo's setup-app.sh):
 #   /srv/homes                       root:homes 0750
 #   /srv/homes/data                  homes:homes 0700, the SQLite file(s), mounted at /data
+#   /srv/homes/places                root 0755: places.sqlite (map data), mounted read-only at /places
 #   /srv/homes/releases/<sha>/       root 0700: compose.prod.yml, scripts/, .env (compose settings),
 #                                    app.env (the app's environment with secrets, 0600)
 #   /srv/homes/current -> releases/<sha>   the live release; `cd /srv/homes/current && docker compose ps`
@@ -117,6 +118,11 @@ gid=$(id -g "$APP_USER")
 data=$ROOT/data
 if [ -L "$data" ] || [ ! -d "$data" ]; then die "$data must be a directory (setup-app.sh makes it)"; fi
 [ "$(stat -c '%u %a' "$data")" = "$uid 700" ] || die "$data must belong to $APP_USER with mode 700"
+# The places file (map criteria) lives apart from the data: root's, mounted read-only, never backed
+# up here (it is rebuilt from open data). scripts/upload-places.sh puts it there; it may be absent.
+places=$ROOT/places
+[ ! -L "$places" ] || die "$places must not be a symlink"
+install -d -m 0755 "$places"
 
 # Compose's own settings for this release, so `cd /srv/homes/current && docker compose ...` works.
 cat >"$rel/.env.tmp" <<ENV
@@ -126,6 +132,7 @@ HOMES_IMAGE=$image
 HOMES_UID=$uid
 HOMES_GID=$gid
 HOMES_DATA_DIR=$data
+HOMES_PLACES_DIR=$places
 HOMES_HOST_PORT=$HOST_PORT
 ENV
 chmod 0600 "$rel/.env.tmp" && mv -f "$rel/.env.tmp" "$rel/.env"

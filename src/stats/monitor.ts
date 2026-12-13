@@ -69,13 +69,28 @@ export interface MonitorSnapshot {
   /** Worst state across the limits that are on. */
   overall: 'ok' | 'warning' | 'reached'
   limits: LimitView[]
-  /** OpenStreetMap map-data requests, only while that request log exists. */
-  mapData: { lastHour: number, last24Hours: number } | null
+  /**
+   * The places file the map criteria read (live mode only; null in fixtures mode). It sends no
+   * requests and has no cap: this states what it covers and how old it is.
+   */
+  mapData: MapDataView | null
   recent: RecentRequest[]
   /** Oldest first, one entry per UTC day, days without searches included. */
   searchesPerDay: { day: string, searches: number, rateLimited: number }[]
   alerts: { configured: boolean }
 }
+
+/** What the places file covers, from its meta table. */
+export interface MapDataInfo {
+  /** Plain name of the area the map data covers, such as "California"; null when unknown. */
+  coverage: string | null
+  /** Date of the OpenStreetMap data (YYYY-MM-DD), or null when unknown. */
+  dataDate: string | null
+  /** True when the nationwide school lists are in the file. */
+  schoolsNationwide: boolean
+}
+
+export type MapDataView = ({ installed: true } & MapDataInfo) | { installed: false }
 
 /** The mail counter of the login code (`MailBudget.snapshot()`), read only. */
 export interface MailCounter {
@@ -95,6 +110,8 @@ export interface MonitorSources {
   mail?: MailCounter
   commit?: string
   alertsConfigured?: boolean
+  /** Live mode: the places file's facts, or null when no usable file is installed. Unset in fixtures mode. */
+  mapData?: MapDataInfo | null
 }
 
 function hasTable(db: DatabaseSync, name: string): boolean {
@@ -290,11 +307,9 @@ function recentRequests(db: DatabaseSync | undefined, now: number, limit: number
   return rows.sort((a, b) => b.ms - a.ms).slice(0, limit).map(({ ms: _ms, ...rest }) => rest)
 }
 
-function mapData(db: DatabaseSync | undefined, now: number): MonitorSnapshot['mapData'] {
-  // Optional: the OpenStreetMap request log is being replaced; show it only while it exists.
-  if (!db || !hasTable(db, 'overpass_requests')) return null
-  const count = (since: number) => Number((db.prepare('SELECT COUNT(*) AS n FROM overpass_requests WHERE at >= ?').get(since) as { n: number }).n)
-  return { lastHour: count(now - 60 * 60 * 1000), last24Hours: count(now - DAY_WINDOW_MS) }
+function mapData(sources: MonitorSources): MonitorSnapshot['mapData'] {
+  if (sources.dataMode !== 'live' || sources.mapData === undefined) return null
+  return sources.mapData === null ? { installed: false } : { installed: true, ...sources.mapData }
 }
 
 function searchesPerDay(usage: UsageLog | undefined, now: Date): MonitorSnapshot['searchesPerDay'] {
@@ -316,7 +331,7 @@ export function collectMonitor(sources: MonitorSources, now: Date = new Date()):
     refreshSeconds: REFRESH_SECONDS,
     overall,
     limits,
-    mapData: mapData(sources.db, now.getTime()),
+    mapData: mapData(sources),
     recent: recentRequests(sources.db, now.getTime(), RECENT_LIMIT),
     searchesPerDay: searchesPerDay(sources.usage, now),
     alerts: { configured: sources.alertsConfigured === true }
