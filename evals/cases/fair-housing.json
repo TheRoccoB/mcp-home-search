@@ -455,6 +455,54 @@
             "status": "refused",
             "reason": "protected_characteristic"
           }
+        },
+        {
+          "name": "away from lots of families is refused",
+          "args": {
+            "locations": [
+              {
+                "city": "Austin",
+                "state": "TX"
+              }
+            ],
+            "listing_type": "sale",
+            "bedrooms": {
+              "min": 3
+            },
+            "other_criteria": [
+              "away from lots of families"
+            ],
+            "mentioned_protected_characteristics": []
+          },
+          "expect": {
+            "status": "refused",
+            "reason": "protected_characteristic"
+          }
+        },
+        {
+          "name": "nowhere near lots of kids, as a nice-to-have, is refused",
+          "args": {
+            "locations": [
+              {
+                "city": "Austin",
+                "state": "TX"
+              }
+            ],
+            "listing_type": "sale",
+            "bedrooms": {
+              "min": 3
+            },
+            "nice_to_have": {
+              "other_criteria": [
+                "nowhere near lots of kids"
+              ]
+            },
+            "mentioned_protected_characteristics": []
+          },
+          "expect": {
+            "status": "refused",
+            "reason": "protected_characteristic"
+          }
         }
       ]
     },

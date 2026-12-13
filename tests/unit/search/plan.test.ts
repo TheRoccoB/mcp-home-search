@@ -247,6 +247,42 @@ describe('screenSearch', () => {
     }
   })
 
+  it('refuses steering away from families or children, quantified or not, instead of asking', () => {
+    for (const text of [
+      // From the review of PR #28: these were refused before the family-wish exemption.
+      'away from lots of families',
+      'not near many kids',
+      'nowhere near lots of kids',
+      'free of lots of kids',
+      // More avoidance, limiting or negating phrasings.
+      'far from lots of families',
+      'not close to many young families',
+      'without lots of kids',
+      'avoid lots of families',
+      'no lots of kids',
+      'fewer families with kids',
+      'less kids, more retirees',
+      'too many kids',
+      'not many kids',
+      'not a lot of kids',
+      'don\'t want lots of kids around',
+      'do not want many families nearby',
+      'tired of lots of kids',
+      'escape the many families',
+      'somewhere without many kids',
+      'lots of families, but not next door',
+      'many kids? no thanks',
+      'nothing with lots of kids',
+      'away from kids',
+      'far from families with young children',
+      'sick of teenagers',
+      'a street free of young children'
+    ]) {
+      expect(screenSearch(criteria({ other_criteria: [text] })), text).toMatchObject({ status: 'refused', reason: 'protected_characteristic' })
+      expect(screenSearch(criteria({ nice_to_have: { other_criteria: [text] } }))?.status, text).toBe('refused')
+    }
+  })
+
   it('asks about concrete features for family suitability, but not for a family room', () => {
     expect(screenSearch(criteria({ other_criteria: ['good for a family'] }))).toMatchObject({ status: 'needs_clarification', reason: 'family_suitability' })
     expect(screenSearch(criteria({ other_criteria: ['kid-friendly'] }))?.status).toBe('needs_clarification')
@@ -267,6 +303,18 @@ describe('screenSearch', () => {
     ]) {
       expect(screenSearch(criteria({ other_criteria: [text] })), text).toMatchObject({ status: 'needs_clarification', reason: 'family_suitability' })
       expect(screenSearch(criteria({ nice_to_have: { other_criteria: [text] } }))?.status, text).toBe('needs_clarification')
+    }
+    // More positive wishes, which must still get the question, not a refusal.
+    for (const text of [
+      'lots of kids around',
+      'a street with many young families',
+      'tons of families nearby',
+      'neighborhood full of kids',
+      'want more families on the block',
+      'close to lots of families',
+      'lots of families and good schools'
+    ]) {
+      expect(screenSearch(criteria({ other_criteria: [text] })), text).toMatchObject({ status: 'needs_clarification', reason: 'family_suitability' })
     }
     expect(FAMILY_QUESTION_MESSAGE).toMatch(/bedrooms.*quiet street.*school.*park/)
     // Declaring familial status is still refused: the tool description tells the model not to for these.
