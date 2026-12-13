@@ -312,7 +312,9 @@ For each limited service a bar of what is used against its cap, with the window 
 last 31 days, all time, today), how long until the oldest counted request leaves the window, a
 warning at 80% and, at 100%, what users see while the limit holds: RentCast listings (daily and
 31-day caps), home photo lookups (daily and all-time caps) and, while login is on, login-code mail
-(per UTC day, counted in memory). Below that: the last 20 outbound requests (time, service,
+(per UTC day, counted in memory). In live mode a line on the map data: what the places file
+covers and the date of its OpenStreetMap data (it sends no requests and has no cap), or that no file
+is installed. Below that: the last 20 outbound requests (time, service,
 outcome, HTTP status and a short fixed note such as "timeout"; never a place, address, listing id or
 raw error), searches per day for 14 days, the cache hit rate, free-text wishes counted, and the most
 common known criteria the server could not measure. `/stats.json` has the same numbers for an

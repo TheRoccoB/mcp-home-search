@@ -14,6 +14,7 @@ import {
 } from '../rentcast/index.js'
 import type { RequestLedger } from '../rentcast/index.js'
 import { HomePhotos, type HomePhotosOptions, type PhotoService } from '../photos/index.js'
+import type { MapDataInfo } from '../stats/monitor.js'
 import { UsageLog } from '../stats/usage.js'
 import { Storage } from '../storage/index.js'
 import { PlacesEnrichmentProvider, SyntheticEnrichmentProvider, type EnrichmentProvider } from './enrichment.js'
@@ -56,6 +57,8 @@ export interface AppServices {
   usage?: UsageLog
   /** The RentCast request ledger, in live mode only. */
   ledger?: RequestLedger
+  /** Live mode: what the places file covers, or null without one (for the usage monitor). */
+  mapData?: MapDataInfo | null
   close(): void
 }
 
@@ -142,6 +145,9 @@ export function liveServices(config: Config, options: LiveServiceOptions = {}): 
     dataMode: 'live',
     usage,
     ledger: client.ledger,
+    mapData: places
+      ? { coverage: places.meta.coverage, dataDate: places.meta.osmDataDate, schoolsNationwide: places.meta.schoolsNationwide }
+      : null,
     listings: client,
     lookup: {
       find: (id) => {

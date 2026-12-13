@@ -108,6 +108,16 @@ function limitRow(l: LimitView): string {
   </li>`
 }
 
+/** One line on the places file: no requests and no cap, only what it covers and how old it is. */
+function mapDataLine(d: MonitorSnapshot['mapData']): string {
+  if (!d) return ''
+  if (!d.installed) return '<p class="muted">Map data: no places file is installed, so map criteria are reported as not verified.</p>'
+  const area = d.coverage ? `covers ${escapeHtml(d.coverage)}` : 'coverage not recorded in the file'
+  const date = d.dataDate ? `, OpenStreetMap data from ${escapeHtml(d.dataDate)}` : ''
+  const schools = d.schoolsNationwide ? '; schools nationwide (NCES)' : ''
+  return `<p class="muted">Map data (places file on this server, no outbound requests): ${area}${date}${schools}.</p>`
+}
+
 function limitsSection(s: StatsSnapshot): string {
   const m = s.monitor
   const on = m.limits.filter(l => l.state !== 'off')
@@ -119,9 +129,7 @@ function limitsSection(s: StatsSnapshot): string {
   const mail = m.limits.some(l => l.service === 'mail')
     ? ''
     : '<p class="muted">Login-code mail is not shown: login is off on this server (<code>AUTH_REQUIRED=false</code>).</p>'
-  const map = m.mapData
-    ? `<p class="muted">Map data (OpenStreetMap) requests: ${m.mapData.lastHour} in the last hour, ${m.mapData.last24Hours} in the last 24 hours.</p>`
-    : ''
+  const map = mapDataLine(m.mapData)
   return `<p class="headline overall-${m.overall}"><span class="badge" aria-hidden="true">${STATE_TEXT[m.overall].icon}</span> ${escapeHtml(headline)}</p>
     <ul class="limits">${m.limits.map(limitRow).join('')}</ul>
     ${mail}${map}
