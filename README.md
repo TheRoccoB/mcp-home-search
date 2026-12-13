@@ -249,6 +249,13 @@ Other controls:
   with 3 tries). It needs `PUBLIC_URL` and `AUTH_SECRET`, and `MAIL_MODE=smtp` with the `SMTP_*`
   settings and `MAIL_FROM` to send real mail. Design notes are in
   [docs/auth-research.md](docs/auth-research.md).
+- **Tools before login** (`AUTH_LIST_TOOLS_WITHOUT_TOKEN`, off by default, only with login on):
+  `initialize`, `ping`, `tools/list` and the widget resource answer without a token, so a host that
+  has the server installed but not signed in still sees the tools; each tool's `_meta` declares
+  `securitySchemes: [{ type: "oauth2" }]`. A `tools/call` without a token never reaches a tool: it
+  gets an error result carrying `_meta["mcp/www_authenticate"]` (`AUTH_TOOL_CALL_CHALLENGE=tool-result`,
+  OpenAI's documented trigger for its sign-in UI) or an HTTP 401 (`http-401`). Every other method
+  still needs a token. **Not yet verified in a real host.**
 
 ### Home photos
 
@@ -421,7 +428,7 @@ all with their defaults. Every paid feature and every optional page is off by de
 | Home photos | `HOME_PHOTOS_ENABLED` (false), `HOME_PHOTOS_DAILY_CAP` (100), `HOME_PHOTOS_TOTAL_CAP` (2000), `HOME_PHOTOS_PER_SEARCH` (12) |
 | OpenStreetMap | `OVERPASS_ENABLED` (true), `OVERPASS_URL`, `OVERPASS_HOURLY_CAP` (150), `OVERPASS_DAILY_CAP` (1000), `OVERPASS_MAX_REQUESTS_PER_SEARCH` (10), `OVERPASS_SEARCH_TIMEOUT_MS` (12000) |
 | Usage page | `STATS_ENABLED` (false), `STATS_REQUIRE_ACCESS_HEADER` (true), `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` |
-| Login | `AUTH_REQUIRED` (false), `ALLOWED_EMAILS`, `PUBLIC_URL`, `MAIL_MODE` (`log`), `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `MAIL_FROM`, `MAIL_DAILY_CAP` (50), `MAIL_PER_ADDRESS_DAILY` (5), `MAIL_PER_IP_DAILY` (10) |
+| Login | `AUTH_REQUIRED` (false), `ALLOWED_EMAILS`, `PUBLIC_URL`, `MAIL_MODE` (`log`), `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `MAIL_FROM`, `MAIL_DAILY_CAP` (50), `MAIL_PER_ADDRESS_DAILY` (5), `MAIL_PER_IP_DAILY` (10), `AUTH_LIST_TOOLS_WITHOUT_TOKEN` (false), `AUTH_TOOL_CALL_CHALLENGE` (`tool-result`) |
 | Secrets (run time only, never in a file) | `RENTCAST_API_KEY`, `STREET_VIEW_API_KEY`, `SERPER_API_KEY`, `SMTP_PASSWORD`, `AUTH_SECRET` |
 
 `PUBLIC_URL` (the OAuth issuer, needed for login) and `PUBLIC_BASE_URL` (where the widget may load
@@ -431,7 +438,7 @@ server's public origin.
 ## Checks
 
 ```sh
-pnpm check          # lint, typecheck, unit and integration tests (519 tests in 41 files), build
+pnpm check          # lint, typecheck, unit and integration tests (602 tests in 42 files), build
 pnpm widget:check   # checks widget/widget.html is current, then walks the harness in headless Chromium (313 checks)
 tests/deploy/run.sh # the deploy scripts against the local Docker (26 checks)
 ```

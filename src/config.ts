@@ -223,6 +223,15 @@ const envSchema = z.object({
   // The public origin clients use, e.g. https://homes.example.com. With auth on it is the OAuth
   // issuer, and <PUBLIC_URL>/mcp is the resource every access token must be issued for.
   PUBLIC_URL: z.string().trim().optional(),
+  // With AUTH_REQUIRED on: answer initialize, tools/list and the widget resource without a token, so
+  // a host that has the server installed but not signed in can still see the tools and offer
+  // sign-in. Every tool is marked as needing OAuth, and no tool runs without a valid token. Off:
+  // every request to /mcp needs a token, as before. Not yet verified in a real host.
+  AUTH_LIST_TOOLS_WITHOUT_TOKEN: bool(false),
+  // How a tools/call without a token is answered while the setting above is on. "tool-result": an
+  // error tool result carrying _meta["mcp/www_authenticate"] (OpenAI Apps SDK). "http-401": HTTP
+  // 401 with WWW-Authenticate, as for every request without a token today (MCP authorization spec).
+  AUTH_TOOL_CALL_CHALLENGE: z.enum(['tool-result', 'http-401']).default('tool-result'),
   // Signs sessions and OAuth state and encrypts the signing keys. At least 32 characters.
   AUTH_SECRET: secret,
   // "log" prints login codes to the server log and sends no mail.
@@ -250,6 +259,10 @@ export interface SmtpConfig {
 export interface AuthConfig {
   required: boolean
   allowedEmails: string[]
+  /** Answer MCP discovery (initialize, tools/list, the widget) without a token. Only with `required`. */
+  listToolsWithoutToken: boolean
+  /** How a tools/call without a token is answered while `listToolsWithoutToken` is on. */
+  toolCallChallenge: 'tool-result' | 'http-401'
   mailMode: 'log' | 'smtp'
   /** Origin without a trailing slash, e.g. https://homes.example.com. Set when `required`. */
   publicUrl: string | undefined
@@ -403,6 +416,8 @@ function authConfig(e: z.infer<typeof envSchema>): AuthConfig {
   return {
     required: e.AUTH_REQUIRED,
     allowedEmails: e.ALLOWED_EMAILS,
+    listToolsWithoutToken: e.AUTH_LIST_TOOLS_WITHOUT_TOKEN,
+    toolCallChallenge: e.AUTH_TOOL_CALL_CHALLENGE,
     mailMode: e.MAIL_MODE,
     publicUrl,
     secret: e.AUTH_SECRET,
