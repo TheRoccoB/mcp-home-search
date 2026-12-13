@@ -155,6 +155,18 @@ const envSchema = z.object({
   STREET_VIEW_API_KEY: secret,
   STREET_VIEW_DAILY_CAP: int(300, 0, 10_000),
 
+  // Home photos: one Google Images search per home through Serper.dev, showing Google's own
+  // thumbnail of the first result that names the home's address. Serper's free allowance is a
+  // one-off 2,500 credits, so this is off by default and capped. Needs DATA_MODE=live,
+  // PUBLIC_BASE_URL and SERPER_API_KEY. See src/photos/.
+  HOME_PHOTOS_ENABLED: bool(false),
+  SERPER_API_KEY: secret,
+  // Searches sent to Serper (every attempt counts, failed ones too): over a rolling 24 hours, over
+  // all time, and the most new lookups one search may start.
+  HOME_PHOTOS_DAILY_CAP: int(100, 0, 10_000),
+  HOME_PHOTOS_TOTAL_CAP: int(2000, 0, 100_000),
+  HOME_PHOTOS_PER_SEARCH: int(12, 0, 50),
+
   // OpenStreetMap Overpass (free, rate-limited): enrichment for "near a park", "quiet street".
   OVERPASS_ENABLED: bool(true),
   OVERPASS_URL: z.string().trim().default('https://overpass-api.de/api/interpreter'),
@@ -261,6 +273,8 @@ export interface Config {
   fixturesDir: string
   rentcast: { enabled: boolean, apiKey: string | undefined, monthlyCap: number, dailyCap: number, billingDay: number }
   streetView: { enabled: boolean, apiKey: string | undefined, dailyCap: number }
+  /** Home photos from a web image search (Serper.dev). */
+  photos: { enabled: boolean, apiKey: string | undefined, dailyCap: number, totalCap: number, perSearch: number }
   overpass: {
     enabled: boolean
     url: string
@@ -298,6 +312,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new ConfigError('Invalid configuration:\n  STATS_REQUIRE_ACCESS_HEADER=false is for local use only and is refused with '
       + 'AUTH_REQUIRED=true: /stats is protected by Cloudflare Access, not by the app\'s login')
   }
+  if (e.HOME_PHOTOS_ENABLED) {
+    // Fail closed: a server told to look up photos without what the lookups need does not start.
+    const problems = [
+      e.DATA_MODE !== 'live' && 'DATA_MODE=live (fixtures are made-up homes)',
+      !e.PUBLIC_BASE_URL && 'PUBLIC_BASE_URL (the widget loads photos from this server)',
+      !e.SERPER_API_KEY && 'SERPER_API_KEY'
+    ].filter(Boolean)
+    if (problems.length > 0) {
+      throw new ConfigError(`Invalid configuration:\n  HOME_PHOTOS_ENABLED=true needs ${problems.join(' and ')}`)
+    }
+  }
   return {
     port: e.PORT,
     bindHost: e.BIND_HOST,
@@ -319,6 +344,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       enabled: e.STREET_VIEW_ENABLED,
       apiKey: e.STREET_VIEW_API_KEY,
       dailyCap: e.STREET_VIEW_DAILY_CAP
+    },
+    photos: {
+      enabled: e.HOME_PHOTOS_ENABLED,
+      apiKey: e.SERPER_API_KEY,
+      dailyCap: e.HOME_PHOTOS_DAILY_CAP,
+      totalCap: e.HOME_PHOTOS_TOTAL_CAP,
+      perSearch: e.HOME_PHOTOS_PER_SEARCH
     },
     overpass: {
       enabled: e.OVERPASS_ENABLED,
@@ -387,6 +419,7 @@ export function describeConfig(config: Config): Record<string, unknown> {
     ...config,
     rentcast: { ...config.rentcast, apiKey: config.rentcast.apiKey ? '(set)' : '(unset)' },
     streetView: { ...config.streetView, apiKey: config.streetView.apiKey ? '(set)' : '(unset)' },
+    photos: { ...config.photos, apiKey: config.photos.apiKey ? '(set)' : '(unset)' },
     auth: {
       ...config.auth,
       allowedEmails: `(${config.auth.allowedEmails.length} entries)`,

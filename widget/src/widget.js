@@ -1,7 +1,8 @@
 // Home search widget: renders search_homes and get_home_details results inside the host (ChatGPT
 // or Claude). Vanilla JS. Data arrives from the host, and the details view calls get_home_details
-// back through the host (MCP Apps bridge, or window.openai in ChatGPT). The only thing the widget
-// loads itself is map tile images, from the tile server the result names, when the map is on. Every string from a result is set with textContent, never as HTML.
+// back through the host (MCP Apps bridge, or window.openai in ChatGPT). The only things the widget
+// loads itself are map tile images, from the tile server the result names, when the map is on, and
+// home images from this server's own image routes, when the result names them. Every string from a result is set with textContent, never as HTML.
 (function () {
   'use strict'
 
@@ -12,6 +13,10 @@
   // late, and the widget connects whenever it does. These only change what the frame says while it
   // waits. The dev harness shortens them (scripts/widget-harness.ts) to test a late reply quickly.
   const HANDSHAKE = { slowMs: 3000, noHostMs: 20000 }
+  // The widget version this file was built as. pnpm widget:build replaces the placeholder with the
+  // number in widget/version.json; the unbuilt source parses as NaN and never shows the notice.
+  const BUILT_VERSION = parseInt('__WIDGET_VERSION__', 10)
+  const UPDATE_NOTICE = 'A newer version of this view is available. In ChatGPT, open Plugins, choose Homes and press Refresh tools, then start a new chat. In other apps, remove and re-add the connector.'
 
   const PLACE_NAMES = {
     park: 'Park',
@@ -35,7 +40,8 @@
     hostSlow: false, // no ui/initialize reply after HANDSHAKE.slowMs and no window.openai
     noHost: false, // the error view is the "no host" message, which a late reply replaces
     detailsToken: 0,
-    returnTo: null // home id whose card to scroll back to
+    returnTo: null, // home id whose card to scroll back to
+    serverVersion: null // highest widget_version a result named: the widget this server serves now
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -355,7 +361,15 @@
 
   function widgetMeta(result) {
     const meta = result && result._meta
-    return meta && typeof meta === 'object' && meta[META_KEY] && typeof meta[META_KEY] === 'object' ? meta[META_KEY] : null
+    const data = meta && typeof meta === 'object' && meta[META_KEY] && typeof meta[META_KEY] === 'object' ? meta[META_KEY] : null
+    if (data && Number.isInteger(data.widget_version) && data.widget_version > (state.serverVersion || 0)) state.serverVersion = data.widget_version
+    return data
+  }
+
+  // The host keeps the widget address it saw when the tool list was last refreshed, so it may run
+  // an older build than the server now serves. Shown only when the server names a newer version.
+  function isOutdated() {
+    return Number.isInteger(BUILT_VERSION) && Number.isInteger(state.serverVersion) && state.serverVersion > BUILT_VERSION
   }
 
   function isDetails(sc, meta) {
@@ -449,7 +463,8 @@
     } catch (error) {
       content = messageBox('This result could not be shown', error && error.message ? error.message : String(error), true)
     }
-    app.replaceChildren(content)
+    if (isOutdated()) app.replaceChildren(h('p', { class: 'update-notice', text: UPDATE_NOTICE }), content)
+    else app.replaceChildren(content)
     app.setAttribute('aria-busy', state.view === 'loading' || (state.details && state.details.status === 'loading') ? 'true' : 'false')
     reportSize()
   }
@@ -471,14 +486,15 @@
         h('span', { text: label })
       ])
     }
-    const url = image && image.kind === 'street_view' ? safeUrl(image.url) : null
+    const url = image && (image.kind === 'street_view' || image.kind === 'photo') ? safeUrl(image.url) : null
+    const fallbackLabel = image && image.kind === 'photo' ? 'Photo from web search' : 'Street view'
     if (!url) {
       slot.appendChild(placeholder())
       return slot
     }
     const img = h('img', {
       src: url,
-      alt: (image.label || 'Street view') + (address ? ' of ' + address : ''),
+      alt: (image.label || fallbackLabel) + (address ? ': ' + address : ''),
       loading: 'lazy',
       decoding: 'async',
       referrerpolicy: 'no-referrer'
@@ -487,7 +503,7 @@
       slot.replaceChildren(placeholder())
     })
     slot.appendChild(img)
-    slot.appendChild(h('span', { class: 'caption', text: image.label || 'Street view' }))
+    slot.appendChild(h('span', { class: 'caption', text: image.label || fallbackLabel }))
     return slot
   }
 

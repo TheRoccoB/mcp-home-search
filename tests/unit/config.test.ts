@@ -25,6 +25,7 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ DATA_MODE: 'real' })).toThrow(ConfigError)
     expect(config.rentcast).toEqual({ enabled: false, apiKey: undefined, monthlyCap: 50, dailyCap: 15, billingDay: 11 })
     expect(config.streetView).toEqual({ enabled: false, apiKey: undefined, dailyCap: 300 })
+    expect(config.photos).toEqual({ enabled: false, apiKey: undefined, dailyCap: 100, totalCap: 2000, perSearch: 12 })
     expect(config.auth).toEqual({
       required: false,
       allowedEmails: [],
@@ -99,6 +100,7 @@ describe('loadConfig', () => {
     const config = loadConfig({
       RENTCAST_API_KEY: 'rc-secret',
       STREET_VIEW_API_KEY: 'sv-secret',
+      SERPER_API_KEY: 'serper-secret',
       ALLOWED_EMAILS: 'someone@example.com',
       AUTH_SECRET: 'auth-secret-value-0123456789abcdef',
       MAIL_MODE: 'smtp',
@@ -110,11 +112,25 @@ describe('loadConfig', () => {
     const text = JSON.stringify(describeConfig(config))
     expect(text).not.toContain('rc-secret')
     expect(text).not.toContain('sv-secret')
+    expect(text).not.toContain('serper-secret')
     expect(text).not.toContain('someone@example.com')
     expect(text).not.toContain('auth-secret-value')
     expect(text).not.toContain('smtp-secret')
     expect(text).not.toContain('smtp-user-name')
     expect(text).toContain('(set)')
+  })
+
+  it('refuses to start with home photos on unless live mode, PUBLIC_BASE_URL and SERPER_API_KEY are all set', () => {
+    const ready = { HOME_PHOTOS_ENABLED: 'true', DATA_MODE: 'live', PUBLIC_BASE_URL: 'https://homes.example.com', SERPER_API_KEY: 'test-key-not-real' }
+    expect(loadConfig(ready).photos).toEqual({ enabled: true, apiKey: 'test-key-not-real', dailyCap: 100, totalCap: 2000, perSearch: 12 })
+    expect(() => loadConfig({ ...ready, DATA_MODE: 'fixtures' })).toThrow(/HOME_PHOTOS_ENABLED=true needs DATA_MODE=live/)
+    expect(() => loadConfig({ ...ready, PUBLIC_BASE_URL: '' })).toThrow(/needs PUBLIC_BASE_URL/)
+    expect(() => loadConfig({ ...ready, SERPER_API_KEY: '' })).toThrow(/needs SERPER_API_KEY/)
+    // The key alone, flag off, is fine and turns nothing on.
+    expect(loadConfig({ SERPER_API_KEY: 'test-key-not-real' }).photos.enabled).toBe(false)
+    expect(() => loadConfig({ HOME_PHOTOS_DAILY_CAP: '-1' })).toThrow(ConfigError)
+    expect(loadConfig({ HOME_PHOTOS_DAILY_CAP: '5', HOME_PHOTOS_TOTAL_CAP: '50', HOME_PHOTOS_PER_SEARCH: '3' }).photos)
+      .toMatchObject({ dailyCap: 5, totalCap: 50, perSearch: 3 })
   })
 
   it('reads fixtures from the bundled directory unless FIXTURES_DIR names another one', () => {

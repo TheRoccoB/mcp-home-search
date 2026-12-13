@@ -168,6 +168,17 @@ button:focus-visible, .link-btn:focus-visible, summary:focus-visible {
 }
 .notices li + li { margin-top: 2px; }
 
+/* An older build than the server serves: the host has not refreshed its tool list. */
+.update-notice {
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  color: var(--fg);
+  font-size: 12px;
+}
+
 .panel {
   border: 1px solid var(--border);
   border-radius: var(--radius);

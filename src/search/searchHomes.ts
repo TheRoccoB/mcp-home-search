@@ -241,6 +241,10 @@ export async function searchHomes(services: AppServices, input: SearchHomesInput
     unverified: run.output.criteria_report.unverified.map(u => ({ label: u.label, freeText: u.id.includes('other:') }))
   })
 
+  // Photo lookups for the homes being returned, within a short time budget; a home whose lookup
+  // is still running shows the placeholder now and its photo on a later search. Never throws.
+  if (services.photos && !services.syntheticListings) await services.photos.prepare(run.listings)
+
   const mapSource = enrichment?.source ?? null
   return {
     structuredContent: { status: 'ok', synthetic_data: synthetic, ...(mapSource ? { map_data_source: mapSource } : {}), ...run.output },

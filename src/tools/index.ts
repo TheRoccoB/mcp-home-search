@@ -16,13 +16,22 @@ import {
   searchHomes,
   type AppServices
 } from '../search/index.js'
-import { widgetToolMeta } from '../widget.js'
+import { WIDGET_VERSION, widgetToolMeta } from '../widget.js'
 import { ESTIMATE_PAYMENT_DESCRIPTION, GET_HOME_DETAILS_DESCRIPTION, SEARCH_HOMES_DESCRIPTION } from './descriptions.js'
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true } as const
 
 // The widget may call these tools itself (details view, "search this area").
 const WIDGET_CALLABLE = { 'openai/widgetAccessible': true }
+
+/**
+ * The tool result's widget-only `_meta`: the view's data plus the widget version this server
+ * serves now. A widget built as an older version (a host that has not refreshed its copy of the
+ * tool list) compares the two and tells the user a newer view is available.
+ */
+function widgetMeta(data: object): Record<string, unknown> {
+  return { [WIDGET_META_KEY]: { ...data, widget_version: WIDGET_VERSION } }
+}
 
 /** Text content mirrors the structured result, for clients that read only `content`. */
 function result(structured: object, meta?: Record<string, unknown>): CallToolResult {
@@ -46,7 +55,7 @@ export function registerTools(server: McpServer, services: AppServices): void {
     },
     async (args, extra) => {
       const out = await searchHomes(services, args, { signal: extra.signal })
-      return result(out.structuredContent, { [WIDGET_META_KEY]: out.meta })
+      return result(out.structuredContent, widgetMeta(out.meta))
     }
   )
 
@@ -62,7 +71,7 @@ export function registerTools(server: McpServer, services: AppServices): void {
     },
     async (args, extra) => {
       const out = await getHomeDetails(services, args, { signal: extra.signal })
-      return result(out.structuredContent, { [WIDGET_META_KEY]: out.meta })
+      return result(out.structuredContent, widgetMeta(out.meta))
     }
   )
 

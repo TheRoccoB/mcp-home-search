@@ -22,7 +22,7 @@
   <label>Scenario <select id="scenario"></select></label>
   <label>Theme <select id="theme"><option>light</option><option>dark</option></select></label>
   <label>Width <select id="width"><option>360</option><option>420</option><option>600</option><option>760</option><option>1000</option></select></label>
-  <label>Images <select id="images"><option>off</option><option>on</option><option>broken</option></select></label>
+  <label>Images <select id="images"><option>off</option><option>on</option><option>broken</option><option>photo</option></select></label>
   <label>Map <select id="map"><option>on</option><option>off</option><option>broken</option></select></label>
   <label><input type="checkbox" id="photos"> Photo links</label>
   <label><input type="checkbox" id="osm"> OSM credit</label>
@@ -48,6 +48,7 @@
     photos: params.get('photos') === '1',
     osm: params.get('osm') === '1',
     capped: params.get('capped') === '1',
+    serverVersion: params.get('server_version') || 'same',
     bridge: params.get('bridge') === 'none' ? 'none' : 'mcp',
     // Milliseconds before answering ui/initialize (a slow host); slow_ms and nohost_ms shorten
     // the widget's own waits (see harnessWidgetHtml in scripts/widget-harness.ts).
@@ -67,7 +68,7 @@
 
   document.documentElement.setAttribute('data-theme', cfg.theme)
   frame.style.width = cfg.width + 'px'
-  const options = { images: cfg.images, map: cfg.map, photos: cfg.photos, osm: cfg.osm, capped: cfg.capped }
+  const options = { images: cfg.images, map: cfg.map, photos: cfg.photos, osm: cfg.osm, capped: cfg.capped, server_version: cfg.serverVersion }
 
   function send(msg) {
     frame.contentWindow.postMessage(msg, '*')

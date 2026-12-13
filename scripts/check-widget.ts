@@ -2,8 +2,9 @@
 // light and dark at a narrow and a wide width. For every scenario it checks: the result renders,
 // no console errors or CSP violations, no sideways scrolling, the host theme is applied, text has
 // enough contrast, and the frame reports its height. It also clicks through the details view, the
-// "see photos" link, back to results, the image slot (on, broken, off), a town choice, a live theme
-// switch, a host that answers ui/initialize late (before and after the "no host" message) and the
+// "see photos" link, back to results, the image slot (on, broken, off, and a tall portrait photo that must keep the 16:9 frame), a town choice, a live theme
+// switch, the "newer version available" notice (shown only when results name a newer widget
+// version than the widget's own), a host that answers ui/initialize late (before and after the "no host" message) and the
 // no-host fallback. The handshake cases shorten the widget's waits through the harness. Screenshots go to --out (default: a temp directory).
 //
 //   pnpm widget:check [--out <dir>] [--chromium <path>]
@@ -251,6 +252,45 @@ async function main(): Promise<void> {
       }
     }
 
+    // A stored web-search photo: shown with its caption, and a tall portrait image keeps the card's
+    // 16:9 frame (the same height as a placeholder card at the same width).
+    for (const width of [360, 760]) {
+      const where = `photo-portrait ${width}px`
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', images: 'photo' }, width, errors)
+      try {
+        await waitRendered(frame)
+        await frame.waitForFunction(() => {
+          const img = document.querySelector('.card .media img') as HTMLImageElement | null
+          return img !== null && img.complete && img.naturalWidth > 0
+        }, null, { timeout: 5000 })
+        const m = await frame.$eval('.card .media', (el) => {
+          const img = el.querySelector('img') as HTMLImageElement
+          const box = el.getBoundingClientRect()
+          const imgBox = img.getBoundingClientRect()
+          return {
+            w: box.width,
+            h: box.height,
+            imgH: imgBox.height,
+            natural: [img.naturalWidth, img.naturalHeight],
+            caption: el.querySelector('.caption')?.textContent ?? null
+          }
+        })
+        if (!(m.natural[1]! > m.natural[0]! * 2)) fail(where, `harness image is not portrait (${m.natural.join('x')})`)
+        if (Math.abs(m.h - m.w * 9 / 16) > 1.5) fail(where, `media frame is ${m.w}x${m.h}, not 16:9`)
+        else if (Math.abs(m.imgH - m.h) > 1.5) fail(where, `image is ${m.imgH}px tall in a ${m.h}px frame`)
+        else ok(where, 'a tall portrait photo fills the 16:9 frame without changing its height')
+        if (m.caption !== 'Photo from web search') fail(where, `caption is ${JSON.stringify(m.caption)}`)
+        else ok(where, 'a stored photo is captioned "Photo from web search"')
+        await commonChecks(where, page, frame, 'light', errors)
+        await shot(page, out, `photo-portrait-${width}`)
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
     // The map: one pin per home, tiles from the named tile server, zoom, and a pin jumps to its card.
     {
       const where = 'map'
@@ -388,6 +428,46 @@ async function main(): Promise<void> {
         await waitRendered(frame)
         if (await frame.$('.credit') !== null) fail(where, 'made-up fixture measurements are credited to OpenStreetMap')
         else ok(where, 'no OpenStreetMap credit for made-up measurements')
+      } catch (error) {
+        fail(where, error instanceof Error ? error.message : String(error))
+      } finally {
+        await page.close()
+      }
+    }
+
+    // A host running an old copy of the widget: results name a newer version, and the widget says
+    // how to get it, at the top of the search and the details view, in both themes.
+    for (const theme of THEMES) {
+      for (const scenario of ['seattle', 'details']) {
+        const where = `update-notice ${scenario} ${theme}`
+        const errors: string[] = []
+        const { page, frame } = await open(browser, harness.url, { scenario, theme, server_version: 'newer' }, 360, errors)
+        try {
+          await waitRendered(frame)
+          const notice = await frame.evaluate(() => {
+            const el = document.querySelector('#app > .update-notice')
+            return { text: el?.textContent ?? null, first: document.getElementById('app')?.firstElementChild === el }
+          })
+          if (!notice.text || !/newer version of this view/.test(notice.text) || !/Refresh tools/.test(notice.text)) fail(where, `notice is ${JSON.stringify(notice.text)}`)
+          else if (!notice.first) fail(where, 'the notice is not at the top')
+          else ok(where, 'says a newer version is available, at the top, when the server names a newer one')
+          await commonChecks(where, page, frame, theme, errors)
+          await shot(page, out, `update-notice-${scenario}-${theme}`)
+        } catch (error) {
+          fail(where, error instanceof Error ? error.message : String(error))
+        } finally {
+          await page.close()
+        }
+      }
+    }
+    for (const mode of ['same', 'none', 'older']) {
+      const where = `update-notice-absent ${mode}`
+      const errors: string[] = []
+      const { page, frame } = await open(browser, harness.url, { scenario: 'seattle', server_version: mode }, 360, errors)
+      try {
+        await waitRendered(frame)
+        if (await frame.$('.update-notice') !== null) fail(where, `the update notice shows when the server version is ${mode}`)
+        else ok(where, `no update notice when the server version is ${mode}`)
       } catch (error) {
         fail(where, error instanceof Error ? error.message : String(error))
       } finally {

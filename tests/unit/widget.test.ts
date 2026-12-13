@@ -9,10 +9,10 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { checkWidgetBuild, sha256 } from '../../scripts/build-widget.js'
 import { loadConfig, type Config } from '../../src/config.js'
-import { STREET_VIEW_PATH } from '../../src/images.js'
+import { HOME_PHOTO_PATH, STREET_VIEW_PATH } from '../../src/images.js'
 import { WIDGET_META_KEY, fixtureServices, homeImage, imageBaseUrlFor, type AppServices, type SearchWidgetMeta } from '../../src/search/index.js'
 import { buildMcpServer, createApp } from '../../src/server.js'
-import { WIDGET_URI, WIDGET_VERSION, readWidgetVersion, widgetCsp, widgetHtml } from '../../src/widget.js'
+import { WIDGET_MIME, WIDGET_URI, WIDGET_VERSION, aliasedWidgetVersion, readWidgetVersion, widgetCsp, widgetHtml } from '../../src/widget.js'
 
 async function withClient<T>(services: AppServices, fn: (c: Client) => Promise<T>): Promise<T> {
   const server = buildMcpServer(services)
@@ -52,6 +52,105 @@ describe('widget build and version', () => {
     expect(html).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket/)
     expect(readFileSync(new URL('../../widget/src/widget.js', import.meta.url), 'utf8')).toContain('get_home_details')
   })
+
+  it('stamps its own version into the built widget, so it can tell when the server has a newer one', () => {
+    const html = widgetHtml()
+    expect(html).toContain(`const BUILT_VERSION = parseInt('${WIDGET_VERSION}', 10)`)
+    expect(html).not.toContain('__WIDGET_VERSION__')
+  })
+})
+
+const SEATTLE = { locations: [{ city: 'Seattle', state: 'WA' }], listing_type: 'sale', mentioned_protected_characteristics: [], limit: 2 }
+
+describe('earlier widget addresses', () => {
+  // Hosts keep the widget address from their last tool-list refresh and keep reading it.
+  it('serves the current widget, with the same _meta, at every address from homes-v1 to the current one', async () => {
+    const services = { ...fixtureServices(), mapTileUrl: 'https://tile.example.com/{z}/{x}/{y}.png' }
+    await withClient(services, async (c) => {
+      const current = (await c.readResource({ uri: WIDGET_URI })).contents[0]
+      for (let v = 1; v <= WIDGET_VERSION; v++) {
+        const uri = `ui://widget/homes-v${v}.html`
+        const read = await c.readResource({ uri })
+        expect(read.contents).toHaveLength(1)
+        const content = read.contents[0]
+        expect(content?.uri).toBe(uri)
+        expect(content?.mimeType).toBe(WIDGET_MIME)
+        expect(content && 'text' in content ? content.text : '').toBe(widgetHtml())
+        expect(content?._meta).toEqual(current?._meta)
+      }
+    })
+  })
+
+  it('refuses newer versions and other names as unknown resources', async () => {
+    const refused = [
+      `ui://widget/homes-v${WIDGET_VERSION + 1}.html`,
+      'ui://widget/homes-v99999.html',
+      'ui://widget/homes-v0.html',
+      'ui://widget/homes-v04.html',
+      'ui://widget/homes-v-1.html',
+      'ui://widget/homes-v4.5.html',
+      'ui://widget/homes-vx.html',
+      'ui://widget/homes-v4.htm',
+      'ui://widget/homes-v4.html.bak',
+      'ui://widget/other-v4.html',
+      'ui://other/homes-v4.html'
+    ]
+    await withClient(fixtureServices(), async (c) => {
+      for (const uri of refused) {
+        await expect(c.readResource({ uri }), uri).rejects.toMatchObject({ code: -32602 })
+      }
+    })
+    expect(aliasedWidgetVersion('ui://widget/homes-v3.html', 6)).toBe(3)
+    expect(aliasedWidgetVersion('ui://widget/homes-v7.html', 6)).toBeNull()
+  })
+
+  it('still lists and links only the current address', async () => {
+    await withClient(fixtureServices(), async (c) => {
+      expect((await c.listResources()).resources.map(r => r.uri)).toEqual([WIDGET_URI])
+      const { tools } = await c.listTools()
+      for (const tool of tools.filter(t => t.name !== 'estimate_payment')) {
+        expect(tool._meta).toMatchObject({ 'ui': { resourceUri: WIDGET_URI }, 'openai/outputTemplate': WIDGET_URI })
+      }
+    })
+  })
+})
+
+describe('widget version in tool results', () => {
+  it('search_homes and get_home_details name the widget version the server serves now', async () => {
+    await withClient(fixtureServices(), async (c) => {
+      const search = await c.callTool({ name: 'search_homes', arguments: SEATTLE })
+      const searchMeta = search._meta?.[WIDGET_META_KEY] as SearchWidgetMeta & { widget_version: number }
+      expect(searchMeta.view).toBe('search')
+      expect(searchMeta.widget_version).toBe(WIDGET_VERSION)
+      const id = (search.structuredContent as { homes: { id: string }[] }).homes[0]?.id
+      const details = await c.callTool({ name: 'get_home_details', arguments: { id } })
+      expect(details._meta?.[WIDGET_META_KEY]).toMatchObject({ view: 'details', widget_version: WIDGET_VERSION })
+    })
+  })
+
+  it('names it on refused searches too, which the widget also shows', async () => {
+    const refused = await withClient(fixtureServices(), c => c.callTool({
+      name: 'search_homes',
+      arguments: { locations: [{ city: 'Marfa', state: 'TX' }], listing_type: 'sale', mentioned_protected_characteristics: ['religion of the neighbors'] }
+    }))
+    expect((refused.structuredContent as { status: string }).status).toBe('refused')
+    expect(refused._meta?.[WIDGET_META_KEY]).toMatchObject({ widget_version: WIDGET_VERSION })
+  })
+
+  it('keeps it in the widget-only _meta, out of what the model reads', async () => {
+    await withClient(fixtureServices(), async (c) => {
+      const search = await c.callTool({ name: 'search_homes', arguments: SEATTLE })
+      const id = (search.structuredContent as { homes: { id: string }[] }).homes[0]?.id
+      const details = await c.callTool({ name: 'get_home_details', arguments: { id } })
+      const payment = await c.callTool({ name: 'estimate_payment', arguments: { price: 500000, down_payment_percent: 20, interest_rate_percent: 6.5 } })
+      for (const r of [search, details, payment]) {
+        expect(JSON.stringify(r.content)).not.toContain('widget_version')
+        expect(JSON.stringify(r.structuredContent)).not.toContain('widget_version')
+        expect(Object.keys(r._meta ?? {}).filter(k => k !== WIDGET_META_KEY)).toEqual([])
+      }
+      expect(payment._meta?.[WIDGET_META_KEY]).toBeUndefined()
+    })
+  })
 })
 
 describe('widget resource CSP', () => {
@@ -88,6 +187,12 @@ describe('home images', () => {
     expect(imageBaseUrlFor(loadConfig({ PUBLIC_BASE_URL: 'https://homes.example.com' }))).toBeNull()
     expect(imageBaseUrlFor(loadConfig({ STREET_VIEW_ENABLED: 'true' }))).toBeNull()
     expect(imageBaseUrlFor(loadConfig({ STREET_VIEW_ENABLED: 'true', PUBLIC_BASE_URL: 'https://homes.example.com/x/' }))).toBe('https://homes.example.com')
+    expect(imageBaseUrlFor(loadConfig({
+      HOME_PHOTOS_ENABLED: 'true',
+      DATA_MODE: 'live',
+      SERPER_API_KEY: 'test-key-not-real',
+      PUBLIC_BASE_URL: 'https://homes.example.com'
+    }))).toBe('https://homes.example.com')
   })
 
   it('rejects a non-https public URL except for localhost', () => {
@@ -103,6 +208,20 @@ describe('home images', () => {
       kind: 'street_view',
       label: 'Street view'
     })
+  })
+
+  it('prefers a stored photo, and falls back to what happens without one', () => {
+    const photos = { hasPhoto: (id: string) => id === 'has photo' }
+    const base = 'https://homes.example.com'
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: false, photos }, { id: 'has photo' })).toEqual({
+      url: `${base}${HOME_PHOTO_PATH}/has%20photo`,
+      kind: 'photo',
+      label: 'Photo from web search'
+    })
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: true, photos }, { id: 'has photo' }).kind).toBe('photo')
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: false, photos }, { id: 'other' }).kind).toBe('placeholder')
+    expect(homeImage({ imageBaseUrl: base, streetViewEnabled: true, photos }, { id: 'other' }).kind).toBe('street_view')
+    expect(homeImage({ imageBaseUrl: null, photos }, { id: 'has photo' }).kind).toBe('placeholder')
   })
 
   it('search results carry placeholder images in the widget _meta by default', async () => {
