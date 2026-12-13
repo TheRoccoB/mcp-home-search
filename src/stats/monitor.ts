@@ -76,7 +76,7 @@ export interface MonitorSnapshot {
   mapData: MapDataView | null
   recent: RecentRequest[]
   /** Oldest first, one entry per UTC day, days without searches included. */
-  searchesPerDay: { day: string, searches: number, rateLimited: number }[]
+  searchesPerDay: { day: string, searches: number, listingsUnavailable: number, rateLimited: number }[]
   alerts: { configured: boolean }
 }
 
@@ -315,9 +315,14 @@ function mapData(sources: MonitorSources): MonitorSnapshot['mapData'] {
 function searchesPerDay(usage: UsageLog | undefined, now: Date): MonitorSnapshot['searchesPerDay'] {
   const days: string[] = []
   for (let i = MONITOR_DAYS - 1; i >= 0; i--) days.push(utcDay(new Date(now.getTime() - i * DAY_WINDOW_MS)))
-  const counts = new Map((usage ? usage.days(days[0]!) : []).map(d => [d.day, d.searches]))
+  const counts = new Map((usage ? usage.days(days[0]!) : []).map(d => [d.day, d]))
   const limited = usage ? usage.rateLimitedDays(days[0]!) : new Map<string, number>()
-  return days.map(day => ({ day, searches: counts.get(day) ?? 0, rateLimited: limited.get(day) ?? 0 }))
+  return days.map(day => ({
+    day,
+    searches: counts.get(day)?.searches ?? 0,
+    listingsUnavailable: counts.get(day)?.unavailable ?? 0,
+    rateLimited: limited.get(day) ?? 0
+  }))
 }
 
 export function collectMonitor(sources: MonitorSources, now: Date = new Date()): MonitorSnapshot {

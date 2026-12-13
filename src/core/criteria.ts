@@ -3,14 +3,15 @@
 // checks or measures it, and nothing here reads anything outside its arguments.
 import { formatMiles, formatMoney, joinOr, placeName, rangeLabel, type RangeField } from './format.js'
 import { milesBetween } from './geo.js'
-import type { EnrichmentData, EnrichmentKey, HomeEnrichment, Listing, SearchArea } from './listing.js'
+import type { EnrichmentData, EnrichmentKey, HomeEnrichment, Listing, NamedTown, SearchArea } from './listing.js'
 import type { NormalizedCriteria } from './normalize.js'
-import type { FilterStage, ScoreSource, UnverifiedCriterion } from './output.js'
+import type { FilterStage, OutsideNamedTowns, ScoreSource, UnverifiedCriterion } from './output.js'
 import type { Location, Near, NiceToHave, NumericRange, PlaceKind, PropertyType } from './schema.js'
 
 /** Hard filters, in the fixed order the funnel applies them. */
 export const HARD_CRITERIA = [
   'location',
+  'listing_state',
   'property_types',
   'price',
   'bedrooms',
@@ -108,6 +109,12 @@ export interface CriteriaPlan {
   hard: HardCriterion[]
   soft: SoftCriterion[]
   unverified: UnverifiedCriterion[]
+  /**
+   * Set when the user named towns (`ClassifyOptions.namedTowns`): for a home whose listing gives
+   * another city, that city and the nearest named town; null for a home listed in a named town or
+   * with no city. Ranks and labels homes; never removes one.
+   */
+  townTag?: (listing: Listing) => OutsideNamedTowns | null
 }
 
 export interface ClassifyOptions {
@@ -125,6 +132,12 @@ export interface ClassifyOptions {
    * `FREE_TEXT_REASON`. The search service uses it for crime and safety wording.
    */
   freeTextReason?: (text: string) => string | undefined
+  /**
+   * The towns the user named, when every location is a town covered by a circle. Adds the
+   * `listing_state` filter (homes listed in a state none of the towns is in are removed; homes with
+   * no state are kept) and the plan's `townTag`.
+   */
+  namedTowns?: readonly NamedTown[]
 }
 
 /** Reason given for free-text criteria. */
@@ -281,6 +294,17 @@ function hardCriteria(criteria: NormalizedCriteria, options: ClassifyOptions): H
     missing: 'keep',
     check: locationCheck(criteria.locations, options.areas)
   })
+  const towns = options.namedTowns ?? []
+  if (towns.length > 0) {
+    const states = [...new Set(towns.map(t => t.state.toUpperCase()))]
+    out.push({
+      id: 'listing_state',
+      label: `listed in ${joinOr(states)}`,
+      ranAt: 'local',
+      missing: 'keep',
+      check: l => (l.state && l.state.trim() ? states.includes(l.state.trim().toUpperCase()) : null)
+    })
+  }
   if (criteria.property_types) {
     const types = criteria.property_types
     out.push({
@@ -407,6 +431,60 @@ function enrichmentProblem(key: EnrichmentKey, enrichment: EnrichmentData | unde
   return failure === undefined ? undefined : `Could not be measured: ${failure}`
 }
 
+/** A city name for comparison: lowercase, no accents or punctuation, "St" as "saint" (as the town list spells it). */
+export function cityKey(name: string): string {
+  const expand: Record<string, string> = { st: 'saint', ste: 'sainte', mt: 'mount', ft: 'fort', pt: 'point' }
+  return name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’`.]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).map(w => expand[w] ?? w).join(' ')
+}
+
+/** Type words a town's name may end with; the listing may give the name without it ("Boise City" is listed as "Boise"). */
+const TOWN_TYPE_WORDS = /\s+(?:city|town|township|village|borough|charter township)$/
+
+/** Every key a listing's city may match for this town: its name and aliases, each also without a trailing type word. */
+function townKeys(town: NamedTown): Set<string> {
+  const keys = new Set<string>()
+  for (const name of [town.name, ...(town.aliases ?? [])]) {
+    const key = cityKey(name)
+    if (!key) continue
+    keys.add(key)
+    const base = key.replace(TOWN_TYPE_WORDS, '')
+    if (base) keys.add(base)
+  }
+  return keys
+}
+
+/**
+ * The town tag for a search over named towns. A home is in a named town when its listing's city
+ * is that town's name or alias (case and punctuation ignored) and its state matches (or is
+ * missing); a home with no city is not tagged. Any other home gets its listed city, the nearest
+ * named town and the distance to that town's centre (null without coordinates). Listing cities
+ * are postal names, so the tag states what the listing says, not where the town line runs.
+ */
+export function townTagger(towns: readonly NamedTown[]): (listing: Listing) => OutsideNamedTowns | null {
+  const keyed = towns.map(t => ({ town: t, keys: townKeys(t), state: t.state.toUpperCase() }))
+  return (l) => {
+    const city = l.city?.trim()
+    if (!city) return null
+    const key = cityKey(city)
+    const state = l.state?.trim().toUpperCase()
+    if (keyed.some(t => t.keys.has(key) && (!state || state === t.state))) return null
+    let nearest: { name: string, miles: number } | undefined
+    if (typeof l.latitude === 'number' && typeof l.longitude === 'number') {
+      for (const t of towns) {
+        const miles = milesBetween(l.latitude, l.longitude, t.latitude, t.longitude)
+        if (!nearest || miles < nearest.miles) nearest = { name: t.name, miles }
+      }
+    }
+    const only = new Set(towns.map(t => t.name)).size === 1 ? towns[0]?.name ?? null : null
+    return {
+      listed_city: city,
+      nearest_town: nearest?.name ?? only,
+      miles: nearest ? Math.round(nearest.miles * 10) / 10 : null
+    }
+  }
+}
+
 /**
  * Splits a normalized search into hard filters (in the fixed funnel order), scored criteria
  * (requirements first, then nice-to-haves) and unverified criteria.
@@ -438,5 +516,6 @@ export function classifyCriteria(criteria: NormalizedCriteria, options: Classify
   ;(nice?.other_criteria ?? []).forEach((text, i) => {
     unverified.push({ id: `nice:other:${i + 1}`, label: text, preference: true, reason: reason(text) })
   })
-  return { hard, soft, unverified }
+  const towns = options.namedTowns ?? []
+  return { hard, soft, unverified, ...(towns.length > 0 ? { townTag: townTagger(towns) } : {}) }
 }

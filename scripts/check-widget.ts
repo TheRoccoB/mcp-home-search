@@ -8,7 +8,9 @@
 // no-host fallback. The handshake cases shorten the widget's waits through the harness. Screenshots go to --out (default: a temp directory).
 // The search layout: room above the heading, the order (heading, "not checked" line, map, homes,
 // then "How this search was performed"), the homes row (sideways scrolling, keyboard, buttons,
-// "Show all" and back, map pin to card in both modes, vertical scrolling not trapped), the
+// "Show these N as a grid" and back, map pin to card in both modes, vertical scrolling not trapped),
+// the wording of the row and grid ("1–2 of top 6", "Top 6 of 56"), the count sentence under the
+// heading, the town chip on cards and in details for homes listed in a nearby city, the
 // collapsed section (button, aria-expanded, keyboard, height, remembered across details), the
 // version line with and without a server commit, and a listings service that failed for all or
 // part of a search.
@@ -552,7 +554,7 @@ async function main(): Promise<void> {
         if (focusedId !== last.id) fail(where, 'focus did not move to the pinned card')
         await shot(page, out, `row-pinned-${width}`)
 
-        // "Show all 5": the grid, every card in the frame; then back to the row.
+        // "Show these 5 as a grid": the grid, every card in the frame; then back to the row.
         const rowHeight = await heightSettled(page, frame)
         await frame.click('.homes-bar .view-toggle')
         await frame.waitForTimeout(150)
@@ -563,8 +565,8 @@ async function main(): Promise<void> {
           outside: [...document.querySelectorAll('.card')].filter(c => c.getBoundingClientRect().right > document.documentElement.clientWidth).length
         }))
         const gridHeight = await heightSettled(page, frame)
-        if (!gridState.grid || gridState.outside > 0 || gridState.toggle !== 'Show as a row' || !gridState.focused) fail(where, `"Show all" did not show the grid: ${JSON.stringify(gridState)}`)
-        else ok(where, '"Show all 5" shows every card in a grid and keeps focus on the toggle')
+        if (!gridState.grid || gridState.outside > 0 || gridState.toggle !== 'Show as a row' || !gridState.focused) fail(where, `"Show these 5 as a grid" did not show the grid: ${JSON.stringify(gridState)}`)
+        else ok(where, '"Show these 5 as a grid" shows every card in a grid and keeps focus on the toggle')
         if (width === 360 && !(gridHeight > rowHeight)) fail(where, `grid height ${gridHeight} not above row height ${rowHeight}`)
         else ok(where, 'the reported height follows the grid')
         await commonChecks(`${where} (grid)`, page, frame, 'light', errors)
@@ -629,6 +631,105 @@ async function main(): Promise<void> {
         fail(where, error instanceof Error ? error.message : String(error))
       } finally {
         await page.close()
+      }
+    }
+
+    // The row and grid say what the widget has: the returned homes, never "all" of a larger total.
+    for (const [scenario, top] of [['seattle', false], ['mercer', true]] as const) {
+      for (const width of WIDTHS) {
+        const where = `homes-wording ${scenario} ${width}px`
+        const errors: string[] = []
+        const { page, frame } = await open(browser, harness.url, { scenario }, width, errors)
+        try {
+          await waitRendered(frame)
+          await frame.waitForTimeout(200)
+          const read = () => frame.evaluate(() => ({
+            info: document.querySelector('.homes-info')?.textContent ?? '',
+            toggle: document.querySelector('.homes-bar .view-toggle')?.textContent ?? '',
+            foot: document.querySelector('.homes-foot .view-toggle')?.textContent ?? null,
+            n: document.querySelectorAll('.card').length,
+            h1: document.querySelector('h1')?.textContent ?? '',
+            count: document.querySelector('.count-line')?.textContent ?? ''
+          }))
+          const row = await read()
+          const total = Number(/of ([\d,]+) homes/.exec(row.h1)?.[1]?.replace(/,/g, '') ?? row.n)
+          if (row.toggle !== `Show these ${row.n} as a grid`) fail(where, `row toggle reads "${row.toggle}"`)
+          else ok(where, `row toggle reads "${row.toggle}"`)
+          const rowInfo = new RegExp(`^\\d+(?:–\\d+)? of ${top ? 'top ' : ''}${row.n}(?: · scroll for more)?$`)
+          if (!rowInfo.test(row.info)) fail(where, `row position reads "${row.info}"`)
+          else ok(where, `row position reads "${row.info}"`)
+          if (top !== (total > row.n)) fail(where, `scenario expected ${top ? 'more' : 'no more'} matches than shown (${total} for ${row.n})`)
+          if (!/^(?:No homes|[\d,]+ homes?) (?:for sale|for rent) matched every filter/.test(row.count)) fail(where, `no count sentence under the heading: "${row.count}"`)
+          else ok(where, 'the count sentence shows under the heading')
+          if (/\bSay\b|summary_instruction|outside_named_towns/.test(row.count)) fail(where, 'the count sentence carries instructions for the model')
+          await frame.click('.homes-bar .view-toggle')
+          await frame.waitForTimeout(150)
+          const grid = await read()
+          const gridInfo = top ? `Top ${row.n} of ${total}` : `${row.n} homes`
+          if (grid.info !== gridInfo) fail(where, `grid info reads "${grid.info}", expected "${gridInfo}"`)
+          else ok(where, `grid info reads "${grid.info}"`)
+          if (grid.toggle !== 'Show as a row' || grid.foot !== 'Show fewer') fail(where, `grid toggles read "${grid.toggle}" and "${grid.foot}"`)
+          if (/show more|show all/i.test(await frame.evaluate(() => document.getElementById('app')?.textContent ?? ''))) fail(where, 'a "show more" or "show all" control is offered')
+          await commonChecks(where, page, frame, 'light', errors)
+          await shot(page, out, `homes-wording-${scenario}-${width}`)
+        } catch (error) {
+          fail(where, error instanceof Error ? error.message : String(error))
+        } finally {
+          await page.close()
+        }
+      }
+    }
+
+    // Homes whose listing gives a city other than the named towns carry a neutral chip on the card
+    // and in the details view; the others carry none.
+    for (const theme of THEMES) {
+      for (const width of WIDTHS) {
+        const where = `town-chip ${theme} ${width}px`
+        const errors: string[] = []
+        const { page, frame } = await open(browser, harness.url, { scenario: 'towns-tagged', theme }, width, errors)
+        try {
+          await waitRendered(frame)
+          await frame.click('.homes-bar .view-toggle')
+          await frame.waitForTimeout(150)
+          const cards = await frame.$$eval('.card', els => els.map(c => ({
+            chip: c.querySelector('.chip.town')?.textContent ?? null,
+            title: c.querySelector('.chip.town')?.getAttribute('title') ?? '',
+            address: c.querySelector('.address')?.textContent ?? '',
+            right: c.querySelector('.chip.town')?.getBoundingClientRect().right ?? 0,
+            cardRight: c.getBoundingClientRect().right
+          })))
+          const tagged = cards.filter(c => c.chip !== null)
+          const plain = cards.filter(c => c.chip === null)
+          if (tagged.length === 0 || plain.length === 0) fail(where, `expected tagged and untagged cards, got ${tagged.length} and ${plain.length}`)
+          else ok(where, `${tagged.length} of ${cards.length} cards carry the town chip`)
+          for (const c of tagged) {
+            const m = /^Listed in (.+?) · [\d.]+ mi from (Lawrence|Ewing)$/.exec(c.chip ?? '')
+            if (!m) fail(where, `chip reads "${c.chip}"`)
+            else if (!c.address.includes(m[1]!)) fail(where, `chip city ${m[1]} is not in the address "${c.address}"`)
+            if (!/not a town you named/.test(c.title)) fail(where, `chip title reads "${c.title}"`)
+            if (c.right > c.cardRight + 1) fail(where, 'the chip overflows its card')
+          }
+          if (plain.some(c => /Lawrenceville|Trenton|Mercerville/.test(c.address))) fail(where, 'a home listed in a nearby city has no chip')
+          const count = await frame.$eval('.count-line', el => el.textContent ?? '')
+          if (!/: \d+ listed in Lawrence or Ewing, \d+ listed in nearby cit(?:y|ies)\./.test(count)) fail(where, `the count sentence does not split: "${count}"`)
+          else ok(where, 'the count sentence splits the named towns from nearby cities')
+          await commonChecks(where, page, frame, theme, errors)
+          await shot(page, out, `town-chip-${theme}-${width}`)
+          // The same chip in the details view of a tagged home.
+          const index = await frame.$$eval('.card', els => els.findIndex(c => c.querySelector('.chip.town') !== null))
+          await frame.$$eval('.card .actions .primary', (els, i) => (els[i] as HTMLButtonElement).click(), index)
+          await frame.waitForSelector('.details-head', { timeout: 10000 })
+          await frame.waitForFunction(() => !document.querySelector('.details .spinner'))
+          const detailChip = await frame.$eval('.details-head', el => el.querySelector('.chip.town')?.textContent ?? null)
+          if (detailChip !== tagged[0]?.chip) fail(where, `details chip reads "${detailChip}", card "${tagged[0]?.chip}"`)
+          else ok(where, 'the details view shows the same chip')
+          await commonChecks(`${where} (details)`, page, frame, theme, errors)
+          await shot(page, out, `town-chip-details-${theme}-${width}`)
+        } catch (error) {
+          fail(where, error instanceof Error ? error.message : String(error))
+        } finally {
+          await page.close()
+        }
       }
     }
 

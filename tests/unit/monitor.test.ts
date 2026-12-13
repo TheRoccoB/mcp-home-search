@@ -224,8 +224,21 @@ describe('the monitor page', () => {
     log.record({ outcome: 'ok', fetches: [], unverified: [] })
     const days = collectMonitor({ dataMode: 'fixtures', rentcastEnabled: false, usage: log }, NOW).searchesPerDay
     expect(days).toHaveLength(14)
-    expect(days[0]).toEqual({ day: '2026-11-29', searches: 0, rateLimited: 0 })
-    expect(days[13]).toEqual({ day: '2026-12-12', searches: 1, rateLimited: 0 })
+    expect(days[0]).toEqual({ day: '2026-11-29', searches: 0, listingsUnavailable: 0, rateLimited: 0 })
+    expect(days[13]).toEqual({ day: '2026-12-12', searches: 1, listingsUnavailable: 0, rateLimited: 0 })
+  })
+
+  it('counts searches the listings service did not answer as their own outcome, inside the day\'s total', () => {
+    const log = new UsageLog(memory(), () => NOW)
+    log.record({ outcome: 'ok', fetches: ['live'], unverified: [] })
+    log.record({ outcome: 'listings_unavailable', fetches: ['none', 'none'], unverified: [] })
+    const days = collectMonitor({ dataMode: 'fixtures', rentcastEnabled: false, usage: log }, NOW).searchesPerDay
+    expect(days[13]).toEqual({ day: '2026-12-12', searches: 2, listingsUnavailable: 1, rateLimited: 0 })
+    expect(log.days('2026-12-01')[0]).toMatchObject({ searches: 2, ok: 1, unavailable: 1, refused: 0, clarify: 0, fetches: { live: 1, none: 2 } })
+    const html = renderStatsPage(collectStats({ dataMode: 'fixtures', rentcastEnabled: false, usage: log }, NOW))
+    expect(html).toContain('Searches where the listings service did not answer (nothing searched): 12-12: 1')
+    expect(html).toContain('<th>Listings down</th>')
+    expect(html).toContain('<td>2026-12-12</td><td>2</td><td>1</td><td>0</td><td>0</td><td>1</td>')
   })
 
   it('counts requests refused by the /mcp rate limit per day, without adding a search', () => {
@@ -233,7 +246,7 @@ describe('the monitor page', () => {
     log.recordRateLimited()
     log.recordRateLimited()
     const days = collectMonitor({ dataMode: 'fixtures', rentcastEnabled: false, usage: log }, NOW).searchesPerDay
-    expect(days[13]).toEqual({ day: '2026-12-12', searches: 0, rateLimited: 2 })
+    expect(days[13]).toEqual({ day: '2026-12-12', searches: 0, listingsUnavailable: 0, rateLimited: 2 })
     expect(log.days('2026-12-01')).toEqual([])
   })
 

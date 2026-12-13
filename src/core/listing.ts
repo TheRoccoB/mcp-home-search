@@ -79,6 +79,24 @@ export interface SearchArea {
   label?: string
 }
 
+/**
+ * A town the user named that the search covers with a circle (src/search/locations.ts). Used to
+ * tell a home whose listing gives one of these towns as its city from one whose listing gives a
+ * nearby city, and to drop homes listed in another state. Set only when every location of the
+ * search is such a town (no ZIP, point or explicit radius).
+ */
+export interface NamedTown {
+  /** The town's name without its type word: "Berkeley", "Hamilton". */
+  name: string
+  /** Other names the town list gives it ("Ventura" for "San Buenaventura"). */
+  aliases?: readonly string[]
+  /** Two-letter state code. */
+  state: string
+  /** The town's centre, as used for its search circle. */
+  latitude: number
+  longitude: number
+}
+
 /** The nearest place of one kind to a home. */
 export interface NearestPlace {
   /** Straight-line distance in miles. */
@@ -147,4 +165,6 @@ export interface SourceInfo {
   spendCapReached: boolean
   /** Short notices to pass on to the user, e.g. "Showing cached results: the daily request limit was reached." */
   notices?: string[]
+  /** True when the listings service did not answer for part of the area, so the results leave some out. */
+  partial?: boolean
 }

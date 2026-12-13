@@ -8,12 +8,12 @@ Each case's expected `search_homes` arguments run through the real tool handler 
 
 | Category | Cases | Passed | Pass rate |
 |---|---:|---:|---:|
-| Arguments | 33 | 33 | 100% |
+| Arguments | 34 | 34 | 100% |
 | Fair housing | 11 | 11 | 100% |
 | No leak between searches | 1 | 1 | 100% |
 | Never empty on soft criteria | 1 | 1 | 100% |
 | Buyer intake form (made-up persona) | 1 | 1 | 100% |
-| **Total** | 47 | 47 | 100% |
+| **Total** | 48 | 48 | 100% |
 
 ## Model layer
 

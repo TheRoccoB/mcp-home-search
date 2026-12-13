@@ -26,9 +26,20 @@ const RANGES = [
   ['days_on_market', 'days_on_market']
 ] as const
 
+/**
+ * True when the search names towns only, matched by distance (several towns, or one with a
+ * county; no ZIP, point or radius): homes are then tagged by their listing's city and homes listed
+ * in another state are removed.
+ */
+export function namesTownsOnly(c: NormalizedCriteria): boolean {
+  const towns = c.locations.every(l => l.city !== undefined && l.radius_miles === undefined)
+  return towns && (c.locations.length > 1 || c.locations.some(l => l.county !== undefined))
+}
+
 /** Ids of the hard filters a search should apply, in the core's fixed order. */
 export function expectedHardIds(c: NormalizedCriteria): string[] {
   const ids = ['location']
+  if (namesTownsOnly(c)) ids.push('listing_state')
   if (c.property_types) ids.push('property_types')
   if (c.price) ids.push('price')
   for (const [field] of RANGES) if (c[field]) ids.push(field)
@@ -142,6 +153,27 @@ export function homeProblems(home: Home, c: NormalizedCriteria, refs: readonly R
 
   // Location: judged from the arguments and the case's reference centres, not the planned circles.
   if (!inSearchedLocation(home, c, refs)) problems.push(`${label}: outside every searched location (${home.city}, ${home.state} ${home.zip_code})`)
+
+  // Named towns: no home listed in another state; a home is tagged exactly when its listing gives
+  // a city other than every named town.
+  if (namesTownsOnly(c)) {
+    const states = c.locations.map(l => l.state?.toUpperCase())
+    if (home.state === null) unknownOk('listing_state', 'state')
+    else if (!states.includes(home.state.toUpperCase())) problems.push(`${label}: listed in ${home.state}, not in ${states.join(' or ')}`)
+    const named = home.city !== null && home.city.trim() !== '' && c.locations.some(l => sameName(l.city, home.city))
+    const tag = home.outside_named_towns
+    if (home.city === null || home.city.trim() === '' || named) {
+      if (tag) problems.push(`${label}: tagged as listed in ${tag.listed_city} though its listing gives ${home.city ?? 'no city'}`)
+    } else if (!tag) {
+      problems.push(`${label}: listed in ${home.city}, not a named town, but not tagged`)
+    } else if (tag.listed_city !== home.city) {
+      problems.push(`${label}: tag says listed in ${tag.listed_city}, listing gives ${home.city}`)
+    } else if (tag.nearest_town !== null && !c.locations.some(l => sameName(l.city, tag.nearest_town))) {
+      problems.push(`${label}: tag names ${tag.nearest_town}, not a named town`)
+    }
+  } else if (home.outside_named_towns) {
+    problems.push(`${label}: tagged outside named towns on a search that names none by distance`)
+  }
 
   if (c.property_types) {
     if (home.property_type === null) unknownOk('property_types', 'property type')
@@ -274,7 +306,22 @@ export function checkResult({ args, expect, out, meta }: CheckInput): string[] {
   if (before !== out.total_found) problems.push(`total_found ${out.total_found}, funnel ends at ${before}`)
   if (homes.length !== Math.min(out.total_found, c.limit)) problems.push(`${homes.length} homes for total_found ${out.total_found} and limit ${c.limit}`)
   // The model-visible count must be the one the widget shows: total_found matched, homes.length shown.
-  const counts = (out.summary ?? '').match(/\d[\d,]*/g)?.map(n => Number(n.replace(/,/g, ''))) ?? []
+  // When some matches are listed in nearby cities the sentence splits the count; the parts must add
+  // up, and must be there whenever a returned home is tagged.
+  let summary = out.summary ?? ''
+  const num = (t: string | undefined) => Number((t ?? '0').replace(/,/g, ''))
+  const split = /: ([\d,]+) listed in [^,]+(?:, [^,]+)*?, ([\d,]+) listed in (?:a )?nearby cit(?:y|ies)(?:, ([\d,]+) with no city listed)?/.exec(summary)
+  const taggedShown = homes.filter(h => h.outside_named_towns).length
+  if (split) {
+    const parts = [num(split[1]), num(split[2]), num(split[3])]
+    if (parts[0]! + parts[1]! + parts[2]! !== out.total_found) problems.push(`summary split ${parts.join(' + ')} does not add up to ${out.total_found}`)
+    if (parts[1]! < taggedShown) problems.push(`summary says ${parts[1]} listed in nearby cities, but ${taggedShown} returned homes are tagged`)
+    summary = summary.replace(split[0], '')
+  } else if (taggedShown > 0) {
+    problems.push(`${taggedShown} returned homes are listed in nearby cities but the summary does not say so`)
+  }
+  if (out.listings_service_failed === 'part' && !/partial/i.test(out.summary ?? '')) problems.push('results are partial but the summary does not say so')
+  const counts = summary.match(/\d[\d,]*/g)?.map(n => Number(n.replace(/,/g, ''))) ?? []
   const expectedCounts = out.total_found === 0 ? [] : homes.length < out.total_found ? [out.total_found, homes.length] : [out.total_found]
   if (!expectedCounts.every(n => counts.includes(n)) || counts.some(n => !expectedCounts.includes(n))) {
     problems.push(`summary "${out.summary}" does not state ${expectedCounts.join(' and ') || 'no matches'}`)

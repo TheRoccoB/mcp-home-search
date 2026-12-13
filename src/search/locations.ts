@@ -11,7 +11,7 @@
 // - A ZIP: a ZIP request. A point: a radius request.
 // A town that is ambiguous or unknown stops the search before any request is spent, and comes back
 // as a question for the user.
-import type { Location, SearchArea } from '../core/index.js'
+import type { Location, NamedTown, SearchArea } from '../core/index.js'
 import type { ListingLocation } from '../rentcast/index.js'
 import {
   getGazetteer,
@@ -56,6 +56,11 @@ export type LocationPlan =
      * homes in or near those towns runs on this server, not at the listings source.
      */
     townsCheckedLocally: boolean
+    /**
+     * The named towns, when every location is a town covered by a circle (no ZIP, point or
+     * radius): homes are then tagged by their listing's city and dropped when listed in another state.
+     */
+    namedTowns?: NamedTown[]
     notices: string[]
   }
   | { status: 'needs_clarification', problems: LocationProblem[], message: string }
@@ -129,7 +134,7 @@ const MAX_RADIUS = 100
 /** Told to the model whenever several towns (or a town with a county) are matched by distance. */
 export const TOWN_DISTANCE_NOTICE
   = 'Homes were kept by distance from each named town\'s centre (the radius in the location filter), not by city limits, '
-    + 'so some may lie just outside the town and carry a neighbouring city in their address. Say so if a home\'s city differs.'
+    + 'so some may lie just outside the town. A home whose listing gives another city is marked "Listed in" that city.'
 
 /** Plans the listing requests for a search's locations. Pure apart from reading the town list. */
 export function planLocations(locations: readonly Location[], gazetteer?: Gazetteer): LocationPlan {
@@ -205,5 +210,15 @@ export function planLocations(locations: readonly Location[], gazetteer?: Gazett
 
   // A ZIP has no circle: the core keeps a home that is in any area or in any of the ZIP codes.
   const useAreas = areas.length > 0
-  return { status: 'planned', searches, areas: useAreas ? areas : undefined, townsCheckedLocally: useAreas && towns.length > 0, notices }
+  const namedTowns: NamedTown[] | undefined = towns.length > 0 && towns.length === locations.length
+    ? towns.map(t => ({ name: t.name, ...(t.aliases.length > 0 ? { aliases: t.aliases } : {}), state: t.state, latitude: t.lat, longitude: t.lon }))
+    : undefined
+  return {
+    status: 'planned',
+    searches,
+    areas: useAreas ? areas : undefined,
+    townsCheckedLocally: useAreas && towns.length > 0,
+    ...(namedTowns ? { namedTowns } : {}),
+    notices
+  }
 }

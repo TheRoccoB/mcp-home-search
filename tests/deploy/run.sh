@@ -2,10 +2,10 @@
 # `check && ok || fail` is intended: ok always succeeds. Single-quoted $ in the fake secret is literal.
 # shellcheck disable=SC2015,SC2016
 # End-to-end test of scripts/deploy.sh, deploy-box.sh and backup-sqlite.sh against the local Docker,
-# with no box: a fake ssh runs the "remote" commands here (sudo is a no-op), a fake gh answers the
-# CI question, and the box's /srv/homes is a scratch directory. Containers run under the compose
-# project homes-test on 127.0.0.1:18787. Nothing leaves this machine except what `docker build`
-# fetches (the base image and npm packages).
+# with no box (it also runs tests/deploy/upload-places.sh first): a fake ssh runs the "remote"
+# commands here (sudo is a no-op), a fake gh answers the CI question, and the box's /srv/homes is a
+# scratch directory. Containers run under the compose project homes-test on 127.0.0.1:18787.
+# Nothing leaves this machine except what `docker build` fetches (the base image and npm packages).
 #
 #   tests/deploy/run.sh            (needs docker with compose, git, sqlite3, zstd, curl)
 #
@@ -28,6 +28,15 @@ cleanup() {
 }
 trap cleanup EXIT
 touch "$T/shas"
+
+# scripts/upload-places.sh has its own fake box (no docker needed). It reads the places file with
+# node:sqlite, so it needs Node 22.5 or later on PATH.
+if node -e "require('node:sqlite')" >/dev/null 2>&1; then
+  "$repo/tests/deploy/upload-places.sh" || fail "tests/deploy/upload-places.sh"
+  ok "upload-places.sh against a fake box"
+else
+  echo "skip - tests/deploy/upload-places.sh needs Node 22.5 or later (node:sqlite)"
+fi
 
 # --- the fake box ---------------------------------------------------------------------------------
 mkdir -p "$T/bin" "$T/root/data" "$T/backups"

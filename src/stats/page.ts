@@ -155,13 +155,18 @@ function searchesChart(s: StatsSnapshot): string {
   const rows = days.slice().reverse().map(d => `<li><span class="day">${d.day.slice(5)}</span>`
     + `<span class="dbar" title="${d.day}: ${d.searches} searches"><span style="width:${((d.searches / max) * 100).toFixed(1)}%"></span></span>`
     + `<span class="dnum">${d.searches}</span></li>`).join('')
+  // Searches the listings service did not answer at all (nothing was searched): only on days with some.
+  const down = days.filter(d => d.listingsUnavailable > 0).reverse()
+  const downLine = down.length > 0
+    ? `<p class="limited">Searches where the listings service did not answer (nothing searched): ${down.map(d => `${d.day.slice(5)}: ${d.listingsUnavailable}`).join(', ')}</p>`
+    : ''
   // Requests to /mcp refused by the rate limit (MCP_RATE_LIMIT_PER_*): shown only on days with some.
   const limited = days.filter(d => d.rateLimited > 0).reverse()
   const limitedLine = limited.length > 0
     ? `<p class="limited">Requests refused by the /mcp rate limit: ${limited.map(d => `${d.day.slice(5)}: ${d.rateLimited}`).join(', ')}</p>`
     : ''
   return `<figure class="days"><figcaption>Searches per day, last ${days.length} days (UTC), newest first</figcaption><ol aria-hidden="true">${rows}</ol>
-    <p class="sr-only">${days.map(d => `${d.day}: ${d.searches}`).join('; ')}</p>${limitedLine}</figure>`
+    <p class="sr-only">${days.map(d => `${d.day}: ${d.searches}`).join('; ')}</p>${downLine}${limitedLine}</figure>`
 }
 
 function budgetSection(s: StatsSnapshot): string {
@@ -180,7 +185,7 @@ function searchesSection(s: StatsSnapshot): string {
   const freeText = s.days.reduce((n, d) => n + d.freeTextCriteria, 0)
   const rows = s.days.map((d) => {
     const hr = cacheHitRate(d.fetches)
-    return `<tr><td>${d.day}</td><td>${d.searches}</td><td>${d.ok}</td><td>${d.refused}</td><td>${d.clarify}</td>`
+    return `<tr><td>${d.day}</td><td>${d.searches}</td><td>${d.ok}</td><td>${d.refused}</td><td>${d.clarify}</td><td>${d.unavailable}</td>`
       + `<td>${d.fetches.live}</td><td>${hr.hits}</td><td>${d.fetches.none}</td><td>${d.fetches.fixture}</td><td>${pct(hr.rate)}</td><td>${d.freeTextCriteria}</td></tr>`
   }).join('')
   const fixtureNote = total.fixture > 0 && overall.lookups === 0
@@ -193,8 +198,8 @@ function searchesSection(s: StatsSnapshot): string {
       <div class="tile"><span class="muted">Free-text wishes</span><strong>${freeText}</strong><span class="muted">counted, words not kept</span></div>
     </div>
     ${fixtureNote}
-    <table><caption>Searches per day (UTC)</caption><thead><tr><th>Day</th><th>Searches</th><th>Searched</th><th>Refused</th><th>Asked a question</th><th>Live lookups</th><th>Cache hits</th><th>Nothing to serve</th><th>Fixture lookups</th><th>Hit rate</th><th>Free text</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="muted">"Refused" covers fair-housing refusals. "Asked a question" covers unclear towns and "family-friendly" wording. A search can make more than one listing lookup (one per town circle). Cache hits include stale copies served when the cap was reached. "Nothing to serve" means no live request was allowed (RentCast off, or a cap reached) or it failed, and nothing was cached. "Free text" counts criteria given in the user's own words; only the number is kept, never the words.</p>`
+    <table><caption>Searches per day (UTC)</caption><thead><tr><th>Day</th><th>Searches</th><th>Searched</th><th>Refused</th><th>Asked a question</th><th>Listings down</th><th>Live lookups</th><th>Cache hits</th><th>Nothing to serve</th><th>Fixture lookups</th><th>Hit rate</th><th>Free text</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted">"Refused" covers fair-housing refusals. "Asked a question" covers unclear towns and "family-friendly" wording. "Listings down" counts searches where the listings service answered no request, so nothing was searched (before this column existed they were counted under "Searched"). A search can make more than one listing lookup (one per town circle). Cache hits include stale copies served when the cap was reached. "Nothing to serve" means no live request was allowed (RentCast off, or a cap reached) or it failed, and nothing was cached. "Free text" counts criteria given in the user's own words; only the number is kept, never the words.</p>`
 }
 
 function unverifiedSection(s: StatsSnapshot): string {

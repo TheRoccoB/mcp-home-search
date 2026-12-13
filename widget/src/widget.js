@@ -863,7 +863,8 @@
         root.appendChild(mapEl)
         for (const p of points) numbers[p.home.id] = p.n
       }
-      root.appendChild(renderHomes(homes.map(home => renderCard(home, metaById[home.id], report, rent, numbers[home.id]))))
+      const total = isNum(sc.total_found) ? sc.total_found : homes.length
+      root.appendChild(renderHomes(homes.map(home => renderCard(home, metaById[home.id], report, rent, numbers[home.id])), total))
     }
     if (homes.length > 0 && report.scored.length > 0 && usesMapData(report)) {
       const credit = osmCredit(mapSource(sc, meta))
@@ -888,8 +889,11 @@
     return parseFloat(getComputedStyle(scroller).paddingLeft) || 0
   }
 
-  function renderHomes(cards) {
+  // The widget has only the homes the search returned (`total` may be more): the toggle switches
+  // how those are laid out, never fetches the rest.
+  function renderHomes(cards, total) {
     const n = cards.length
+    const more = isNum(total) && total > n
     const row = !ui.showAll && n > 1
     const list = h('ul', { class: 'cards' + (row ? ' row' : ''), id: 'home-cards' }, cards)
     const toggle = function (label) {
@@ -912,7 +916,7 @@
     const controls = h('div', { class: 'homes-controls' })
     const bar = h('div', { class: 'homes-bar' }, [h('h2', { class: 'sr-only', text: 'Homes' }), info, controls])
     if (!row) {
-      info.textContent = n > 1 ? 'All ' + plural(n, 'home', 'homes') : ''
+      info.textContent = n > 1 ? (more ? 'Top ' + count.format(n) + ' of ' + count.format(total) : plural(n, 'home', 'homes')) : ''
       if (n > 1) controls.appendChild(toggle('Show as a row'))
       return h('section', { 'class': 'homes grid', 'aria-label': 'Homes' }, [
         n > 1 ? bar : h('h2', { class: 'sr-only', text: 'Homes' }),
@@ -955,14 +959,14 @@
         }
       }
       const range = first === 0 ? '' : last > first ? first + '–' + last : String(first)
-      info.textContent = range ? range + ' of ' + count.format(n) + (atEnd ? '' : ' · scroll for more') : count.format(n) + ' homes'
+      info.textContent = range ? range + ' of ' + (more ? 'top ' : '') + count.format(n) + (atEnd ? '' : ' · scroll for more') : count.format(n) + ' homes'
     }
     scroller.addEventListener('scroll', update, { passive: true })
     if (typeof ResizeObserver === 'function') new ResizeObserver(update).observe(scroller)
     else setTimeout(update, 0)
     controls.appendChild(prev)
     controls.appendChild(next)
-    controls.appendChild(toggle('Show all ' + count.format(n)))
+    controls.appendChild(toggle('Show these ' + count.format(n) + ' as a grid'))
     return h('section', { 'class': 'homes', 'aria-label': 'Homes' }, [bar, wrap])
   }
 
@@ -1068,6 +1072,8 @@
     if (total === 0) title = partial ? 'No homes ' + what + ' in the part that was searched' : 'No homes ' + what + ' matched'
     else if (shown < total) title = 'Top ' + count.format(shown) + ' of ' + plural(total, 'home', 'homes') + ' ' + what
     else title = plural(total, 'home', 'homes') + ' ' + what
+    // The server's count sentence, word for word: the model is told to say the same numbers.
+    const summary = typeof sc.summary === 'string' && sc.summary ? sc.summary : null
     const sub = []
     if (sc.capped) sub.push('Counts come from the first 500 listings only; narrow the area or price to see the rest.')
     const asOf = fmtDate(sc.data_as_of)
@@ -1078,6 +1084,7 @@
         sc.synthetic_data ? h('span', { class: 'badge', text: 'Sample data', title: 'Made-up listings for development, not real homes' }) : null,
         sc.spend_cap_reached ? h('span', { class: 'badge grey', text: 'Saved listings only' }) : null
       ]),
+      summary ? h('p', { class: 'count-line', text: summary }) : null,
       sub.length > 0 ? h('p', { class: 'muted small', text: sub.join(' · ') }) : null
     ])
   }
@@ -1157,7 +1164,8 @@
     const rows = [funnelRow('Listings fetched', fetched, fetched, null, false)]
     hard.forEach(function (step, i) {
       const notes = []
-      notes.push(step.removed > 0 ? count.format(step.removed) + ' removed' : 'none removed')
+      const why = step.id === 'listing_state' ? ': listed in another state' : ''
+      notes.push(step.removed > 0 ? count.format(step.removed) + ' removed' + why : 'none removed')
       notes.push(step.ran_at === 'local' ? 'checked by this server' : 'filtered by the listings source')
       if (step.missing_removed > 0) notes.push(count.format(step.missing_removed) + ' lacked this value')
       if (step.unknown_kept > 0) notes.push(count.format(step.unknown_kept) + ' kept with no value listed')
@@ -1225,6 +1233,18 @@
     ])
   }
 
+  // "Listed in Oakland · 2.8 mi from Berkeley": a fact about the listing's own city, for a home kept
+  // by distance from a town the user named. Neutral: listing cities are postal names, so the home
+  // may still lie inside the named town.
+  function townChip(home) {
+    const t = home && home.outside_named_towns
+    if (!t || typeof t.listed_city !== 'string' || !t.listed_city) return null
+    const where = t.nearest_town && isNum(t.miles) ? ' · ' + fmtMiles(t.miles) + ' from ' + t.nearest_town : ''
+    const title = 'The listing gives ' + t.listed_city + ' as its city, not a town you named.'
+      + (where ? ' Straight-line distance from the centre of ' + t.nearest_town + '.' : '')
+    return h('p', { class: 'chip town', title: title, text: 'Listed in ' + t.listed_city + where })
+  }
+
   function renderCard(home, meta, report, rent, pinNumber) {
     const chips = report.scored.map(c => homeCriterionChip(home, c.id, c.label)).filter(Boolean)
     const facts = factsLine(home)
@@ -1239,6 +1259,7 @@
         ]),
         facts ? h('div', { class: 'facts', text: facts }) : null,
         h('div', { class: 'address', text: home.address }),
+        townChip(home),
         type ? h('div', { class: 'muted small', text: type }) : null,
         chips.length > 0 ? h('ul', { 'class': 'chips', 'aria-label': 'Scored criteria' }, chips) : null,
         home.why ? h('p', { class: 'why', text: home.why }) : null,
@@ -1333,6 +1354,7 @@
       ]),
       facts ? h('div', { class: 'facts', text: facts }) : null,
       h('div', { class: 'address', text: home.address }),
+      townChip(searchHome(home.id)),
       h('div', { class: 'actions' }, [photosLink(meta.photos_url)])
     ]))
 
@@ -1370,6 +1392,12 @@
     const contacts = [contactBlock('Agent', home.listing_agent), contactBlock('Office', home.listing_office)].filter(Boolean)
     if (contacts.length > 0) root.appendChild(panel('Listed by', h('div', { class: 'cols' }, contacts)))
     return root
+  }
+
+  // The same home in the search result this details view came from, if there is one.
+  function searchHome(id) {
+    const homes = state.search && state.search.sc && Array.isArray(state.search.sc.homes) ? state.search.sc.homes : []
+    return homes.find(x => x && x.id === id) || null
   }
 
   function panel(title, body) {
