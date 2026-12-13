@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { loadCases } from './cases.js'
 import { runDeterministic } from './deterministic.js'
 import { caseFingerprint, toolsFingerprint } from './fingerprint.js'
-import { MODEL_RESULTS_FILE, buildPrompt, runModel, uniqueCases } from './model.js'
+import { CODEX_RUN_CAP, MODEL_RESULTS_FILE, buildPrompt, readLedger, runModel, runsInWindow } from './model.js'
 import { passRows, resultsMarkdown, terminalTable, type ModelRun } from './report.js'
 
 const RESULTS_MD = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'RESULTS.md')
@@ -32,14 +32,16 @@ async function main(): Promise<void> {
     : null
 
   const only = flag('--only')
-  const selected = uniqueCases(typeof only === 'string'
+  const selected = typeof only === 'string'
     ? cases.filter(c => only.split(',').includes(c.id))
-    : cases.filter(c => c.model))
+    : cases.filter(c => c.model)
   if (flag('--model-dry-run')) {
     for (const c of selected) console.log(`\n--- ${c.id}\n${buildPrompt(c)}`)
-    console.log(`\n${selected.length} model cases; \`--model\` would make ${selected.length} codex runs`)
+    console.log(`\n${selected.length} model cases; ${runsInWindow(readLedger())} of ${CODEX_RUN_CAP} runs used in the last 24 hours`)
   } else if (flag('--model')) {
-    const results = await runModel(selected)
+    const left = CODEX_RUN_CAP - runsInWindow(readLedger())
+    if (selected.length > left) console.log(`Only ${left} codex runs left under the cap; running the first ${Math.max(0, left)} of ${selected.length} cases.`)
+    const results = await runModel(selected.slice(0, Math.max(0, left)))
     model = { ran_at: new Date().toISOString(), runner: 'OpenAI model through `codex exec`, default model', tools_fingerprint: toolsFingerprint(), results }
     fs.writeFileSync(MODEL_RESULTS_FILE, `${JSON.stringify(model, null, 2)}\n`)
   }

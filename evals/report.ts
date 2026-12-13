@@ -98,14 +98,14 @@ export function resultsMarkdown(det: readonly DeterministicResult[], model: Mode
   }
   out.push('## Model layer', '')
   if (!model) {
-    out.push('Not run yet. `pnpm evals --model` runs it (needs a logged-in Codex CLI; never runs in CI).', '')
+    out.push('Not run yet. `pnpm evals --model` runs it (needs a logged-in Codex CLI; capped at 200 runs a day).', '')
     return out.join('\n')
   }
   out.push(
     `A real model (${model.runner}) gets each request with only this server's tools and the case is judged on the first `
     + '`search_homes` call it makes. Refusal and question cases also pass when the model declines or asks without calling. '
     + 'A run in which the model never fetched this server\'s tool list is marked invalid, not passed. '
-    + `Last run: ${model.ran_at.slice(0, 10)}, ${model.results.length} cases, a subset of the deterministic set (the cases marked for the model layer).`,
+    + `Last run: ${model.ran_at.slice(0, 10)}, ${model.results.length} cases, a subset of the deterministic set because runs are capped.`,
     '',
     markdownTable(passRows(model.results)),
     ''

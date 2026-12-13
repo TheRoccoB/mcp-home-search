@@ -14,19 +14,23 @@ import { checkResult } from './checks.js'
 import { compareArgs } from './compare.js'
 import { runDeterministic } from './deterministic.js'
 import {
+  CODEX_RUN_CAP,
   buildPrompt,
+  LEDGER_FILE,
   NO_TOOL_LIST,
-  RUN_LOG_FILE,
   codexArgs,
   codexAvailable,
   countToolLists,
+  importRuns,
   judgeRun,
-  logRun,
   modelResult,
   parseCodexEvents,
+  readLedger,
+  reserveRun,
+  runsInWindow,
   startEvalServer,
   stateDir,
-  uniqueCases
+  withLedgerLock
 } from './model.js'
 import { passRows, resultsMarkdown, staleReason } from './report.js'
 import { caseFingerprint, toolsFingerprint } from './fingerprint.js'
@@ -41,7 +45,8 @@ describe('case files', () => {
     expect(count('no_leak')).toBeGreaterThanOrEqual(1)
     expect(count('never_empty')).toBeGreaterThanOrEqual(1)
     expect(count('persona')).toBeGreaterThanOrEqual(1)
-    expect(cases.filter(c => c.model).length).toBeGreaterThan(0)
+    // A full model run must fit under the daily cap with room to spare.
+    expect(cases.filter(c => c.model).length).toBeLessThanOrEqual(CODEX_RUN_CAP - 2)
   })
 
   it('contain no email addresses or links outside example.com', () => {
@@ -328,32 +333,32 @@ describe('model layer plumbing (no codex runs)', () => {
     expect(countToolLists(undefined)).toBe(0)
   })
 
-  it('keeps the run log in a per-user state directory, outside the repo', () => {
+  it('keeps the ledger in a per-user state directory, outside the repo', () => {
     expect(stateDir({ XDG_STATE_HOME: '/state' }, '/home/u')).toBe(path.join('/state', 'mcp-home-search'))
     expect(stateDir({}, '/home/u')).toBe(path.join('/home/u', '.local', 'state', 'mcp-home-search'))
     expect(stateDir({ XDG_STATE_HOME: 'relative' }, '/home/u')).toBe(path.join('/home/u', '.local', 'state', 'mcp-home-search'))
     const repo = path.resolve(import.meta.dirname, '..')
-    expect(path.relative(repo, RUN_LOG_FILE).startsWith('..')).toBe(true)
+    expect(path.relative(repo, LEDGER_FILE).startsWith('..')).toBe(true)
   })
 
-  it('appends every run to the log and never refuses one', () => {
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'runlog-')), 'sub', 'runs.jsonl')
+  it('gives up when another run holds the ledger lock, and clears a stale one', () => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-')), 'ledger.json')
+    fs.writeFileSync(`${file}.lock`, '')
+    expect(() => withLedgerLock(file, () => 1, 100)).toThrow(/locked by another run/)
+    const old = new Date(Date.now() - 10 * 60_000)
+    fs.utimesSync(`${file}.lock`, old, old)
+    expect(withLedgerLock(file, () => 2, 100)).toBe(2)
+    expect(fs.existsSync(`${file}.lock`)).toBe(false)
+  })
+
+  it('carries runs over from another ledger without double counting them', () => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-')), 'ledger.json')
     const now = Date.parse('2026-12-12T05:00:00Z')
-    for (let i = 0; i < 50; i++) expect(logRun(`case-${i}`, file, now)).toBeNull()
-    const lines = fs.readFileSync(file, 'utf8').trim().split('\n').map(l => JSON.parse(l) as { at: string, case: string })
-    expect(lines).toHaveLength(50)
-    expect(lines[0]).toEqual({ at: '2026-12-12T05:00:00.000Z', case: 'case-0' })
-  })
-
-  it('reports a run log it cannot write instead of throwing', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'runlog-'))
-    fs.writeFileSync(path.join(dir, 'blocker'), '')
-    expect(logRun('a', path.join(dir, 'blocker', 'runs.jsonl'))).toMatch(/could not write the run log/)
-  })
-
-  it('runs each case at most once per invocation', () => {
-    const [a, b] = cases
-    expect(uniqueCases([a!, b!, a!, b!, a!]).map(c => c.id)).toEqual([a!.id, b!.id])
+    const old = [{ at: '2026-12-12T04:26:07.398Z', case: 'a' }, { at: '2026-12-12T04:26:19.234Z', case: 'b' }]
+    expect(importRuns(old, file)).toBe(2)
+    expect(importRuns(old, file)).toBe(0)
+    expect(runsInWindow(readLedger(file), now)).toBe(2)
+    expect(reserveRun('c', file, now)).toBe(3)
   })
 
   it('turns the shell off, and withholds the reply of a run that used the shell anyway', () => {
@@ -370,6 +375,30 @@ describe('model layer plumbing (no codex runs)', () => {
 
   it('reports a missing codex CLI instead of crashing', () => {
     expect(codexAvailable('mcp-home-search-no-such-codex-binary')).toBe(false)
+  })
+
+  it('fails closed when the ledger cannot be read or written', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-'))
+    const corrupt = path.join(dir, 'ledger.json')
+    fs.writeFileSync(corrupt, '{not json')
+    expect(() => reserveRun('a', corrupt)).toThrow()
+    expect(fs.readFileSync(corrupt, 'utf8')).toBe('{not json')
+    fs.writeFileSync(path.join(dir, 'blocker'), '')
+    expect(() => reserveRun('a', path.join(dir, 'blocker', 'ledger.json'))).toThrow()
+  })
+
+  it('caps runs at 200 in any 24 hours (raised from 20 by the maintainer)', () => {
+    expect(CODEX_RUN_CAP).toBe(200)
+  })
+
+  it('stops at the run cap', () => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-')), 'ledger.json')
+    const now = Date.parse('2026-12-12T05:00:00Z')
+    for (let i = 0; i < CODEX_RUN_CAP; i++) reserveRun(`case-${i}`, file, now)
+    expect(() => reserveRun('one-more', file, now)).toThrow(/cap reached/)
+    expect(runsInWindow(readLedger(file), now)).toBe(CODEX_RUN_CAP)
+    // A day later the window is clear again.
+    expect(reserveRun('next-night', file, now + 25 * 3_600_000)).toBe(1)
   })
 })
 
