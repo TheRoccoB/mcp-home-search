@@ -11,6 +11,8 @@ import {
   INSTALL_IMAGE_DIR,
   INSTALL_PAGE_CSP,
   installPageHtml,
+  VIDEO_EMBED_URL,
+  VIDEO_URL,
   installPublicUrl,
   registerInstallPage,
   repositoryUrlFromPackageJson
@@ -62,6 +64,23 @@ describe('install page HTML', () => {
     expect(html).toContain('href="https://github.com/example/repo"')
     expect(html).not.toContain('Usage monitor')
     expect(html).not.toMatch(/<script|\son\w+=/i)
+  })
+
+  it('embeds the walkthrough video above the install steps, with a plain link to it', () => {
+    const html = installPageHtml(options())
+    expect(VIDEO_EMBED_URL).toBe('https://www.youtube-nocookie.com/embed/0iv4ntVUaVM')
+    expect(VIDEO_URL).toBe('https://www.youtube.com/watch?v=0iv4ntVUaVM')
+    const iframe = html.match(/<iframe\b[^>]*>/)?.[0] ?? ''
+    expect(iframe).toContain(`src="${VIDEO_EMBED_URL}"`)
+    expect(iframe).toContain('title="Homes by Rocco walkthrough video"')
+    expect(iframe).toContain('loading="lazy"')
+    // YouTube's player will not play without a Referer; the page itself sends none.
+    expect(iframe).toContain('referrerpolicy="strict-origin-when-cross-origin"')
+    expect(html).toContain(`<a href="${VIDEO_URL}">${VIDEO_URL}</a>`)
+    expect(html.match(/<iframe\b/g)).toHaveLength(1)
+    const video = html.indexOf('<h2>Walkthrough video</h2>')
+    expect(video).toBeGreaterThan(-1)
+    expect(video).toBeLessThan(html.indexOf('<h2>Install in ChatGPT</h2>'))
   })
 
   it('names the product Homes by Rocco, including the name to type into ChatGPT', () => {
@@ -171,6 +190,10 @@ describe('GET / route', () => {
     expect(res.headers.get('content-security-policy')).toBe(INSTALL_PAGE_CSP)
     expect(INSTALL_PAGE_CSP).toContain('default-src \'none\'')
     expect(INSTALL_PAGE_CSP).not.toContain('script-src')
+    // Frames: only the video's privacy-enhanced YouTube origin, and nobody may frame this page.
+    const frameSrc = INSTALL_PAGE_CSP.split('; ').filter(d => d.startsWith('frame-src') || d.startsWith('child-src'))
+    expect(frameSrc).toEqual(['frame-src https://www.youtube-nocookie.com'])
+    expect(INSTALL_PAGE_CSP).toContain('frame-ancestors \'none\'')
     expect(res.headers.get('x-content-type-options')).toBe('nosniff')
     expect(res.headers.get('cache-control')).toBe('public, max-age=300')
     expect(res.headers.get('referrer-policy')).toBe('no-referrer')

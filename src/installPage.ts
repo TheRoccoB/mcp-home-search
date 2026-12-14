@@ -1,6 +1,7 @@
 // The install page at `/`: what this server is and how to add it to ChatGPT. Static HTML built
 // from config only (the public URL, the code repository, the optional usage monitor link), never
-// from the request, so it is safe to serve without a login. No script; a strict CSP.
+// from the request, so it is safe to serve without a login. No script; a strict CSP whose one
+// opening is `frame-src` for the walkthrough video's privacy-enhanced YouTube embed.
 //
 // Screenshots: a step with a slot shows `public/install/step-<N>.<png|jpg|webp>` when that file
 // exists, and a marked empty box when it does not. Adding a file needs no code change (the check
@@ -28,9 +29,17 @@ const IMAGE_NAME = /^step-([1-9][0-9]?)\.(png|jpg|webp)$/
 /** The optional plugin icon offered for download in step 2 (ChatGPT takes 256x256 or larger, at most 10 KB). */
 export const ICON_FILE = 'homes-icon-256.png'
 
+// The walkthrough video (demo plus how it was built), as a link and as a privacy-enhanced embed.
+// The page sends no Referer, but YouTube's player refuses to play without one (error 153), so the
+// iframe alone sends this page's origin (`referrerpolicy="strict-origin-when-cross-origin"`).
+export const VIDEO_URL = 'https://www.youtube.com/watch?v=0iv4ntVUaVM'
+export const VIDEO_EMBED_ORIGIN = 'https://www.youtube-nocookie.com'
+export const VIDEO_EMBED_URL = `${VIDEO_EMBED_ORIGIN}/embed/0iv4ntVUaVM`
+
 export const INSTALL_PAGE_CSP = [
   'default-src \'none\'',
   'img-src \'self\'',
+  `frame-src ${VIDEO_EMBED_ORIGIN}`,
   'style-src \'unsafe-inline\'',
   'form-action \'none\'',
   'frame-ancestors \'none\'',
@@ -128,6 +137,8 @@ const STYLE = `
   .icon img { width: 2rem; height: 2rem; border-radius: 6px; border: 1px solid var(--line); flex: none; }
   .placeholder > div { display: flex; flex-direction: column; gap: .3rem; align-items: center; justify-content: center; text-align: center; min-height: 9rem; padding: 1rem;
     border: 2px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: .9rem; }
+  .video { position: relative; aspect-ratio: 16 / 9; margin: .75rem 0 .4rem; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
   @media (max-width: 30rem) { dl { grid-template-columns: 1fr; } dd { margin-bottom: .4rem; } }
 `
@@ -172,6 +183,12 @@ export function installPageHtml(options: InstallPageOptions): string {
 <h1>${SERVER_TITLE}</h1>
 <p class="lead">A ChatGPT plugin that finds US homes for sale or for rent by whatever criteria you describe, and tells you which ones it could and could not check.
 It is a demo: only invited email addresses can sign in.</p>
+
+<h2>Walkthrough video</h2>
+<p>About 20 minutes: a demo, then how it was built.</p>
+<div class="video"><iframe src="${VIDEO_EMBED_URL}" title="${SERVER_TITLE} walkthrough video" loading="lazy"
+  referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+<p class="note">Video not showing? Watch it on YouTube: <a href="${VIDEO_URL}">${VIDEO_URL}</a></p>
 
 <h2>Install in ChatGPT</h2>
 <ol>
