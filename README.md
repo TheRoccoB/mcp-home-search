@@ -1,7 +1,7 @@
 # Homes by Rocco
 
 **Deployed at https://homes.roccobalsamo.com.** Only email addresses on an allowlist can sign in and
-use it.
+use it. Walkthrough video: https://www.youtube.com/watch?v=0iv4ntVUaVM
 
 Homes by Rocco (this repo: `mcp-home-search`) is an MCP server that lets ChatGPT and Claude search
 US homes for sale or for rent by whatever criteria you give it, and then tells you which criteria it
@@ -89,7 +89,9 @@ next deploy. The current screenshots still show the earlier name, Homes, and the
 
 ## 2. Walkthrough video
 
-A walkthrough video of about 15 minutes is at https://homes.roccobalsamo.com.
+A walkthrough video of about 20 minutes (a demo, then how it was built) is at
+https://www.youtube.com/watch?v=0iv4ntVUaVM. It is also embedded at the top of the install page,
+https://homes.roccobalsamo.com.
 
 ## 3. Architecture and search flow
 
